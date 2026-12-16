@@ -15,6 +15,8 @@ Copy the template above the newest task. Keep the heading current and append a d
 
 [Automatic push history](./PUSHES.md) records branch activity. Check the linked changes and task notes for details. **RLGSwerve** is @swerv313. Add other public display names only when confirmed by their owners.
 
+**marcussxh** is @marcussxh.
+
 ## Daily sign-offs
 
 Say “done for the day” to save your own handoff. Your next project chat starts with changes since your latest sign-off. Append one line per sign-off, keeping older entries intact.
@@ -28,6 +30,7 @@ Say “done for the day” to save your own handoff. Your next project chat star
 - **Scope** Add my nickname under Team handoffs in `WORKLOAD.md` and verify attribution in `PUSHES.md`. · **Dependencies** GitHub write access and existing push logger
 - 2026-12-16 08:28 UTC · Planned · Checked login, write access, branches, open PRs and workload. · Tests no duplicate or overlap · Blockers none · Next claim registration.
 - 2026-12-16 08:29 UTC · In progress · Claimed registration in `WORKLOAD.md`. · Tests verified plan at 382b446e and rechecked overlap · Blockers none · Next add mapping and check automatic log.
+- 2026-12-16 08:29 UTC · In progress · Added my mapping under Team handoffs in `WORKLOAD.md`. · Tests verified claim 705959e9 and initial push log · Blockers none · Next verify mapping and automatic attribution.
 
 ### swerv313-003 · Personal daily handoffs · Done
 - **Owner** RLGSwerve (@swerv313) · **Branch / PR** `main`

@@ -25,10 +25,11 @@ Say “done for the day” to save your own handoff. Your next project chat star
 
 ## Tasks
 
-### swerv313-010 · Phase 01.5 persistence and reliability · Planned
+### swerv313-010 · Phase 01.5 persistence and reliability · In progress
 - **Owner** RLGSwerve (@swerv313) · **Branch / PR** `main` and RNG DUNGEON
 - **Scope** Extend server profiles, store adapter, HUD, tests, build and docs. No production access, public publishing or Phase 02. · **Dependencies** owner reports 17/17 Phase 01 manual tests passed.
 - 2026-12-16 15:11 UTC · Planned · Logged scope in WORKLOAD.md. · Tests inspected schema, technical references, current sources and team activity. · Blockers development API access unknown · Next implement isolated storage.
+- 2026-12-16 15:11 UTC · In progress · Claimed Phase 01.5 in WORKLOAD.md. · Tests verified no overlapping work. · Blockers development DataStore availability pending · Next build, simulate faults, verify Studio and save.
 
 ### swerv313-009 · Owner tuning panel · Done
 - **Owner** RLGSwerve (@swerv313) · **Branch / PR** `main` and RNG DUNGEON

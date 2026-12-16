@@ -20,70 +20,95 @@ def walk(parent, path=""):
 
 
 walk(place)
-scripts = {
-    "/ReplicatedStorage/DungeonShared/Protocol": ("ModuleScript", "src/shared/Protocol.luau"),
-    "/ServerScriptService/DungeonServer/Bootstrap": ("Script", "src/server/Bootstrap.server.luau"),
-    "/StarterPlayer/StarterPlayerScripts/DungeonClient/Bootstrap": ("LocalScript", "src/client/Bootstrap.client.luau"),
-}
+scripts = {}
+for folder, prefix in {
+    "server": "/ServerScriptService/DungeonServer/",
+    "client": "/StarterPlayer/StarterPlayerScripts/DungeonClient/",
+    "shared": "/ReplicatedStorage/DungeonShared/",
+}.items():
+    for path in (root / "src" / folder).glob("*.luau"):
+        name = path.name.split(".")[0]
+        kind = {".client": "LocalScript", ".server": "Script"}.get(Path(path.stem).suffix, "ModuleScript")
+        scripts[prefix + name] = (kind, path)
 assert {k for k, v in nodes.items() if v.get("class") in {"ModuleScript", "Script", "LocalScript"}} == set(scripts)
-sources = []
+sources = {}
 for key, (kind, path) in scripts.items():
     assert nodes[key].get("class") == kind
     actual = nodes[key].findtext("Properties/string[@name='Source']")
-    assert actual == (root / path).read_text(encoding="utf-8"), path
-    sources.append(actual)
-for name in ("Phase00Floor", "Phase00Spawn"):
+    assert actual == path.read_text(encoding="utf-8"), path
+    sources[path.name] = actual
+for name in ("Phase01Floor", "Phase01Spawn"):
     assert nodes["/Workspace/" + name].findtext("Properties/bool[@name='Anchored']") == "true"
-assert nodes["/Workspace/Phase00Spawn"].get("class") == "SpawnLocation"
+assert nodes["/Workspace/Phase01Spawn"].get("class") == "SpawnLocation"
 print("PASS placement, source parity and anchored test parts", flush=True)
 
-# Synchronous stub only. It cannot simulate networking, timing or Studio lifecycle.
-protocol, server, client = sources
+# Exercise actual server wiring through simulated player and remote signals.
 fixture = """
-local api = (function()
-%s
-end)()
-local storage = { DungeonShared = { Protocol = api } }
-local function require(module) return module end
-local game = { GetService = function(_, name)
-    assert(name == "ReplicatedStorage")
-    return storage
-end }
-function storage:FindFirstChild(name) return self[name] end
-function storage:WaitForChild(name, timeout)
-    assert(timeout == 15)
-    return self[name]
+local ledger = {}
+local function event()
+    local callbacks = {}
+    return {
+        Connect = function(_, fn) table.insert(callbacks,fn) end,
+        fire = function(...) for _, fn in callbacks do fn(...) end end,
+    }
 end
+local alice, bob = {UserId=71}, {UserId=72}
+local players = {PlayerAdded=event(), PlayerRemoving=event(), GetPlayers=function() return {alice,bob} end}
+alice.Parent, bob.Parent = players, players
+alice.CharacterAdded, bob.CharacterAdded = event(), event()
+local storage = {DungeonShared={}}
+function storage:FindFirstChild(key) return self[key] end
+local serial, clock = 0, 100
+local services = {Players=players, ReplicatedStorage=storage, HttpService={
+    GenerateGUID=function() serial+=1; return tostring(serial) end
+}}
+local game = {GetService=function(_,key) return services[key] end, BindToClose=function() end}
+local workspace = {GetServerTimeNow=function() return clock end}
+local Random = {new=function() return {NextNumber=function() return 0.95 end} end}
 local Instance = {}
 function Instance.new(kind)
-    assert(kind == "IntValue")
-    return setmetatable({IsA = function(_, class) return class == kind end}, {
-        __newindex = function(t, k, v)
-            if k == "Parent" then v[t.Name] = t end
-            rawset(t, k, v)
-        end,
-    })
+    local obj = {OnServerEvent=event()}
+    function obj:FireClient(player,action,data)
+        ledger[player] = {action,data}
+    end
+    return setmetatable(obj,{__newindex=function(t,key,value)
+        if key=="Parent" then value[t.Name]=t end
+        rawset(t,key,value)
+    end})
 end
-local function startServer()
-%s
-end
-local function startClient()
-%s
-end
-local function fails(fn, message)
-    local ok, err = pcall(fn)
-    assert(not ok and string.find(tostring(err), message, 1, true), tostring(err))
-end
-fails(startClient, "Missing or invalid")
-startServer()
-assert(storage.DungeonReady.Value == 1)
-startClient()
-startClient()
-fails(startServer, "Duplicate startup")
-storage.DungeonReady.Value = 2
-fails(startClient, "Protocol mismatch")
-print("PASS simulated startup, late client, duplicate, absent and mismatched channel")
-""" % (protocol, server, client)
+local script = {Parent={Lobby=function() end, Appearance=function() end}}
+local function require(module) return module end
+"""
+for name in ("Protocol", "PlayerDataService", "Catalog", "CurrencyService", "Equipment"):
+    parent = "storage.DungeonShared" if name == "Protocol" else "script.Parent"
+    fixture += f"{parent}.{name} = (function()\n{sources[name+'.luau']}\nend)()\n"
+fixture += sources["Bootstrap.server.luau"] + """
+assert(storage.DungeonReady.Value==1)
+local fire = storage.DungeonSession.OnServerEvent.fire
+fire(alice,"Sync")
+fire(bob,"Sync")
+assert(ledger[alice][2].owner==71 and ledger[bob][2].owner==72)
+local foreign = ledger[bob][2].equipped
+clock+=1
+fire(alice,"Roll")
+assert(ledger[alice][2].rolls==1 and ledger[bob][2].rolls==0)
+local uid = ledger[alice][2].items[2].uid
+for i=1,100 do fire(alice,"Roll") end
+clock+=0.5
+fire(alice,"Roll")
+assert(ledger[alice][1]=="Error")
+clock+=0.5
+fire(alice,"Equip",foreign,"Weapon")
+assert(ledger[alice][1]=="Error")
+clock+=0.5
+fire(alice,"Equip",uid,"Weapon")
+assert(ledger[alice][2].equipped==uid and ledger[alice][2].rolls==1)
+players.PlayerRemoving.fire(alice)
+players.PlayerAdded.fire(alice)
+fire(alice,"Sync")
+assert(ledger[alice][2].equipped==uid and #ledger[alice][2].items==2)
+print("PASS simulated server: private sync, spam, cooldown, ownership, equip, rejoin")
+"""
 with tempfile.TemporaryDirectory() as temp:
     runner = Path(temp) / "startup.luau"
     runner.write_text(fixture, encoding="utf-8")

@@ -25,11 +25,12 @@ Say “done for the day” to save your own handoff. Your next project chat star
 
 ## Tasks
 
-### swerv313-006 · Phase 01 foundational RNG and inventory · In progress
+### swerv313-006 · Phase 01 foundational RNG and inventory · In review
 - **Owner** RLGSwerve (@swerv313) · **Branch / PR** `main`
 - **Scope** src, Rojo project, tests, README, docs and Phase 01 test release. No shared scene edits or publishing. · **Dependencies** Phase 01 brief and owner go-ahead received
 - 2026-12-16 14:46 UTC · Planned · Logged Phase 01 in WORKLOAD.md. · Tests checked Phase 00 source and team activity. Earlier multiplayer result remains unverified. · Blockers no open Studio session · Next claim and build isolated test place.
 - 2026-12-16 14:47 UTC · In progress · Claimed implementation in WORKLOAD.md. · Tests verified plan, no overlapping branches or PRs. · Blockers Studio unavailable · Next implement server, client, test lobby and checks. No production data.
+- 2026-12-16 14:55 UTC · In review · Shipped [Phase 01 test place](releases/phase-01/DungeonRNG-Phase01.rbxlx), default.project.json, server profile, currency, catalog, inventory, RNG, lobby and appearance modules, bootstraps and client HUD in src, tests/phase01.luau, tests/check_build.py, README and [docs](docs/PHASE_01.md). · Tests Rojo, compile, 15 protocol + 83 gameplay checks, 200k simulated rolls, server harness and detached Studio construction passed. · Blockers live multiplayer unverified. Memory only. · Next [owner tests](docs/TESTING.md) before Phase 02.
 
 ### swerv313-005 · Share the Phase 00 test place · Done
 - **Owner** RLGSwerve (@swerv313) · **Branch / PR** `main`

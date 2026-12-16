@@ -4,5 +4,7 @@ local protocol = require(storage.DungeonShared.Protocol)
 local ready = storage:WaitForChild(protocol.channel, protocol.config.timeoutSeconds)
 assert(ready and ready:IsA("IntValue"), "[Dungeon RNG][Client] Missing or invalid startup channel")
 assert(protocol.matches(ready.Value), "[Dungeon RNG][Client] Protocol mismatch, check source sync")
-
+local remote = storage:WaitForChild("DungeonSession",protocol.config.timeoutSeconds)
+assert(remote and remote:IsA("RemoteEvent"), "Missing DungeonSession")
+require(script.Parent.Hud)(remote)
 print("[Dungeon RNG][Client] Ready | protocol " .. ready.Value)

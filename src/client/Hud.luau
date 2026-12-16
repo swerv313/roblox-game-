@@ -1,0 +1,209 @@
+--!nonstrict
+-- One persistent HUD per player. No client-side rewards or optimistic changes.
+return function(remote)
+	local player = game:GetService("Players").LocalPlayer
+	local gui = Instance.new("ScreenGui")
+	gui.Name, gui.ResetOnSpawn = "DungeonHUD", false
+	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	gui.Parent = player:WaitForChild("PlayerGui")
+	local function color(hex) return Color3.fromHex(hex) end
+	local navy, surface, line = color("101928"), color("1E2E44"), color("40546A")
+	local pale, dim, gold, mint = color("F4F5F0"), color("B1C5DB"), color("FFD586"), color("84EDDC")
+	local function node(parent, class, name, x,y,w,h)
+		local n = Instance.new(class)
+		n.Name, n.Position, n.Size = name, UDim2.fromOffset(x,y), UDim2.fromOffset(w,h)
+		n.BackgroundTransparency, n.BorderSizePixel = 1, 0
+		n.Parent = parent
+		return n
+	end
+	local function fill(n, bg, stroke)
+		n.BackgroundColor3, n.BackgroundTransparency = bg, 0
+		Instance.new("UICorner",n).CornerRadius = UDim.new(0,10)
+		if stroke then
+			local border = Instance.new("UIStroke",n)
+			border.Color, border.ApplyStrokeMode = stroke, Enum.ApplyStrokeMode.Border
+		end
+		return n
+	end
+	local function panel(name,w,h)
+		local n = fill(node(gui,"Frame",name,0,0,w,h),navy,line)
+		Instance.new("UIScale",n)
+		return n
+	end
+	local function label(p,s,x,y,w,h,size,ink,center)
+		local l = node(p,"TextLabel","Label",x,y,w,h)
+		l.Text, l.TextSize, l.TextColor3, l.Font = s,size,ink,Enum.Font.GothamMedium
+		l.TextXAlignment = if center then Enum.TextXAlignment.Center else Enum.TextXAlignment.Left
+		l.TextTruncate = Enum.TextTruncate.AtEnd
+		return l
+	end
+	local function button(p,s,x,y,w,h,bg,ink)
+		local b = fill(node(p,"TextButton",s,x,y,w,h),bg)
+		b.Text, b.Font, b.TextSize, b.TextColor3 = s,Enum.Font.GothamBold,16,ink
+		return b
+	end
+	local top = panel("Profile",350,104)
+	top.Position = UDim2.fromOffset(14,12)
+	label(top,"DUNGEON  /  RNG",16,9,164,22,15,gold)
+	label(top,"TEST  ·  MEMORY ONLY",182,9,160,22,12,dim)
+	local wallet = label(top,"Connecting…",16,34,322,29,19,pale)
+	local stats = label(top,"",16,67,320,25,15,mint)
+
+	local bar = panel("RollBar",462,144)
+	bar.AnchorPoint, bar.Position = Vector2.new(0.5,1), UDim2.new(0.5,0,1,-15)
+	local result = label(bar,"Loading profile…",12,8,438,28,19,gold,true)
+	local equipped = label(bar,"",12,36,438,24,15,dim,true)
+	local bag = button(bar,"Inventory",12,70,126,60,surface,pale)
+	local roll = button(bar,"Loading",148,70,202,60,gold,navy)
+	local odds = button(bar,"Odds",360,70,90,60,surface,mint)
+
+	local window = panel("Collection",560,406)
+	window.AnchorPoint, window.Position = Vector2.new(0.5,0.5), UDim2.fromScale(0.5,0.5)
+	window.Visible = false
+	local heading = label(window,"",18,8,465,44,21,gold)
+	local close = button(window,"×",504,9,42,40,surface,pale)
+	local list = node(window,"ScrollingFrame","Items",14,60,274,330)
+	list.ScrollBarThickness, list.ScrollBarImageColor3 = 4, dim
+	list.ScrollingDirection = Enum.ScrollingDirection.Y
+	local details = fill(node(window,"Frame","Details",301,60,244,330),surface)
+	local tier = label(details,"",16,14,213,22,15,mint)
+	local title = label(details,"",16,39,219,36,22,pale)
+	local numbers = label(details,"",16,84,211,72,17,pale)
+	numbers.TextWrapped, numbers.TextTruncate = true, Enum.TextTruncate.None
+	local rate = label(details,"",16,159,218,71,15,dim)
+	rate.TextWrapped, rate.TextTruncate = true, Enum.TextTruncate.None
+	local note = label(details,"",12,228,220,40,13,gold,true)
+	note.TextWrapped, note.TextTruncate = true, Enum.TextTruncate.None
+	local equip = button(details,"Equip",14,269,216,47,mint,navy)
+
+	local function resize()
+		local size = gui.AbsoluteSize
+		local scale = math.min(1,(size.X-24)/462,size.Y/390)
+		top.UIScale.Scale, bar.UIScale.Scale = scale, scale
+		window.UIScale.Scale = math.min(1,(size.X-16)/560,(size.Y-16)/406)
+		top.Visible = not window.Visible or size.Y>650
+		bar.Visible = not window.Visible
+	end
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(resize)
+	resize()
+
+	local state, rows, config, selected
+	local lookup, mode = {}, "bag"
+	local busy, lastSent, revision = false, -1, 0
+	local function inspect()
+		local row = if mode=="bag" then lookup[selected.id] else selected
+		tier.Text, tier.TextColor3, title.Text = string.upper(row.rarity),color(row.color),row.name
+		numbers.Text = string.format("Power     %d\nSpeed     %.1f\nSlot         Weapon",row.power,row.speed)
+		rate.Text = string.format("Item     %.6f%%\nRarity   %.6f%%\nPer free roll",row.chance*100,row.rarityChance*100)
+		equip.Visible = mode=="bag"
+		equip.Text = if selected.uid==state.equipped then "Unequip" else "Equip"
+		note.Text = if mode=="bag" then "Display gear · no combat yet" else "Active pool · rounded to 6 decimals"
+	end
+	local function rebuild()
+		for _, child in list:GetChildren() do child:Destroy() end
+		local inventory = mode=="bag"
+		local entries = if inventory then state.items else rows
+		heading.Text = if inventory then string.format("Inventory   %d / %d",#entries,config.capacity) else "Roll odds   /   100% total"
+		list.CanvasSize = UDim2.fromOffset(0,#entries*64)
+		for i, entry in entries do
+			local row = if inventory then lookup[entry.id] else entry
+			local b = button(list,"",0,(i-1)*64,264,58,surface,pale)
+			b.Name = row.id
+			label(b,row.name,12,4,240,26,16,pale)
+			local suffix = if inventory then (if entry.uid==state.equipped then "   ·   Equipped" else "   ·   #"..i)
+				else string.format("   ·   %.6f%%",row.chance*100)
+			label(b,row.rarity..suffix,12,29,247,23,14,color(row.color))
+			b.Activated:Connect(function()
+				selected = entry
+				inspect()
+			end)
+		end
+		inspect()
+	end
+	local function open(which)
+		if not state or busy then return end
+		mode = which
+		selected = if mode=="bag" then state.items[1] else rows[1]
+		list.CanvasPosition = Vector2.zero
+		window.Visible = true
+		rebuild()
+		resize()
+	end
+	bag.Activated:Connect(function() open("bag") end)
+	odds.Activated:Connect(function() open("odds") end)
+	close.Activated:Connect(function() window.Visible = false; resize() end)
+
+	local function message(s, ink)
+		result.Text, result.TextColor3 = s,ink
+		if window.Visible then note.Text = s end
+	end
+	local function refreshRoll(ticket)
+		if revision~=ticket or not gui.Parent then return end
+		local waitTime = if state then state.nextRoll-workspace:GetServerTimeNow() else 0
+		if busy then roll.Text = "Waiting…"
+		elseif not state then roll.Text = "Retry"
+		elseif #state.items>=config.capacity then roll.Text = "Bag full"
+		elseif waitTime>0 then roll.Text = string.format("Ready in %.1fs",waitTime)
+		else roll.Text = "ROLL   ·   FREE" end
+		roll.BackgroundColor3 = if busy or waitTime>0 then dim else gold
+		if waitTime>0 and not busy then
+			task.delay(0.1,refreshRoll,ticket)
+		end
+	end
+	local function send(action, uid, slot)
+		if busy then return end
+		if os.clock()-lastSent<0.18 then message("Please wait a moment", gold); return end
+		lastSent, busy = os.clock(), true
+		revision += 1
+		local ticket = revision
+		refreshRoll(ticket)
+		remote:FireServer(action,uid,slot)
+		task.delay(6,function()
+			if busy and revision==ticket then
+				busy = false
+				message("No response · press Retry",gold)
+				state = nil
+				refreshRoll(ticket)
+				window.Visible = false
+				resize()
+			end
+		end)
+	end
+	equip.Activated:Connect(function()
+		if not state or mode~="bag" then return end
+		if selected.uid==state.equipped then send("Unequip",nil,"Weapon")
+		else send("Equip",selected.uid,"Weapon") end
+	end)
+	roll.Activated:Connect(function()
+		if not state then send("Sync"); return end
+		if workspace:GetServerTimeNow()>=state.nextRoll then send("Roll") end
+	end)
+	remote.OnClientEvent:Connect(function(action, data, definitions, settings)
+		busy = false
+		if action=="Unavailable" or action=="Error" then
+			message(data,gold)
+			refreshRoll(revision)
+			return
+		end
+		if action=="Sync" then
+			rows, config = definitions, settings
+			for _, row in rows do lookup[row.id] = row end
+			message(if data.rolls==0 then "Starter  ·  "..lookup[data.items[1].id].name else "Welcome back",mint)
+		end
+		state = data
+		wallet.Text = string.format("%d Gold     /     %d Essence",state.gold,state.essence)
+		stats.Text = string.format("Luck  %.2fx      Rolls  %d      Bag  %d/%d",config.baseLuck,state.rolls,#state.items,config.capacity)
+		equipped.Text = "Weapon   /   None"
+		for _, entry in state.items do
+			if entry.uid==state.equipped then equipped.Text = "Equipped   /   "..lookup[entry.id].name end
+			if mode=="bag" and selected and selected.uid==entry.uid then selected=entry end
+		end
+		if action=="Roll" then
+			local row = lookup[state.items[#state.items].id]
+			message(row.rarity.."   /   "..row.name,color(row.color))
+		end
+		if window.Visible then rebuild() end
+		refreshRoll(revision)
+	end)
+	send("Sync")
+end

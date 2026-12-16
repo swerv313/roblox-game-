@@ -1,6 +1,6 @@
 # Dungeon RNG
 
-The [starter](../00_START_HERE.txt) and numbered design files at repository root define the long-term game. Only the test platform and startup pipeline exist in Phase 00.
+The [starter](../00_START_HERE.txt) and numbered design files at repository root define the long-term game. Phase 01 covers an isolated courtyard, free equipment rolls, inspection and cosmetic equip. Each player starts with one equipped Reed Sabre. Gear stats are previews until the combat milestone. Read the table as design intent.
 
 | Design source | Intended experience |
 | --- | --- |

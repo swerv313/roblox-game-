@@ -4,7 +4,7 @@ export type Entry = {uid: string, id: string}
 export type Profile = {
 	version: number, owner: number, gold: number, essence: number, rolls: number,
 	items: {Entry}, equipped: string?, discovered: {[string]: boolean},
-	settings: {compact: boolean}, nextRoll: number,
+	settings: {compact: boolean}, nextRoll: number, lastRoll: number?,
 }
 local function copy(p: Profile): Profile
 	local c = table.clone(p)

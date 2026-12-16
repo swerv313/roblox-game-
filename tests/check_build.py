@@ -62,7 +62,8 @@ local serial, clock = 0, 100
 local services = {Players=players, ReplicatedStorage=storage, HttpService={
     GenerateGUID=function() serial+=1; return tostring(serial) end
 }}
-local game = {GetService=function(_,key) return services[key] end, BindToClose=function() end}
+local Enum = {CreatorType={User=1}}
+local game = {PlaceId=123,CreatorType=1,CreatorId=71,GetService=function(_,key) return services[key] end, BindToClose=function() end}
 local workspace = {GetServerTimeNow=function() return clock end}
 local Random = {new=function() return {NextNumber=function() return 0.95 end} end}
 local Instance = {}
@@ -107,6 +108,27 @@ players.PlayerRemoving.fire(alice)
 players.PlayerAdded.fire(alice)
 fire(alice,"Sync")
 assert(ledger[alice][2].equipped==uid and #ledger[alice][2].items==2)
+local tune = storage.DungeonTuning.OnServerEvent.fire
+local before = ledger[bob]
+tune(bob,0.25,100,10)
+assert(ledger[bob]==before and ledger[alice][1]=="Sync")
+tune(alice,0.25,1,10)
+assert(ledger[bob][1]=="Tuned" and ledger[alice][1]=="Tuned")
+assert(ledger[bob][2].owner==72 and #ledger[alice][2].items==2)
+clock+=1
+fire(alice,"Roll")
+assert(ledger[alice][1]=="Error")
+clock+=1
+tune(alice,0.25,200,10)
+fire(alice,"Roll")
+assert(ledger[alice][2].rolls==2)
+clock+=0.26
+fire(alice,"Roll")
+assert(ledger[alice][2].rolls==3)
+clock+=1
+tune(alice,0,1,10)
+assert(ledger[alice][1]=="Rejected")
+print("PASS simulated owner, non-owner, private updates and live cooldown")
 print("PASS simulated server: private sync, spam, cooldown, ownership, equip, rejoin")
 """
 with tempfile.TemporaryDirectory() as temp:

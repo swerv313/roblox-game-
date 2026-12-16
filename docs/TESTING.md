@@ -1,6 +1,6 @@
 # Phase 01 manual test sheet
 
-**Status: REQUIRES STUDIO.** Use a disposable local copy of [the test place](https://raw.githubusercontent.com/swerv313/roblox-game-/main/releases/phase-01/DungeonRNG-Phase01.rbxlx). Leave API access off. Open Explorer and Output. Do not publish or sync to the cloud experience. Record PASS, FAIL, BLOCKED or NOT RUN for each row.
+**Status: REQUIRES STUDIO.** Use a disposable local copy of [the test place](https://raw.githubusercontent.com/swerv313/roblox-game-/main/releases/phase-01/DungeonRNG-Admin.rbxlx). Leave API access off. Open Explorer and Output. Do not publish or sync to the cloud experience. Record PASS, FAIL, BLOCKED or NOT RUN for each row.
 
 | # | Action | Expected |
 | --- | --- | --- |
@@ -15,6 +15,8 @@
 | 9 | Test → Server & Clients, two clients. Roll and equip only on A. Observe B. | Each starts independently. B sees A's equipment appearance but retains its own bag and counters. No private profiles in ReplicatedStorage. |
 | 10 | With the same test server kept alive, reconnect the same UserId if Studio supports it. Separately stop and start a new server. | Same server and identity restore the test record with no extra starter. A new server resets progress. Mark same-server reconnect BLOCKED if identity cannot be reused. |
 | 11 | Check small and large viewports. Scroll the full inventory, close panels, reset, stop and repeat Play twice. | Text readable, reachable controls, no persistent extra panels, duplicated markers or errors. No live dungeon or combat actions. |
+
+See [owner tuning checks](ADMIN.md) for the additional panel. Keep defaults for the baseline checks.
 
 ## Automated rejection checks
 

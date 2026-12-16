@@ -87,7 +87,7 @@ return function(remote)
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(resize)
 	resize()
 
-	local state, rows, config, selected
+	local state, rows, config, selected, adminUpdate
 	local lookup, mode = {}, "bag"
 	local busy, lastSent, revision = false, -1, 0
 	local function inspect()
@@ -178,17 +178,33 @@ return function(remote)
 		if not state then send("Sync"); return end
 		if workspace:GetServerTimeNow()>=state.nextRoll then send("Roll") end
 	end)
-	remote.OnClientEvent:Connect(function(action, data, definitions, settings)
-		busy = false
+	remote.OnClientEvent:Connect(function(action, data, definitions, settings, owner)
+		if action~="Tuned" then busy = false end
 		if action=="Unavailable" or action=="Error" then
 			message(data,gold)
 			refreshRoll(revision)
 			return
 		end
-		if action=="Sync" then
+		if action=="Sync" or action=="Tuned" then
 			rows, config = definitions, settings
 			for _, row in rows do lookup[row.id] = row end
-			message(if data.rolls==0 then "Starter  ·  "..lookup[data.items[1].id].name else "Welcome back",mint)
+			if owner and not adminUpdate then
+				local tuning = game:GetService("ReplicatedStorage"):WaitForChild("DungeonTuning",5)
+				if tuning then
+					adminUpdate = require(script.Parent.AdminPanel)(gui,{
+						panel=panel,label=label,button=button,fill=fill,node=node,
+						mint=mint,gold=gold,pale=pale,dim=dim,navy=navy,surface=surface,line=line,
+						profile=top,bar=bar,bag=window,resize=resize,
+					},tuning,config)
+				end
+			end
+			if action=="Tuned" then
+				if adminUpdate then adminUpdate(config) end
+				if mode=="odds" and selected then selected=lookup[selected.id] end
+				message("Server settings updated",mint)
+			else
+				message(if data.rolls==0 then "Starter  ·  "..lookup[data.items[1].id].name else "Welcome back",mint)
+			end
 		end
 		state = data
 		wallet.Text = string.format("%d Gold     /     %d Essence",state.gold,state.essence)

@@ -1,0 +1,994 @@
+<roblox version="4">
+  <Item class="ReplicatedStorage" referent="0">
+    <Properties>
+      <string name="Name">ReplicatedStorage</string>
+    </Properties>
+    <Item class="Folder" referent="1">
+      <Properties>
+        <string name="Name">DungeonShared</string>
+      </Properties>
+      <Item class="ModuleScript" referent="2">
+        <Properties>
+          <string name="Name">Protocol</string>
+          <string name="Source"><![CDATA[--!strict
+-- Public, read-only startup contract. No player state or authority lives here.
+export type Config = { version: number, timeoutSeconds: number }
+
+local function validate(config: Config)
+	assert(config.version >= 1 and config.version < math.huge and config.version % 1 == 0,
+		"protocol version must be a positive integer")
+	assert(config.timeoutSeconds > 0 and config.timeoutSeconds <= 60,
+		"startup timeout must be in (0, 60]")
+end
+
+local config: Config = { version = 1, timeoutSeconds = 15 }
+validate(config)
+
+local function matches(value: unknown): boolean
+	return value == config.version
+end
+
+return table.freeze({
+	config = table.freeze(config),
+	channel = "DungeonReady",
+	validate = validate,
+	matches = matches,
+})
+]]></string>
+        </Properties>
+      </Item>
+    </Item>
+  </Item>
+  <Item class="ServerScriptService" referent="3">
+    <Properties>
+      <string name="Name">ServerScriptService</string>
+    </Properties>
+    <Item class="Folder" referent="4">
+      <Properties>
+        <string name="Name">DungeonServer</string>
+      </Properties>
+      <Item class="ModuleScript" referent="5">
+        <Properties>
+          <string name="Name">Appearance</string>
+          <string name="Source"><![CDATA[--!strict
+-- Original cosmetic silhouette only. No Tools, collision or damage.
+return function(character: Model, item: {color: string, power: number, speed: number}?)
+	local old = character:FindFirstChild("DungeonDisplay")
+	if old then old:Destroy() end
+	local root = character:FindFirstChild("HumanoidRootPart")
+	if not item or not root or not root:IsA("BasePart") then return end
+	local model = Instance.new("Model")
+	model.Name = "DungeonDisplay"
+	local base = root.CFrame * CFrame.new(0,0,0.84) * CFrame.Angles(0,0,math.rad(-38))
+	local function piece(name: string, size: Vector3, offset: number, color: Color3)
+		local p = Instance.new("Part")
+		p.Name, p.Size, p.Color = name, size, color
+		p.CanCollide, p.CanTouch, p.CanQuery, p.Massless = false, false, false, true
+		p.Material = Enum.Material.Metal
+		p.CFrame = base * CFrame.new(0,offset,0)
+		local weld = Instance.new("WeldConstraint")
+		weld.Part0, weld.Part1, weld.Parent = root, p, p
+		p.Parent = model
+	end
+	local length = 2.5 + item.power/40
+	piece("Blade",Vector3.new(0.48/item.speed,length,0.14),1-length/2,Color3.fromHex(item.color))
+	piece("Guard",Vector3.new(1.05,0.17,0.26),1,Color3.fromHex("E8B765"))
+	piece("Grip",Vector3.new(0.19,0.76,0.19),1.45,Color3.fromHex("492F38"))
+	model.Parent = character
+end
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="Script" referent="6">
+        <Properties>
+          <string name="Name">Bootstrap</string>
+          <token name="RunContext">0</token>
+          <string name="Source"><![CDATA[--!strict
+local storage = game:GetService("ReplicatedStorage")
+local players = game:GetService("Players")
+local http = game:GetService("HttpService")
+local protocol = require(storage.DungeonShared.Protocol)
+local server = script.Parent
+local catalog = require(server.Catalog)
+local data = require(server.PlayerDataService)
+local currency = require(server.CurrencyService)
+local random = Random.new()
+local engine = require(server.Equipment)(catalog, data, currency, data.memory(),
+	function() return http:GenerateGUID(false) end, function() return random:NextNumber() end)
+local profiles = engine.profiles
+local channel = protocol.channel
+assert(not storage:FindFirstChild(channel) and not storage:FindFirstChild("DungeonSession") and not storage:FindFirstChild("DungeonTuning"), "Duplicate startup")
+require(server.Lobby)()
+local remote = Instance.new("RemoteEvent")
+remote.Name = "DungeonSession"
+
+-- Roblox supplies both creator identity and sender. A group-owned place fails closed.
+local function isOwner(player: Player): boolean
+	if game.PlaceId==0 and game:GetService("RunService"):IsStudio() then
+		return player.UserId==124119576 -- verified RNG DUNGEON owner in a local test file
+	end
+	return game.CreatorType==Enum.CreatorType.User and game.CreatorId>0 and player.UserId==game.CreatorId
+end
+local tuning = Instance.new("RemoteEvent")
+tuning.Name = "DungeonTuning"
+local lastTune = -math.huge
+local owners: {[number]: Player} = {}
+local last: {[Player]: number} = {}
+local appearances: {[Player]: RBXScriptConnection} = {}
+local show = require(server.Appearance)
+local function render(player: Player)
+	local p = profiles.get(player.UserId)
+	if not p or not player.Character then return end
+	local item = nil
+	for _, entry in p.items do
+		if entry.uid==p.equipped then item=catalog.active.byId[entry.id] end
+	end
+	show(player.Character, item)
+end
+
+local function join(player: Player)
+	local id = player.UserId
+	if owners[id] or player.Parent~=players then return end
+	owners[id] = player
+	local p, err = profiles.open(id)
+	if not p then
+		warn("[Dungeon RNG] Load refused", err)
+		return
+	end
+	appearances[player] = player.CharacterAdded:Connect(function(character)
+		character:WaitForChild("HumanoidRootPart", 10)
+		if player.Character==character and owners[id]==player then render(player) end
+	end)
+	render(player)
+end
+local function leave(player: Player)
+	if owners[player.UserId]~=player then return end
+	if appearances[player] then appearances[player]:Disconnect() end
+	appearances[player], last[player], owners[player.UserId] = nil, nil, nil
+	profiles.close(player.UserId)
+end
+players.PlayerAdded:Connect(join)
+players.PlayerRemoving:Connect(leave)
+for _, player in players:GetPlayers() do join(player) end
+game:BindToClose(function()
+	for _, player in players:GetPlayers() do leave(player) end
+end)
+
+remote.OnServerEvent:Connect(function(player: Player, action: any, uid: any, slot: any, ...: any)
+	local id = player.UserId
+	if owners[id]~=player then return end
+	local now = workspace:GetServerTimeNow()
+	if last[player] and now-last[player]<0.12 then return end
+	last[player] = now
+	if type(action)~="string" or #action>12 or select("#",...)>0 then return end
+	local profile = engine.snapshot(id)
+	if not profile then
+		remote:FireClient(player, "Unavailable", "Profile unavailable. Leave and rejoin.")
+		return
+	end
+	if action=="Sync" then
+		remote:FireClient(player, action, profile, engine.rows(), engine.settings, isOwner(player))
+		return
+	end
+	local updated, reason = engine.request(id, action, uid, slot, now)
+	if not updated then
+		remote:FireClient(player, "Error", reason)
+		return
+	end
+	remote:FireClient(player, action, engine.snapshot(id))
+	if action~="Roll" then render(player) end
+end)
+tuning.OnServerEvent:Connect(function(player: Player, seconds: any, capacity: any, luck: any, ...: any)
+	if not isOwner(player) or owners[player.UserId]~=player then return end
+	local now = workspace:GetServerTimeNow()
+	if now-lastTune<0.35 then return end
+	lastTune = now
+	if select("#",...)~=0 or not engine.tune(seconds,capacity,luck) then
+		tuning:FireClient(player,"Rejected")
+		return
+	end
+	for _, recipient in owners do
+		local snapshot = engine.snapshot(recipient.UserId)
+		if snapshot then
+			remote:FireClient(recipient,"Tuned",snapshot,engine.rows(),engine.settings)
+		end
+	end
+end)
+tuning.Parent = storage
+remote.Parent = storage
+local ready = Instance.new("IntValue")
+ready.Name = channel
+ready.Value = protocol.config.version
+ready.Parent = storage
+print("[Dungeon RNG][Server] Ready | protocol " .. ready.Value .. " | MEMORY ONLY")
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="7">
+        <Properties>
+          <string name="Name">Catalog</string>
+          <string name="Source"><![CDATA[--!strict
+-- Only normalized public rows are sent to clients.
+export type Rarity = {id: string, weight: number, color: string, enabled: boolean}
+export type Item = {id: string, name: string, rarity: string, power: number, speed: number, weight: number}
+export type Row = {id: string, name: string, rarity: string, power: number, speed: number,
+	color: string, chance: number, rarityChance: number, upper: number}
+local rarities: {Rarity} = {
+	{id="Common", weight=7374749, color="CAD9E6", enabled=true},
+	{id="Uncommon", weight=2000000, color="74E7A4", enabled=true},
+	{id="Rare", weight=500000, color="75C6FF", enabled=true},
+	{id="Epic", weight=100000, color="C4A0FF", enabled=true},
+	{id="Legendary", weight=20000, color="FFD174", enabled=true},
+	{id="Mythical", weight=4000, color="FF7995", enabled=true},
+	{id="Divine", weight=1000, color="62F4ED", enabled=true},
+}
+local items: {Item} = {
+	{id="reed", name="Reed Sabre", rarity="Common", power=8, speed=1.4, weight=2},
+	{id="flint", name="Flint Edge", rarity="Common", power=11, speed=1, weight=2},
+	{id="ash", name="Ash Longblade", rarity="Common", power=14, speed=0.8, weight=1},
+	{id="vale", name="Vale Thorn", rarity="Uncommon", power=10, speed=1.6, weight=1},
+	{id="rain", name="Rainsteel", rarity="Uncommon", power=16, speed=1, weight=1},
+	{id="mist", name="Mist Carver", rarity="Rare", power=12, speed=1.8, weight=1},
+	{id="tide", name="Tidebreaker", rarity="Rare", power=25, speed=0.9, weight=1},
+	{id="veil", name="Veil Needle", rarity="Epic", power=15, speed=2, weight=1},
+	{id="gale", name="Gale Shard", rarity="Epic", power=24, speed=1.3, weight=1},
+	{id="sun", name="Sun Reliquary", rarity="Legendary", power=35, speed=1.2, weight=1},
+	{id="rose", name="Rose Eclipse", rarity="Mythical", power=34, speed=1.6, weight=1},
+	{id="sky", name="Sky Testament", rarity="Divine", power=42, speed=1.7, weight=1},
+}
+
+local function positive(n: number): boolean
+	return type(n) == "number" and n > 0 and n < math.huge
+end
+
+local function compile(tiers: {Rarity}, definitions: {Item})
+	local sums: {[string]: number} = {}
+	local ids: {[string]: boolean} = {}
+	for _, r in tiers do
+		assert(type(r.id)=="string" and #r.id>0 and not sums[r.id], "duplicate or invalid rarity")
+		assert(positive(r.weight) and type(r.enabled)=="boolean" and type(r.color)=="string"
+			and r.color:match("^%x%x%x%x%x%x$"), "invalid rarity: "..r.id)
+		sums[r.id] = 0
+	end
+	for _, item in definitions do
+		assert(type(item.id)=="string" and #item.id>0 and not ids[item.id], "duplicate or invalid item")
+		assert(sums[item.rarity] and positive(item.weight) and positive(item.power) and positive(item.speed)
+			and type(item.name)=="string" and #item.name>0, "invalid item: "..item.id)
+		ids[item.id] = true
+		sums[item.rarity] += item.weight
+	end
+	local total = 0
+	for _, r in tiers do
+		if r.enabled and sums[r.id]>0 then total += r.weight end
+	end
+	assert(positive(total), "empty pool or overflow")
+	local rows: {Row} = {}
+	local byId: {[string]: Row} = {}
+	local cursor = 0
+	for _, r in tiers do
+		if not r.enabled then continue end
+		for _, item in definitions do
+			if item.rarity ~= r.id then continue end
+			local chance = r.weight / total * (item.weight / sums[r.id])
+			assert(cursor + chance > cursor, "weight below numeric precision")
+			cursor += chance
+			local row: Row = {id=item.id, name=item.name, rarity=r.id, color=r.color, power=item.power,
+				speed=item.speed, chance=chance, rarityChance=r.weight/total, upper=cursor}
+			table.insert(rows, row)
+			byId[row.id] = row
+		end
+	end
+	rows[#rows].upper = 1
+	for _, row in rows do table.freeze(row) end
+	return {rows=table.freeze(rows), byId=table.freeze(byId)}
+end
+
+local function draw(rows: {Row}, unit: number): Row
+	assert(unit >= 0 and unit <= 1, "invalid random sample")
+	for _, row in rows do
+		if unit < row.upper then return row end
+	end
+	return rows[#rows]
+end
+
+-- Higher tiers have progressively greater sensitivity. Common stays at base weight.
+local function forLuck(luck: number)
+	assert(luck>=1 and luck<=10, "luck outside supported range")
+	local adjusted: {Rarity} = {}
+	for i, rarity in rarities do
+		local r = table.clone(rarity)
+		r.weight *= luck ^ ((i-1)/(#rarities-1))
+		table.insert(adjusted, r)
+	end
+	return compile(adjusted, items)
+end
+local active = forLuck(1)
+assert(active.byId.reed, "starter must be enabled")
+return table.freeze({active=active, forLuck=forLuck, compile=compile, draw=draw})
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="8">
+        <Properties>
+          <string name="Name">CurrencyService</string>
+          <string name="Source"><![CDATA[--!strict
+local limit = 1000000000
+local function valid(n: number): boolean
+	return type(n) == "number" and n >= 0 and n <= limit and n % 1 == 0
+end
+
+type Wallet = {gold: number, essence: number}
+local function change(wallet: Wallet, key: string, amount: number, sign: number): boolean
+	if (key ~= "gold" and key ~= "essence") or not valid(amount) or amount == 0 then return false end
+	local old = if key == "gold" then wallet.gold else wallet.essence
+	if not valid(old) then return false end
+	local balance = old + sign * amount
+	if not valid(balance) then return false end
+	if key == "gold" then wallet.gold = balance else wallet.essence = balance end
+	return true
+end
+
+return table.freeze({
+	valid = valid,
+	grant = function(w: Wallet, key: string, amount: number) return change(w, key, amount, 1) end,
+	spend = function(w: Wallet, key: string, amount: number) return change(w, key, amount, -1) end,
+})
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="9">
+        <Properties>
+          <string name="Name">Equipment</string>
+          <string name="Source"><![CDATA[--!nonstrict
+-- Composes the small inventory, equipment and RNG rules for this single-slot milestone.
+local defaults = table.freeze({capacity=30, cooldown=3, baseLuck=1, starter="reed"})
+local function create(catalog, data, currency, adapter, nextId, sample)
+	local settings = table.clone(defaults)
+	local pool = catalog.active
+	local function tune(seconds, capacity, luck)
+		if type(seconds)~="number" or not (seconds>=0.25 and seconds<=60)
+			or type(capacity)~="number" or not (capacity>=1 and capacity<=200 and capacity%1==0)
+			or type(luck)~="number" or not (luck>=1 and luck<=10) then
+			return false
+		end
+		local updated = catalog.forLuck(luck)
+		pool = updated
+		settings.cooldown, settings.capacity, settings.baseLuck = seconds, capacity, luck
+		return true
+	end
+	local function deadline(p)
+		if p.lastRoll then return p.lastRoll + settings.cooldown end
+		return p.nextRoll
+	end
+	local function insert(p, id)
+		local uid = nextId()
+		table.insert(p.items, {uid=uid, id=id})
+		p.discovered[id] = true
+		return uid
+	end
+	local function fresh(owner)
+		local p = {version=1, owner=owner, gold=0, essence=0, rolls=0, items={},
+			discovered={}, settings={compact=false}, nextRoll=0}
+		p.equipped = insert(p, settings.starter)
+		return p
+	end
+	local function validate(p, owner)
+		assert(p.version==1 and p.owner==owner, "unsupported schema or owner")
+		assert(currency.valid(p.gold) and currency.valid(p.essence) and currency.valid(p.rolls))
+		assert(type(p.settings.compact)=="boolean" and type(p.nextRoll)=="number"
+			and p.nextRoll>=0 and p.nextRoll<math.huge)
+		assert(#p.items==1+p.rolls and #p.items<=200 and p.items[1].id==settings.starter)
+		if p.lastRoll~=nil then
+			assert(type(p.lastRoll)=="number" and p.lastRoll>=0 and p.lastRoll<math.huge)
+		end
+		local owned, found = {}, {}
+		for index, entry in p.items do
+			assert(type(index)=="number" and index%1==0 and index>=1 and index<=#p.items)
+			assert(type(entry.uid)=="string" and #entry.uid>0 and #entry.uid<=64 and not owned[entry.uid])
+			assert(pool.byId[entry.id] and p.discovered[entry.id]==true)
+			owned[entry.uid], found[entry.id] = true, true
+		end
+		for id, flag in p.discovered do assert(found[id] and flag==true) end
+		assert(p.equipped==nil or owned[p.equipped])
+	end
+	local profiles = data.new(adapter, validate, fresh)
+	local function request(owner, action, uid, slot, now)
+		return profiles.update(owner, function(p)
+			if action=="Roll" and uid==nil and slot==nil then
+				if #p.items>=settings.capacity then return "Inventory full · no roll used" end
+				if now<deadline(p) then return "Roll is cooling down" end
+				local result = catalog.draw(pool.rows, sample())
+				insert(p, result.id)
+				p.rolls += 1
+				p.lastRoll = now
+				p.nextRoll = now + settings.cooldown
+			elseif action=="Equip" and slot=="Weapon" and type(uid)=="string" and #uid<=64 then
+				for _, entry in p.items do
+					if entry.uid==uid then
+						p.equipped = uid
+						return nil
+					end
+				end
+				return "Item not owned"
+			elseif action=="Unequip" and slot=="Weapon" and uid==nil then
+				p.equipped = nil
+			else
+				return "Invalid equipment request"
+			end
+			return nil
+		end)
+	end
+	local function snapshot(owner)
+		local p = profiles.get(owner)
+		if p then p.nextRoll = deadline(p) end
+		return p
+	end
+	return {profiles=profiles, request=request, settings=settings, tune=tune, snapshot=snapshot,
+		rows=function() return pool.rows end}
+end
+return create
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="10">
+        <Properties>
+          <string name="Name">Lobby</string>
+          <string name="Source"><![CDATA[--!strict
+-- Reproducible test courtyard. The two marked bays are scenery.
+return function()
+	local light = game:GetService("Lighting")
+	light.ClockTime = 16
+	light.Brightness = 2
+	light.OutdoorAmbient = Color3.fromRGB(143,152,181)
+	local scene = Instance.new("Folder")
+	scene.Name = "Phase01Courtyard"
+	local function part(name: string, pos: Vector3, size: Vector3, hex: string, material: Enum.Material): Part
+		local p = Instance.new("Part")
+		p.Name, p.Anchored, p.Position, p.Size = name, true, pos, size
+		p.Color, p.Material = Color3.fromHex(hex), material
+		p.TopSurface, p.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
+		p.Parent = scene
+		return p
+	end
+	local v = Vector3.new
+	local stone, metal, glow = Enum.Material.Slate, Enum.Material.Metal, Enum.Material.Neon
+	local function sign(p: BasePart, title: string)
+		local gui = Instance.new("BillboardGui")
+		gui.Size, gui.StudsOffset, gui.MaxDistance = UDim2.fromOffset(210,46), v(0,3,0), 80
+		gui.Parent = p
+		local label = Instance.new("TextLabel")
+		label.Size, label.BackgroundColor3, label.BackgroundTransparency = UDim2.fromScale(1,1), Color3.fromHex("112035"), 0.1
+		label.Font, label.TextSize, label.TextColor3 = Enum.Font.GothamBold, 14, Color3.fromHex("FFE0A3")
+		label.Text = title.."\nPLACEHOLDER"
+		label.Parent = gui
+	end
+	for i=-4,4 do
+		part("Causeway",v(0,0.03,i*10),v(9,0.08,9.8),"586176",stone)
+	end
+	for _, side in {-1,1} do
+		for _, x in {true,false} do
+			part("Parapet",if x then v(side*47,1,0) else v(0,1,side*47),
+				if x then v(2,2,96) else v(96,2,2),"293D50",stone)
+		end
+		for _, z in {-42,-14,14,42} do
+			local pos = v(42*side,0,z)
+			part("Beacon",pos+v(0,3,0),v(3,6,3),"344961",stone)
+			part("Trim",pos+v(0,6,0),v(3.6,0.5,3.6),"C69757",metal)
+			local gem = part("Crystal",pos+v(0,8,0),v(2,2,2),"74E9EF",glow)
+			gem.Orientation = v(45,45,45)
+		end
+		local base = v(19*side,0,-30)
+		part("Dais",base,v(17,1,14),"526079",stone)
+		if side==-1 then
+			for _, offset in {-5,5} do
+				part("Pillar",base+v(offset,6,0),v(2,12,3),"39465C",stone)
+				part("Inlay",base+v(offset,6,1.55),v(0.3,10,0.1),"8DE5FF",glow)
+			end
+			sign(part("Lintel",base+v(0,12,0),v(13,2,3),"B78A52",metal),"DUNGEON GATE")
+		else
+			part("Stand",base+v(0,3,0),v(1,6,1),"855337",Enum.Material.Wood)
+			part("Crossbar",base+v(0,4,0),v(6,1,1),"AC7445",Enum.Material.Wood)
+			sign(part("Target",base+v(0,6,0),v(2,2,2),"DFB465",Enum.Material.Wood),"TRAINING DUMMY")
+		end
+	end
+	scene.Parent = workspace
+end
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="11">
+        <Properties>
+          <string name="Name">PlayerDataService</string>
+          <string name="Source"><![CDATA[--!strict
+-- Synchronous, private to one server. Transactions may not yield.
+export type Entry = {uid: string, id: string}
+export type Profile = {
+	version: number, owner: number, gold: number, essence: number, rolls: number,
+	items: {Entry}, equipped: string?, discovered: {[string]: boolean},
+	settings: {compact: boolean}, nextRoll: number, lastRoll: number?,
+}
+local function copy(p: Profile): Profile
+	local c = table.clone(p)
+	c.items = {}
+	for _, item in p.items do table.insert(c.items, table.clone(item)) end
+	c.discovered = table.clone(p.discovered)
+	c.settings = table.clone(p.settings)
+	return c
+end
+
+local function memory()
+	local records: {[number]: Profile} = {}
+	return {
+		read = function(id: number): Profile? return records[id] end,
+		write = function(id: number, data: Profile) records[id] = data end,
+	}
+end
+
+type Adapter = {read: (number) -> Profile?, write: (number, Profile) -> ()}
+local function new(adapter: Adapter, validate: (Profile, number) -> (), fresh: (number) -> Profile)
+	local sessions: {[number]: Profile} = {}
+	local busy: {[number]: boolean} = {}
+	local function transact(id: number, opening: boolean, transform: ((Profile) -> string?)?): (Profile?, string?)
+		if busy[id] then return nil, "Request already in progress" end
+		if opening and sessions[id] then return nil, "Session already open" end
+		if not opening and not sessions[id] then return nil, "Profile unavailable" end
+		busy[id] = true
+		local ok, result, reason = pcall(function(): (Profile?, string?)
+			local current: Profile? = sessions[id]
+			if opening then
+				current = adapter.read(id)
+				if current == nil then current = fresh(id) end
+			end
+			assert(current)
+			validate(current, id)
+			local draft = copy(current)
+			if transform then
+				local rejection = transform(draft)
+				if rejection then return nil, rejection end
+			end
+			validate(draft, id)
+			adapter.write(id, copy(draft))
+			sessions[id] = draft
+			return copy(draft), nil
+		end)
+		busy[id] = nil
+		if not ok then return nil, "Profile operation failed" end
+		return result, reason
+	end
+	return {
+		open = function(id: number) return transact(id, true, nil) end,
+		update = function(id: number, fn: (Profile) -> string?) return transact(id, false, fn) end,
+		get = function(id: number): Profile?
+			local p = sessions[id]
+			if p then return copy(p) end
+			return nil
+		end,
+		close = function(id: number)
+			assert(not busy[id], "Cannot close a busy profile")
+			sessions[id] = nil -- every accepted transaction has already been saved
+		end,
+	}
+end
+return table.freeze({memory=memory, new=new})
+]]></string>
+        </Properties>
+      </Item>
+    </Item>
+  </Item>
+  <Item class="StarterPlayer" referent="12">
+    <Properties>
+      <string name="Name">StarterPlayer</string>
+    </Properties>
+    <Item class="StarterPlayerScripts" referent="13">
+      <Properties>
+        <string name="Name">StarterPlayerScripts</string>
+      </Properties>
+      <Item class="Folder" referent="14">
+        <Properties>
+          <string name="Name">DungeonClient</string>
+        </Properties>
+        <Item class="ModuleScript" referent="15">
+          <Properties>
+            <string name="Name">AdminPanel</string>
+            <string name="Source"><![CDATA[--!nonstrict
+-- The server decides access and acknowledges accepted changes with a fresh snapshot.
+return function(gui, ui, remote, config)
+	local panel, label, button, fill, node = ui.panel, ui.label, ui.button, ui.fill, ui.node
+	local mint, gold, pale, dim = ui.mint, ui.gold, ui.pale, ui.dim
+	local navy, surface = ui.navy, ui.surface
+	local launcher = panel("OwnerControls",150,42)
+	local toggle = button(launcher,"Admin",0,0,150,42,surface,mint)
+	local drawer = panel("ServerTuning",480,444)
+	drawer.AnchorPoint, drawer.Position = Vector2.new(0.5,0.5), UDim2.fromScale(0.5,0.5)
+	drawer.Visible = false
+	label(drawer,"OWNER   /   THIS SERVER",22,15,310,19,13,mint)
+	label(drawer,"Game tuning",22,36,340,34,26,pale)
+	local close = button(drawer,"×",418,18,42,42,surface,pale)
+	label(drawer,"Applies to everyone here. Resets on server shutdown.",22,73,444,22,15,dim)
+	local status = label(drawer,"",22,326,440,42,14,gold,true)
+	status.TextWrapped, status.TextTruncate = true, Enum.TextTruncate.None
+	local fields = {}
+	local waiting, serial, sent = false, 0, -1
+	local function field(key, title, hint, y, low, high, step)
+		local row = fill(node(drawer,"Frame",key,18,y,444,66),surface)
+		label(row,title,13,7,210,26,17,pale)
+		label(row,hint,13,34,218,22,13,dim)
+		local minus = button(row,"−",232,12,43,42,navy,mint)
+		local box = fill(node(row,"TextBox","Value",282,12,100,42),navy,ui.line)
+		box.TextColor3, box.Font, box.TextSize = pale,Enum.Font.GothamBold,18
+		box.ClearTextOnFocus = true
+		local plus = button(row,"+",389,12,43,42,navy,mint)
+		fields[key] = {input=box,low=low,high=high,title=title}
+		local function adjust(delta)
+			if waiting then return end
+			local n = tonumber(box.Text) or config[key]
+			box.Text = tostring(math.clamp(n+delta,low,high))
+			status.Text = "Select Apply to update the server."
+		end
+		minus.Activated:Connect(function() adjust(-step) end)
+		plus.Activated:Connect(function() adjust(step) end)
+	end
+	field("cooldown","Roll cooldown","0.25–60 sec · lower is faster",104,0.25,60,0.25)
+	field("capacity","Inventory slots","1–200 · keeps existing gear",178,1,200,5)
+	field("baseLuck","Base luck","1–10× · updates roll odds",252,1,10,0.5)
+	local reset = button(drawer,"Load defaults",18,375,184,50,surface,pale)
+	local apply = button(drawer,"Apply",212,375,250,50,gold,navy)
+	local function loadValues(values)
+		for key, spec in fields do spec.input.Text=tostring(values[key]) end
+	end
+	local function layout()
+		local size = gui.AbsoluteSize
+		local scale = math.min(1,(size.X-24)/462,size.Y/390)
+		launcher.UIScale.Scale = scale
+		launcher.Position = UDim2.fromOffset(14,20+104*scale)
+		drawer.UIScale.Scale = math.min(1,(size.X-16)/480,(size.Y-16)/444)
+		launcher.Visible = not drawer.Visible and not ui.bag.Visible
+		if drawer.Visible then
+			ui.profile.Visible, ui.bar.Visible = false, false
+		end
+	end
+	local function show(enabled)
+		drawer.Visible = enabled
+		if enabled then
+			loadValues(config)
+			status.Text = "Type values or use the + and − buttons."
+		end
+		ui.resize()
+		layout()
+	end
+	toggle.Activated:Connect(function() show(true) end)
+	close.Activated:Connect(function() show(false) end)
+	ui.bag:GetPropertyChangedSignal("Visible"):Connect(layout)
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(layout)
+	reset.Activated:Connect(function()
+		if waiting then return end
+		loadValues({cooldown=3,capacity=30,baseLuck=1})
+		status.Text = "Defaults loaded. Select Apply to confirm."
+	end)
+	local function finish(text)
+		waiting = false
+		apply.Text, status.Text = "Apply",text
+	end
+	apply.Activated:Connect(function()
+		if waiting or os.clock()-sent<0.45 then return end
+		local values = {}
+		for key, spec in fields do
+			local n = tonumber(spec.input.Text)
+			if not n or not (n>=spec.low and n<=spec.high) or (key=="capacity" and n%1~=0) then
+				status.Text = "Check "..spec.title.." and its allowed range."
+				return
+			end
+			values[key] = n
+		end
+		waiting, sent, serial = true, os.clock(), serial+1
+		local ticket = serial
+		apply.Text, status.Text = "Applying…","Waiting for the server."
+		remote:FireServer(values.cooldown,values.capacity,values.baseLuck)
+		task.delay(5,function()
+			if waiting and ticket==serial then finish("No confirmation. Check values and retry.") end
+		end)
+	end)
+	remote.OnClientEvent:Connect(function() finish("Server rejected the settings.") end)
+	layout()
+	return function(values)
+		config = values
+		loadValues(values)
+		finish("Applied to this server. Your existing gear is safe.")
+	end
+end
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="LocalScript" referent="16">
+          <Properties>
+            <string name="Name">Bootstrap</string>
+            <string name="Source"><![CDATA[--!strict
+local storage = game:GetService("ReplicatedStorage")
+local protocol = require(storage.DungeonShared.Protocol)
+local ready = storage:WaitForChild(protocol.channel, protocol.config.timeoutSeconds)
+assert(ready and ready:IsA("IntValue"), "[Dungeon RNG][Client] Missing or invalid startup channel")
+assert(protocol.matches(ready.Value), "[Dungeon RNG][Client] Protocol mismatch, check source sync")
+local remote = storage:WaitForChild("DungeonSession",protocol.config.timeoutSeconds)
+assert(remote and remote:IsA("RemoteEvent"), "Missing DungeonSession")
+require(script.Parent.Hud)(remote)
+print("[Dungeon RNG][Client] Ready | protocol " .. ready.Value)
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="17">
+          <Properties>
+            <string name="Name">Hud</string>
+            <string name="Source"><![CDATA[--!nonstrict
+-- One persistent HUD per player. No client-side rewards or optimistic changes.
+return function(remote)
+	local player = game:GetService("Players").LocalPlayer
+	local gui = Instance.new("ScreenGui")
+	gui.Name, gui.ResetOnSpawn = "DungeonHUD", false
+	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	gui.Parent = player:WaitForChild("PlayerGui")
+	local function color(hex) return Color3.fromHex(hex) end
+	local navy, surface, line = color("101928"), color("1E2E44"), color("40546A")
+	local pale, dim, gold, mint = color("F4F5F0"), color("B1C5DB"), color("FFD586"), color("84EDDC")
+	local function node(parent, class, name, x,y,w,h)
+		local n = Instance.new(class)
+		n.Name, n.Position, n.Size = name, UDim2.fromOffset(x,y), UDim2.fromOffset(w,h)
+		n.BackgroundTransparency, n.BorderSizePixel = 1, 0
+		n.Parent = parent
+		return n
+	end
+	local function fill(n, bg, stroke)
+		n.BackgroundColor3, n.BackgroundTransparency = bg, 0
+		Instance.new("UICorner",n).CornerRadius = UDim.new(0,10)
+		if stroke then
+			local border = Instance.new("UIStroke",n)
+			border.Color, border.ApplyStrokeMode = stroke, Enum.ApplyStrokeMode.Border
+		end
+		return n
+	end
+	local function panel(name,w,h)
+		local n = fill(node(gui,"Frame",name,0,0,w,h),navy,line)
+		Instance.new("UIScale",n)
+		return n
+	end
+	local function label(p,s,x,y,w,h,size,ink,center)
+		local l = node(p,"TextLabel","Label",x,y,w,h)
+		l.Text, l.TextSize, l.TextColor3, l.Font = s,size,ink,Enum.Font.GothamMedium
+		l.TextXAlignment = if center then Enum.TextXAlignment.Center else Enum.TextXAlignment.Left
+		l.TextTruncate = Enum.TextTruncate.AtEnd
+		return l
+	end
+	local function button(p,s,x,y,w,h,bg,ink)
+		local b = fill(node(p,"TextButton",s,x,y,w,h),bg)
+		b.Text, b.Font, b.TextSize, b.TextColor3 = s,Enum.Font.GothamBold,16,ink
+		return b
+	end
+	local top = panel("Profile",350,104)
+	top.Position = UDim2.fromOffset(14,12)
+	label(top,"DUNGEON  /  RNG",16,9,164,22,15,gold)
+	label(top,"TEST  ·  MEMORY ONLY",182,9,160,22,12,dim)
+	local wallet = label(top,"Connecting…",16,34,322,29,19,pale)
+	local stats = label(top,"",16,67,320,25,15,mint)
+
+	local bar = panel("RollBar",462,144)
+	bar.AnchorPoint, bar.Position = Vector2.new(0.5,1), UDim2.new(0.5,0,1,-15)
+	local result = label(bar,"Loading profile…",12,8,438,28,19,gold,true)
+	local equipped = label(bar,"",12,36,438,24,15,dim,true)
+	local bag = button(bar,"Inventory",12,70,126,60,surface,pale)
+	local roll = button(bar,"Loading",148,70,202,60,gold,navy)
+	local odds = button(bar,"Odds",360,70,90,60,surface,mint)
+
+	local window = panel("Collection",560,406)
+	window.AnchorPoint, window.Position = Vector2.new(0.5,0.5), UDim2.fromScale(0.5,0.5)
+	window.Visible = false
+	local heading = label(window,"",18,8,465,44,21,gold)
+	local close = button(window,"×",504,9,42,40,surface,pale)
+	local list = node(window,"ScrollingFrame","Items",14,60,274,330)
+	list.ScrollBarThickness, list.ScrollBarImageColor3 = 4, dim
+	list.ScrollingDirection = Enum.ScrollingDirection.Y
+	local details = fill(node(window,"Frame","Details",301,60,244,330),surface)
+	local tier = label(details,"",16,14,213,22,15,mint)
+	local title = label(details,"",16,39,219,36,22,pale)
+	local numbers = label(details,"",16,84,211,72,17,pale)
+	numbers.TextWrapped, numbers.TextTruncate = true, Enum.TextTruncate.None
+	local rate = label(details,"",16,159,218,71,15,dim)
+	rate.TextWrapped, rate.TextTruncate = true, Enum.TextTruncate.None
+	local note = label(details,"",12,228,220,40,13,gold,true)
+	note.TextWrapped, note.TextTruncate = true, Enum.TextTruncate.None
+	local equip = button(details,"Equip",14,269,216,47,mint,navy)
+
+	local function resize()
+		local size = gui.AbsoluteSize
+		local scale = math.min(1,(size.X-24)/462,size.Y/390)
+		top.UIScale.Scale, bar.UIScale.Scale = scale, scale
+		window.UIScale.Scale = math.min(1,(size.X-16)/560,(size.Y-16)/406)
+		top.Visible = not window.Visible or size.Y>650
+		bar.Visible = not window.Visible
+	end
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(resize)
+	resize()
+
+	local state, rows, config, selected, adminUpdate
+	local lookup, mode = {}, "bag"
+	local busy, lastSent, revision = false, -1, 0
+	local function inspect()
+		local row = if mode=="bag" then lookup[selected.id] else selected
+		tier.Text, tier.TextColor3, title.Text = string.upper(row.rarity),color(row.color),row.name
+		numbers.Text = string.format("Power     %d\nSpeed     %.1f\nSlot         Weapon",row.power,row.speed)
+		rate.Text = string.format("Item     %.6f%%\nRarity   %.6f%%\nPer free roll",row.chance*100,row.rarityChance*100)
+		equip.Visible = mode=="bag"
+		equip.Text = if selected.uid==state.equipped then "Unequip" else "Equip"
+		note.Text = if mode=="bag" then "Display gear · no combat yet" else "Active pool · rounded to 6 decimals"
+	end
+	local function rebuild()
+		for _, child in list:GetChildren() do child:Destroy() end
+		local inventory = mode=="bag"
+		local entries = if inventory then state.items else rows
+		heading.Text = if inventory then string.format("Inventory   %d / %d",#entries,config.capacity) else "Roll odds   /   100% total"
+		list.CanvasSize = UDim2.fromOffset(0,#entries*64)
+		for i, entry in entries do
+			local row = if inventory then lookup[entry.id] else entry
+			local b = button(list,"",0,(i-1)*64,264,58,surface,pale)
+			b.Name = row.id
+			label(b,row.name,12,4,240,26,16,pale)
+			local suffix = if inventory then (if entry.uid==state.equipped then "   ·   Equipped" else "   ·   #"..i)
+				else string.format("   ·   %.6f%%",row.chance*100)
+			label(b,row.rarity..suffix,12,29,247,23,14,color(row.color))
+			b.Activated:Connect(function()
+				selected = entry
+				inspect()
+			end)
+		end
+		inspect()
+	end
+	local function open(which)
+		if not state or busy then return end
+		mode = which
+		selected = if mode=="bag" then state.items[1] else rows[1]
+		list.CanvasPosition = Vector2.zero
+		window.Visible = true
+		rebuild()
+		resize()
+	end
+	bag.Activated:Connect(function() open("bag") end)
+	odds.Activated:Connect(function() open("odds") end)
+	close.Activated:Connect(function() window.Visible = false; resize() end)
+
+	local function message(s, ink)
+		result.Text, result.TextColor3 = s,ink
+		if window.Visible then note.Text = s end
+	end
+	local function refreshRoll(ticket)
+		if revision~=ticket or not gui.Parent then return end
+		local waitTime = if state then state.nextRoll-workspace:GetServerTimeNow() else 0
+		if busy then roll.Text = "Waiting…"
+		elseif not state then roll.Text = "Retry"
+		elseif #state.items>=config.capacity then roll.Text = "Bag full"
+		elseif waitTime>0 then roll.Text = string.format("Ready in %.1fs",waitTime)
+		else roll.Text = "ROLL   ·   FREE" end
+		roll.BackgroundColor3 = if busy or waitTime>0 then dim else gold
+		if waitTime>0 and not busy then
+			task.delay(0.1,refreshRoll,ticket)
+		end
+	end
+	local function send(action, uid, slot)
+		if busy then return end
+		if os.clock()-lastSent<0.18 then message("Please wait a moment", gold); return end
+		lastSent, busy = os.clock(), true
+		revision += 1
+		local ticket = revision
+		refreshRoll(ticket)
+		remote:FireServer(action,uid,slot)
+		task.delay(6,function()
+			if busy and revision==ticket then
+				busy = false
+				message("No response · press Retry",gold)
+				state = nil
+				refreshRoll(ticket)
+				window.Visible = false
+				resize()
+			end
+		end)
+	end
+	equip.Activated:Connect(function()
+		if not state or mode~="bag" then return end
+		if selected.uid==state.equipped then send("Unequip",nil,"Weapon")
+		else send("Equip",selected.uid,"Weapon") end
+	end)
+	roll.Activated:Connect(function()
+		if not state then send("Sync"); return end
+		if workspace:GetServerTimeNow()>=state.nextRoll then send("Roll") end
+	end)
+	remote.OnClientEvent:Connect(function(action, data, definitions, settings, owner)
+		if action~="Tuned" then busy = false end
+		if action=="Unavailable" or action=="Error" then
+			message(data,gold)
+			refreshRoll(revision)
+			return
+		end
+		if action=="Sync" or action=="Tuned" then
+			rows, config = definitions, settings
+			for _, row in rows do lookup[row.id] = row end
+			if owner and not adminUpdate then
+				local tuning = game:GetService("ReplicatedStorage"):WaitForChild("DungeonTuning",5)
+				if tuning then
+					adminUpdate = require(script.Parent.AdminPanel)(gui,{
+						panel=panel,label=label,button=button,fill=fill,node=node,
+						mint=mint,gold=gold,pale=pale,dim=dim,navy=navy,surface=surface,line=line,
+						profile=top,bar=bar,bag=window,resize=resize,
+					},tuning,config)
+				end
+			end
+			if action=="Tuned" then
+				if adminUpdate then adminUpdate(config) end
+				if mode=="odds" and selected then selected=lookup[selected.id] end
+				message("Server settings updated",mint)
+			else
+				message(if data.rolls==0 then "Starter  ·  "..lookup[data.items[1].id].name else "Welcome back",mint)
+			end
+		end
+		state = data
+		wallet.Text = string.format("%d Gold     /     %d Essence",state.gold,state.essence)
+		stats.Text = string.format("Luck  %.2fx      Rolls  %d      Bag  %d/%d",config.baseLuck,state.rolls,#state.items,config.capacity)
+		equipped.Text = "Weapon   /   None"
+		for _, entry in state.items do
+			if entry.uid==state.equipped then equipped.Text = "Equipped   /   "..lookup[entry.id].name end
+			if mode=="bag" and selected and selected.uid==entry.uid then selected=entry end
+		end
+		if action=="Roll" then
+			local row = lookup[state.items[#state.items].id]
+			message(row.rarity.."   /   "..row.name,color(row.color))
+		end
+		if window.Visible then rebuild() end
+		refreshRoll(revision)
+	end)
+	send("Sync")
+end
+]]></string>
+          </Properties>
+        </Item>
+      </Item>
+    </Item>
+  </Item>
+  <Item class="Workspace" referent="18">
+    <Properties>
+      <string name="Name">Workspace</string>
+      <bool name="NeedsPivotMigration">false</bool>
+    </Properties>
+    <Item class="Part" referent="19">
+      <Properties>
+        <string name="Name">Phase01Floor</string>
+        <bool name="Anchored">true</bool>
+        <Color3uint8 name="Color3uint8">3164754</Color3uint8>
+        <Vector3 name="Position">
+          <X>0</X>
+          <Y>-1</Y>
+          <Z>0</Z>
+        </Vector3>
+        <Vector3 name="size">
+          <X>96</X>
+          <Y>2</Y>
+          <Z>96</Z>
+        </Vector3>
+      </Properties>
+    </Item>
+    <Item class="SpawnLocation" referent="20">
+      <Properties>
+        <string name="Name">Phase01Spawn</string>
+        <bool name="Anchored">true</bool>
+        <Color3uint8 name="Color3uint8">12754519</Color3uint8>
+        <int name="Duration">0</int>
+        <bool name="Neutral">true</bool>
+        <Vector3 name="Position">
+          <X>0</X>
+          <Y>0.5</Y>
+          <Z>0</Z>
+        </Vector3>
+        <Vector3 name="size">
+          <X>10</X>
+          <Y>1</Y>
+          <Z>10</Z>
+        </Vector3>
+      </Properties>
+    </Item>
+  </Item>
+</roblox>

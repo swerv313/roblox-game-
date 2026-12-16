@@ -1,10 +1,6 @@
 # Dungeon RNG · Phase 01
 
-**Shared development** uses RNG DUNGEON in Team Create (place ID `138463859862025`). Save game changes there and track them on GitHub. See [the team workflow](AGENTS.md#default-game-destination).
-
-## Optional standalone test
-
-[Download the Phase 01 place](https://raw.githubusercontent.com/swerv313/roblox-game-/main/releases/phase-01/DungeonRNG-Phase01.rbxlx) and open it locally in Studio. Press F5 to start. The courtyard appears during Play. Try **Roll**, **Inventory** and **Odds**. Your first Reed Sabre is free and equipped. The memory store resets on server shutdown. Keep this standalone test map local. The live-sync steps below apply only to that local copy.
+[Download the Phase 01 place](https://raw.githubusercontent.com/swerv313/roblox-game-/main/releases/phase-01/DungeonRNG-Admin.rbxlx) and open it locally in Studio. Press F5 to start. The courtyard appears during Play. Try **Roll**, **Inventory** and **Odds**. Your first Reed Sabre is free and equipped. The memory store resets on server shutdown. Use a **local place**. Do not connect this project to the shared experience or publish it.
 
 ## Reproduce on Windows
 
@@ -14,17 +10,18 @@ Install Git and Roblox Studio. Download the Windows x86_64 ZIPs for [Rojo 7.8.0]
 git clone https://github.com/swerv313/roblox-game-.git
 Set-Location roblox-game-
 rojo --version
-rojo build default.project.json -o DungeonRNG-Phase01.rbxlx
+rojo build default.project.json -o DungeonRNG-Admin.rbxlx
 rojo sourcemap default.project.json -o sourcemap.json
 luau-analyze src/shared/Protocol.luau tests/protocol.luau
 luau-analyze src/server/Catalog.luau src/server/CurrencyService.luau src/server/Equipment.luau src/server/PlayerDataService.luau tests/phase01.luau
+luau tests/tuning.luau
 luau tests/phase01.luau
-python tests/check_build.py DungeonRNG-Phase01.rbxlx
+python tests/check_build.py DungeonRNG-Admin.rbxlx
 luau tests/protocol.luau
 Get-ChildItem src,tests -Recurse -Filter *.luau | ForEach-Object { luau-compile --null $_.FullName }
 ```
 
-Open DungeonRNG-Phase01.rbxlx with Studio's Open from File command. The build works without a plugin. Open Output and Explorer, then use Play (F5), not Run, to test the client. Follow [the manual checks](docs/TESTING.md).
+Open DungeonRNG-Admin.rbxlx with Studio's Open from File command. The build works without a plugin. Open Output and Explorer, then use Play (F5), not Run, to test the client. Follow [the manual checks](docs/TESTING.md).
 
 ## Optional live sync for local development
 

@@ -6,10 +6,11 @@ Storage is **per running server, in memory**. The adapter indexes by the server'
 | --- | --- |
 | version, owner | 1 and the owning UserId |
 | gold, essence | Integer 0 through 1,000,000,000. Both start at zero. |
-| rolls, items | One starter plus one item per successful roll. Up to 30 entries. Each has a unique uid and a valid catalog id. |
+| rolls, items | One starter plus one item per successful roll. Default cap 30. Absolute limit 200. Each has a unique uid and a valid catalog id. |
 | equipped | Owned UID or absent |
 | discovered | Enabled definition IDs owned at least once mapped to true |
 | settings.compact | Reserved boolean default false |
+| lastRoll | Optional timestamp of the last successful roll, used to recompute the deadline after tuning. |
 | nextRoll | Nonnegative server time in seconds. Initial value zero. |
 
 Only a successful read returning nil creates the starter. Read exceptions, wrong versions, foreign ownership and invalid records fail closed. There is no legacy schema to migrate. Validate before copying and after mutation. Write the new record before exposing the session copy. The synchronous adapter replaces whole records. Any thrown write or duplicate UID aborts the change. Reject duplicate sessions and nested requests per user. The in-process lock does not protect multiple servers.

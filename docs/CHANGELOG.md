@@ -1,5 +1,9 @@
 # Changes
 
+## Owner tuning · 2026-12-17
+
+Team Create version 6 adds [current server controls](ADMIN.md) for cooldown, inventory and odds. Owner Play checks passed for apply, full bag, odds and resetting defaults. Non-owner rejection was verified with simulated players.
+
 ## Phase 01 · 2026-12-17 · Awaiting owner tests
 
 - Added a local memory profile, validated transactions, balances, starter gear, free rolls and one equipment slot.

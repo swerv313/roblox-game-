@@ -25,11 +25,12 @@ Say “done for the day” to save your own handoff. Your next project chat star
 
 ## Tasks
 
-### swerv313-009 · Owner tuning panel · In progress
+### swerv313-009 · Owner tuning panel · Done
 - **Owner** RLGSwerve (@swerv313) · **Branch / PR** `main` and RNG DUNGEON
 - **Scope** Owner-only current server cooldown, bag capacity and luck. DungeonServer and DungeonClient scripts, tests, docs and local build. Preserve gear and existing place objects. · **Dependencies** Phase 01
 - 2026-12-16 15:04 UTC · Planned · Added plan to WORKLOAD.md. · Tests verified creator account and team activity. · Blockers none · Next claim and implement.
 - 2026-12-16 15:04 UTC · In progress · Claimed server and client changes in WORKLOAD.md. · Tests verified scope and current session. · Blockers active Play until edit mode · Next build and verify permissions.
+- 2026-12-16 15:08 UTC · Done · Saved unpublished RNG DUNGEON version 6. Updated Catalog, Equipment, PlayerDataService, Bootstrap.server, Hud and AdminPanel under src, tests/check_build.py, tests/tuning.luau, README, [docs](docs/ADMIN.md) and [test file](releases/phase-01/DungeonRNG-Admin.rbxlx). · Tests passed owner Play controls, capacity, odds, reset, earlier suites and simulated non-owner rejection. Verified Studio sources and both HUD kits after save. · Blockers none · Next live multiplayer check. Overrides reset on server shutdown.
 
 ### swerv313-008 · Set the shared development place · Done
 - **Owner** RLGSwerve (@swerv313) · **Branch / PR** `main`

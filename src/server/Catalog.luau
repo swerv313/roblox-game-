@@ -1,5 +1,5 @@
 --!strict
--- Phase 01 has a fixed base distribution. The client receives only the compiled public rows.
+-- Only normalized public rows are sent to clients.
 export type Rarity = {id: string, weight: number, color: string, enabled: boolean}
 export type Item = {id: string, name: string, rarity: string, power: number, speed: number, weight: number}
 export type Row = {id: string, name: string, rarity: string, power: number, speed: number,
@@ -82,6 +82,17 @@ local function draw(rows: {Row}, unit: number): Row
 	return rows[#rows]
 end
 
-local active = compile(rarities, items)
+-- Higher tiers have progressively greater sensitivity. Common stays at base weight.
+local function forLuck(luck: number)
+	assert(luck>=1 and luck<=10, "luck outside supported range")
+	local adjusted: {Rarity} = {}
+	for i, rarity in rarities do
+		local r = table.clone(rarity)
+		r.weight *= luck ^ ((i-1)/(#rarities-1))
+		table.insert(adjusted, r)
+	end
+	return compile(adjusted, items)
+end
+local active = forLuck(1)
 assert(active.byId.reed, "starter must be enabled")
-return table.freeze({active=active, compile=compile, draw=draw})
+return table.freeze({active=active, forLuck=forLuck, compile=compile, draw=draw})

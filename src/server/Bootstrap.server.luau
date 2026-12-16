@@ -12,11 +12,21 @@ local engine = require(server.Equipment)(catalog, data, currency, data.memory(),
 	function() return http:GenerateGUID(false) end, function() return random:NextNumber() end)
 local profiles = engine.profiles
 local channel = protocol.channel
-assert(not storage:FindFirstChild(channel) and not storage:FindFirstChild("DungeonSession"), "Duplicate startup")
+assert(not storage:FindFirstChild(channel) and not storage:FindFirstChild("DungeonSession") and not storage:FindFirstChild("DungeonTuning"), "Duplicate startup")
 require(server.Lobby)()
 local remote = Instance.new("RemoteEvent")
 remote.Name = "DungeonSession"
 
+-- Roblox supplies both creator identity and sender. A group-owned place fails closed.
+local function isOwner(player: Player): boolean
+	if game.PlaceId==0 and game:GetService("RunService"):IsStudio() then
+		return player.UserId==124119576 -- verified RNG DUNGEON owner in a local test file
+	end
+	return game.CreatorType==Enum.CreatorType.User and game.CreatorId>0 and player.UserId==game.CreatorId
+end
+local tuning = Instance.new("RemoteEvent")
+tuning.Name = "DungeonTuning"
+local lastTune = -math.huge
 local owners: {[number]: Player} = {}
 local last: {[Player]: number} = {}
 local appearances: {[Player]: RBXScriptConnection} = {}
@@ -66,13 +76,13 @@ remote.OnServerEvent:Connect(function(player: Player, action: any, uid: any, slo
 	if last[player] and now-last[player]<0.12 then return end
 	last[player] = now
 	if type(action)~="string" or #action>12 or select("#",...)>0 then return end
-	local profile = profiles.get(id)
+	local profile = engine.snapshot(id)
 	if not profile then
 		remote:FireClient(player, "Unavailable", "Profile unavailable. Leave and rejoin.")
 		return
 	end
 	if action=="Sync" then
-		remote:FireClient(player, action, profile, catalog.active.rows, engine.settings)
+		remote:FireClient(player, action, profile, engine.rows(), engine.settings, isOwner(player))
 		return
 	end
 	local updated, reason = engine.request(id, action, uid, slot, now)
@@ -80,9 +90,26 @@ remote.OnServerEvent:Connect(function(player: Player, action: any, uid: any, slo
 		remote:FireClient(player, "Error", reason)
 		return
 	end
-	remote:FireClient(player, action, updated)
+	remote:FireClient(player, action, engine.snapshot(id))
 	if action~="Roll" then render(player) end
 end)
+tuning.OnServerEvent:Connect(function(player: Player, seconds: any, capacity: any, luck: any, ...: any)
+	if not isOwner(player) or owners[player.UserId]~=player then return end
+	local now = workspace:GetServerTimeNow()
+	if now-lastTune<0.35 then return end
+	lastTune = now
+	if select("#",...)~=0 or not engine.tune(seconds,capacity,luck) then
+		tuning:FireClient(player,"Rejected")
+		return
+	end
+	for _, recipient in owners do
+		local snapshot = engine.snapshot(recipient.UserId)
+		if snapshot then
+			remote:FireClient(recipient,"Tuned",snapshot,engine.rows(),engine.settings)
+		end
+	end
+end)
+tuning.Parent = storage
 remote.Parent = storage
 local ready = Instance.new("IntValue")
 ready.Name = channel

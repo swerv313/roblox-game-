@@ -1,0 +1,53 @@
+name: Team push log
+on:
+  push:
+    branches: ['**']
+permissions:
+  contents: write
+jobs:
+  log:
+    if: github.event.deleted == false
+    runs-on: ubuntu-latest
+    steps:
+      - name: Record push on main without checking out branch code
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import base64, json, os, time, urllib.request as http
+          from urllib.error import HTTPError
+          from datetime import datetime, timezone
+          e = json.load(open(os.environ["GITHUB_EVENT_PATH"]))
+          repo = os.environ["GITHUB_REPOSITORY"]
+          api = f'https://api.github.com/repos/{repo}/contents/PUSHES.md'
+          headers = {"Authorization": "Bearer " + os.environ["TOKEN"], "Content-Type": "application/json"}
+          run = os.environ["GITHUB_RUN_ID"]
+          mark = f"<!-- run-{run} -->"
+          branch = e["ref"].removeprefix("refs/heads/").replace("`", "?")
+          sha = e["after"]
+          url = f"https://github.com/{repo}"
+          link = f'{url}/commit/{sha}' if e["created"] else f'{url}/compare/{e["before"]}...{sha}'
+          stamp = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+          entry = f'- {stamp} · {e["sender"]["login"]} · `{branch}` · [changes ending at {sha[:8]}]({link}) {mark}\n'
+          for attempt in range(6):
+              try:
+                  obj = json.load(http.urlopen(http.Request(api+"?ref=main", headers=headers)))
+                  old = base64.b64decode(obj["content"]).decode()
+                  if not old.startswith("# Team pushes\n"):
+                      raise ValueError("Unexpected log format or size")
+                  if mark in old:
+                      break
+                  update = {"sha": obj["sha"]}
+              except HTTPError as err:
+                  if err.code != 404:
+                      raise
+                  old, update = "# Team pushes\n\n", {}
+              update.update(branch="main", message="Log team push", content=base64.b64encode((old+entry).encode()).decode())
+              try:
+                  http.urlopen(http.Request(api, data=json.dumps(update).encode(), headers=headers, method="PUT")).close()
+                  break
+              except HTTPError as err:
+                  if err.code not in (409, 422) or attempt == 5:
+                      raise
+                  time.sleep(2+attempt)
+          PY

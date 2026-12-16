@@ -25,6 +25,11 @@ Say “done for the day” to save your own handoff. Your next project chat star
 
 ## Tasks
 
+### swerv313-008 · Set the shared development place · Planned
+- **Owner** RLGSwerve (@swerv313) · **Branch / PR** `main`
+- **Scope** Document the default game destination in AGENTS.md, README.md and TEAM-SETUP.txt. · **Dependencies** existing shared place
+- 2026-12-16 14:59 UTC · Planned · Recorded the owner's default in WORKLOAD.md. · Tests reviewed recent changes and team instructions. · Blockers none · Next claim documentation.
+
 ### swerv313-007 · Integrate Phases 00 and 01 into shared RNG DUNGEON · Done
 - **Owner** RLGSwerve (@swerv313) · **Branch / PR** `main` and shared Studio edit
 - **Scope** Add DungeonShared, DungeonServer and DungeonClient from 02571651 to the shared place. Reuse floor and spawn. Preserve all teammate objects. Save for collaborators without publishing. · **Dependencies** Phase 01 build

@@ -1,0 +1,11 @@
+My public team name is [ENTER YOUR NAME HERE].
+
+Set me up for the shared Roblox project at https://github.com/swerv313/roblox-game- using my own connected GitHub account. This is a public repository. If the placeholder is unchanged, ask for my public nickname first. Never ask for passwords or tokens.
+
+Read the latest AGENTS.md, WORKLOAD.md and PUSHES.md on main. Verify my account and access, check branches and open pull requests for overlapping work, and follow the team's workflow. If access is missing, tell me exactly what's needed. Don't change the game or reinstall automation.
+
+Register only my nickname under Team handoffs using my verified GitHub login. Check for duplicates first. If already registered correctly, skip the write. Otherwise log the setup as Planned and then In progress before registering. Preserve everyone else's entries. Verify my mapping and the automatic push entry on GitHub, then record the result and any blockers.
+
+Whenever we start or resume work here, catch me up on what changed, by whom, what's unfinished and any conflicts. Support time ranges like the last hour. Check for work already done or claimed before each change. Keep the shared log updated for me, including Studio edits you make. Pause conflicting work until the people involved agree. Leave a handoff before stopping.
+
+Finish setup with a short summary of the last hour and all active tasks. Tell me what you verified and any gaps in GitHub or Studio access.

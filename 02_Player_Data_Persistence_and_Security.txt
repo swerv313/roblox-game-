@@ -1,0 +1,20 @@
+DUNGEON RNG — PLAYER DATA, PERSISTENCE AND SECURITY
+==================================================
+
+Versioned player profile
+SchemaVersion; creation metadata; character level and XP; currency balances; inventory and equipped slot references; total rolls and statistics; collection discoveries; mastery; permanent upgrades; dungeon progression; quests; achievements; pity; settings; tutorial; bounded transaction records. Introduce fields as needed. Use DataStore-compatible serialisable values and stable IDs, not Roblox Instances. Validate bounds, type and referenced definitions. Do not store unbounded histories or static definition copies in each profile.
+
+Migration
+Each schema version has explicit migration steps, add defaults and preserve legitimate unrelated data; validate migrated result; ensure safe retries and meaningful errors. Do not assume all profiles current. Test old fixtures and failed migrations. Preserve valid item instances through balance changes.
+
+Persistence
+Use suitable Roblox DataStore-backed architecture with robust session ownership. If using external persistence library, verify maintenance, compatibility and licence before adoption. Handle load, new profile creation, session lock/ownership, duplicate sessions, periodic saves, departure, shutdown, temporary service failures, retries/backoff, dirty state and validation. Never overwrite valid profile with default data because load failed. Fail closed for progression until safely loaded; communicate error. Batch ordinary changes rather than save every roll or attack; account for unexpected shutdown and persistence budget. Distinguish Studio/testing data from production and never silently connect tests to production. If local/Studio persistent testing is unavailable, provide clearly labelled in-memory adapter and manual persistence verification steps; do not imply save survival.
+
+Server authority
+RNG, inventory, ownership, equipment, currency, XP, stats, damage, enemy death, loot, dungeon completion, quest claims, upgrades, trades and permanent progression. Validate all inputs and state changes. Protect against remote spam, invalid/malformed arguments, fake damage, invalid targets, bypassed cooldowns, duplicate rewards, fake ownership, negative amounts, item duplication, simultaneous conflicting transactions, cross-session requests, unauthorised grants and client luck spoofing. Use bounded, serialised or transactional changes as appropriate, especially consume/grant and reward commits. Verify finite numbers, positive amounts and sane caps. Never accept a client as authority for an item outcome or damage.
+
+Enforcement
+Reject invalid operations, record relevant diagnostic data, use proportionate enforcement. Do not permanently ban based on one suspicious request. Avoid unnecessary personal data. Restrict developer tools on server; never rely on client-side permissions. Studio-only or authorised dev capabilities must not mutate production profiles accidentally. No public grant endpoints.
+
+Trading risk (future)
+Cross-profile operations require robust reconciliation/recovery and idempotency. Do not assume a single-profile DataStore update makes a two-profile trade atomic. Keep trading disabled until safe recovery has been designed, implemented and tested.

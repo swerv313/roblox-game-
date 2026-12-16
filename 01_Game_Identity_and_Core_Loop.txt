@@ -1,0 +1,31 @@
+DUNGEON RNG — GAME IDENTITY AND CORE LOOP
+========================================
+
+Game overview
+Working title: Dungeon RNG. Platform: Roblox. Third-person multiplayer action RPG with RNG, dungeon crawling, loot-based RPG progression, incremental advancement, collection, simulator, cooperative PvE and fantasy adventure elements. Visual style: stylised fantasy, colourful environments, satisfying combat effects, recognisable rarity colours and modern RPG interfaces. Audience: players who enjoy grinding for equipment, collecting rare items, improving builds, fighting bosses, discovering secrets, completing collections and progressing with friends.
+
+General inspiration: Sol's RNG, Dungeon Quest, Hypixel SkyBlock, Terraria, Diablo, anime-style progression games, Sword Art Online-style tower progression and Pet Simulator-style collections. These are gameplay references only; create an original identity, original names, artwork, models, interfaces, maps, sounds, code and characters.
+
+Central concept
+Combine the excitement of exceptionally rare rolls with the satisfaction of actively using equipment to overcome increasingly difficult combat challenges. Unlike an RNG game where rare results mainly serve as cosmetics, weapons should be genuinely useful, with distinct appearance, attack behaviour, stats, abilities, effects, passive bonuses, collection value, upgrade and mastery potential. Players roll for equipment, then fight enemies, complete dungeons, acquire resources and unlock new opportunities. Progression should be more than an increasing damage number.
+
+Design pillars
+1. Exciting RNG: anticipation, distinctive rare results, quick common animations and transparent odds.
+2. Meaningful equipment: unique attack patterns, ranges, speed, utility, abilities and build choices; rarity alone should not invalidate all lower-rarity gear.
+3. Long-term progression: equipment, character levels, mastery, skills, collection, achievements, permanent upgrades and dungeon records.
+4. Active gameplay: reward dungeon play, bosses, exploration and challenges; standing still rolling must not be the only optimal strategy.
+5. Cooperation: enjoyable solo, more opportunities with friends; social hub, equipment display and team challenges.
+6. Expandability: regular content updates through configurable reusable systems, not major rewrites.
+7. Respect player time: quality-of-life options, clear requirements, useful fallback rewards, transparent odds and appropriate duplicate protection.
+
+Primary gameplay loop
+Spawn in the central lobby -> roll for equipment -> inspect results -> equip useful items -> store or salvage unwanted items -> improve build -> select and enter a dungeon -> fight enemies and complete encounters -> defeat boss -> earn XP, gold, materials and equipment -> return to lobby -> upgrade gear and permanent bonuses -> improve luck and roll efficiency -> unlock harder dungeons -> repeat.
+
+Interconnected progression
+Combat improves access to RNG upgrades; RNG creates combat opportunities; collections grant permanent bonuses; dungeon progress opens equipment pools; equipment allows harder content. No major system should be isolated. Players should always have goals: rarer weapon, tougher boss, stronger luck, favourite weapon upgrade, secret item, collection milestone, new region, rare mutation, endless tower record, or helping friends.
+
+Secondary loops
+Farm bosses for exclusive drops; complete daily and weekly quests; fill rarity/category collections; improve mastery; craft and upgrade; participate in events; climb endless tower; farm permanent upgrade materials; experiment with builds; discover hidden encounters and secret drops.
+
+Starting design decisions
+Persistent RPG progression rather than resets/rebirths. Equipment-driven classes rather than permanent character class choice. Free RNG and deterministic early upgrades. PvE first; one-to-four-player parties as a design target. Third-person real-time action combat. First playable scope is deliberately small: one lobby, a working RNG/inventory/equipment system, then combat and one dungeon. Full level cap, content and balance values are proposed targets, subject to playtesting.

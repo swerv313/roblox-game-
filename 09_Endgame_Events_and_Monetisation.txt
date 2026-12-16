@@ -1,0 +1,11 @@
+DUNGEON RNG — ENDGAME, EVENTS AND MONETISATION
+=============================================
+
+Endgame (after core loop is validated)
+Endless Tower; raids; weekly challenge dungeons; hardcore variants; seasonal challenges; legendary crafting; advanced skill trees; guild challenges; world bosses; mutations; enchantments; mastery milestones; collection completion; secrets; titles; competitive PvE leaderboards. Offer power progression and optional cosmetic/prestige objectives. Not every activity must increase combat strength. Reuse established systems and avoid implementing everything at once.
+
+Live events
+Configuration-driven events: double luck weekends, boosted dungeon rewards, temporary dungeons, seasonal bosses, limited-time cosmetics, holiday environments, community challenges, new pools. Definition: ID, start/end, enabled flag, announcement, eligibility, reward configuration and modifiers. Use authoritative server time; update supported schedules/modifiers without code redeploy where practical and safe. Preserve legitimately obtained rewards after events end. Validate odds and event eligibility and avoid overlapping modifier errors.
+
+Monetisation philosophy
+Enjoyable progression and player trust first. Potential cosmetics: weapon/armour skins, auras, emotes, titles, profiles and supporter bundles. Optional convenience only if balanced, fair and policy-compliant. No mandatory purchases, deliberate frustration to drive spending, paid random rewards at launch, real-money cash-out or external gambling. All essential gameplay obtainable through play. Before introducing any monetised random rewards or related indirect purchases, verify current official Roblox policies, accurate probability disclosures, regional eligibility and transaction requirements. Do not treat this design file as a current policy determination. Keep monetisation out of the foundational milestones.

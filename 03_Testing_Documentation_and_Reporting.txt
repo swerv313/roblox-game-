@@ -1,0 +1,30 @@
+DUNGEON RNG — TESTING, DOCUMENTATION AND REPORTING
+================================================
+
+Testing requirements
+Each milestone has automated logic tests where practical and a manual Roblox Studio checklist. Clearly label PASS (verified), FAIL, BLOCKED, NOT RUN and REQUIRES STUDIO. Never claim a Studio playtest unless actually performed. Document exact commands, environment, observed results, assumptions and limitations.
+
+RNG: valid probabilities and normalisation; invalid weights rejected; luck direction; ineligible items impossible; exact odds; server cooldown; capacity; duplicate requests; starter once; future pity reset/persistence.
+Inventory: received item visible; equip/unequip; invalid slot rejected; locked/equipped items protected; ownership; unique IDs; no duplication under concurrent requests.
+Persistence: new/existing profiles; save/rejoin; migrations; load failure never overwrites; duplicate sessions; leave/shutdown; test/production isolation.
+Combat: valid attack damages; invalid/range/cooldown requests rejected; authoritative stats and equipment changes; dead enemies cannot attack; eligible XP/loot; reward once.
+Dungeons: valid/invalid entry; enemy spawn; encounters; boss completion; rewards once; return/retry; defeat/disconnect/cleanup; isolated sessions.
+Multiplayer: multiple clients, separate inventories, server damage/rewards, private data isolation, concurrent actions, party state/scaling, contribution and disconnected players.
+UI/performance: readable states, no optimistic false reward, input handling, mobile/controller when applicable, inventory scaling, cleanup, reduced effects, latency and errors.
+
+Restricted development tools (when needed)
+Grant test item/currency, set level, reset test profile, spawn enemy, teleport to test area, inspect calculated stats/weights, RNG simulations, rarity reveals, boss encounters. Studio-only or explicitly authorised server-side access; never ordinary public grants or production writes. Use deterministic test inputs in tests without exposing them to normal play.
+
+Documentation maintained in repository
+GAME_DESIGN.md: intended design and systems; ARCHITECTURE.md: structure, decisions, contracts/network; DATA_SCHEMA.md: schema and migrations; BALANCE.md: probabilities, curves, currencies, stats, assumptions; DEVELOPMENT_ROADMAP.md: complete/current/future; TESTING.md: commands and Studio procedures; CHANGELOG.md: changes/fixes. README.md: prerequisites and setup/sync/run. Keep actual behaviour distinct from planned features.
+
+End-of-phase report format
+1. Implemented — features actually working or implemented, not wishes.
+2. Technical changes — architecture and files modified/created.
+3. Automated verification — actual commands, results and failures; do not invent tests.
+4. Manual Studio checklist — numbered actions, expected result per action and prerequisites; mark unverified items explicitly.
+5. Known limitations — placeholders, blockers, incomplete functionality, unverified assumptions, bugs and decisions made independently.
+6. Next phase recommendation — explain but do not implement until current milestone ready and owner approves.
+
+Acceptance gate
+All prior features must remain intact. Fix regressions before major expansion. If verification is blocked, report the blocker and exact steps the owner can run. Do not mark an acceptance criterion passed without evidence. Test incrementally rather than attempting the full game in one session.

@@ -1,0 +1,31 @@
+DUNGEON RNG — LOBBY, WORLD, DUNGEONS AND TOWER
+============================================
+
+Central lobby
+Fantasy adventurer town/sanctuary. Spawn plaza, dungeon portals, rolling area, blacksmith, merchant, quest NPCs, upgrades, collection area, training dummies, leaderboards, party area, event portal, endless tower, social spaces. Players can show equipment and rare effects without overwhelming screens. Easy navigation; frequently used systems accessible via convenient UI as appropriate. First lobby can be a simple reproducible blockout with spawn, floor, lighting, future portal and dummy space.
+
+DungeonService
+Reusable dungeon definitions: stable ID, name, theme, level/unlock requirements, party size, difficulty, enemies, encounter objectives, boss, rewards, completion statistics and achievements. Keep session logic independent from a specific map. Start with handcrafted rooms; postpone procedural generation until standard dungeons are fun and stable.
+
+Flow
+Select dungeon and unlocked difficulty -> solo/party readiness -> create session -> spawn participants -> activate encounters/objectives -> progress through rooms -> boss -> server validates completion -> grant eligible rewards once -> results -> retry or return to lobby. Handle defeat, exit, disconnect, cleanup and retry without reward duplication or leaked objects. Session boundaries must prevent attacking or claiming rewards from another party's dungeon. Early development may use one test place; production may use separate places/reserved servers later.
+
+Objective types
+Defeat all enemies; survive waves; defend objective; activate magical crystals; find keys; simple puzzles; minibosses; escort NPC; final boss. First dungeon should use simple encounters that demonstrate the full loop.
+
+Dungeon progression (proposed)
+1. Forgotten Forest, levels 1–10: overgrown ruins, trees, mossy stone, magical plants; slimes, goblins, forest spirits; Ancient Forest Guardian.
+2. Crystal Caverns, 10–25: luminous crystals, underground lakes, abandoned mines; spiders, cave creatures, crystal golems; Crystal Titan.
+3. Molten Depths, 25–50: lava rivers, volcanic caves, ancient forges, ruined forts; elementals, magma creatures, infernal knights; Magma Dragon.
+4. Frozen Citadel, 50–75: ice castles, snowy ruins, bridges, magical prisons; frost knights, ice giants, spirits; Frozen King.
+5. The Abyss, 75–100: floating islands, void, distorted ruins, cosmic rifts; void creatures, corrupted adventurers, dimensional entities; Abyssal Sovereign.
+All ranges and stats configurable. Only Forgotten Forest required for first complete gameplay loop.
+
+Difficulties
+Normal, Hard, Expert, Nightmare, Hell, Abyssal, Ascendant. Higher modes may add stats, new abilities, boss mechanics, hazards, enemy combinations, better rewards, exclusive drops and achievements. Not merely infinite health multipliers. Clearly show recommended level, eligibility, modifiers and rewards. Start with Normal.
+
+Endless Tower (future)
+Increasingly difficult floors, enemy waves, bosses every ten floors, random modifiers, encounter combinations, checkpoints, scaling, completion rewards, records, seasonal leaderboards, exclusive gear and permanent upgrades. Reuse combat, enemy, reward and session services. Introduce only after standard dungeon loop is stable.
+
+Dungeon HUD and results
+Name, difficulty, current objective, remaining enemies, timer if applicable, party health, boss health, modifiers. Results: completion time, XP, gold, essence, materials, equipment, discoveries, achievements, retry/return. Server grants rewards regardless of whether the results UI opens.

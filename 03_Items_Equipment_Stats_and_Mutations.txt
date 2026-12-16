@@ -1,0 +1,28 @@
+DUNGEON RNG — ITEMS, EQUIPMENT, STATS AND MUTATIONS
+=================================================
+
+Item architecture
+Categories: weapons, armour, accessories, consumables, materials, currency items, quest items, companions, abilities and cosmetics. Separate static definitions from individual owned item instances. Use permanent definition IDs and unique instance IDs. Save only necessary instance data, not copies of large definitions. Future balance changes must preserve valid owned items.
+
+Static definitions: ID, name, description, category/subtype, base rarity and stats, allowed rolled stat ranges, attack behaviour, ability IDs, asset references, slot, level/dungeon requirements, eligible mutations, salvage value, tradeability, stackability/max stack, drop sources, collection category and content version.
+Instance data: unique ID, definition ID, authoritative owner/profile, obtained timestamp/source, rolled stats, upgrade level, mastery where applicable, mutation, enchantments, locked/favourite flags, binding restrictions. Validate ownership and all references.
+
+Weapon families and playstyles
+Sword: balanced melee. Greatsword: slow heavy wide attacks. Daggers: fast crits and mobility. Spear: reach. Axe/hammer: powerful stagger/control. Bow/crossbow: ranged positioning and projectiles. Staff/wand/tome: magic and mana. Scythe: sweeping attacks. Gauntlets: fast close combat. Shield: defensive utility. Start with a few functional families, not every type.
+Armour slots: helmet, chestplate, leggings, boots; defensive stats and optional set bonuses.
+Accessory slots: necklace, ring 1, ring 2, trinket; luck, crit, mana regen, movement speed, elemental damage, cooldown reduction and other specialised bonuses.
+
+StatService
+Offence: attack damage, magic power, attack speed, crit chance/damage, penetration, ability damage, elemental damage.
+Defence: max health, defence, damage reduction, elemental resistance, regeneration, shields.
+Utility: movement speed, luck, cooldown reduction, mana capacity/regen, XP/gold/material bonuses.
+Aggregate base character stats, level, equipment, upgrades, set bonuses, passives, buffs, companions and permanent progression. Define additive/multiplicative order, caps and bounds. Prevent circular dependencies, negative cooldowns and invalid/infinite values. Display final stats and contributing sources.
+
+Proposed original weapons
+Rusted Sword (Common): basic melee; Wooden Bow (Common): basic ranged; Ironblade (Uncommon): reliable sword; Forest Fang (Rare): quick nature dagger; Crystal Edge (Epic): crystal burst sword; Infernal Cleaver (Legendary): heavy fire weapon; Stormcaller (Mythical): lightning staff; Dawnbringer (Divine): radiant healing sword; Celestial Rift (Celestial): cosmic area damage; Void Reaper (Secret): unusual dark scythe; Reality Breaker (Transcendent): dimensional weapon; Genesis (Eternal): primordial weapon. These are working creative names and design targets. Only enable complete usable definitions; expand initial pool to approximately 10–15 weapons as feasible. Missing final assets must not prevent core use. Balance with testing.
+
+Mutations (future)
+Independent of base rarity: Normal, Shiny, Blessed, Corrupted, Frozen, Infernal, Celestial, Ancient, Prismatic, Ethereal. Each has its own definition, weight, eligibility, visual treatment and potential specialised stat effect. Display base rarity and mutation separately. Initially permit at most one major mutation per instance; avoid complicated stacking. Mutations must not become mandatory for ordinary progression.
+
+Upgrades, mastery and enchantments
+Initial upgrades are deterministic, with configurable max level, costs, materials and scaling; no destruction on failure. Preview current and resulting stats before committing. Mastery rewards repeated eligible combat with weapon definitions (preferred over per-instance progression), with small bonuses, cosmetic effects, ability options, titles and alternate effects. Prevent farming invalid targets. Enchantments and more complex modifiers are later systems. See Economy and Progression for transactions and crafting.

@@ -1,0 +1,46 @@
+DUNGEON RNG — TECHNICAL ARCHITECTURE AND CODE STANDARDS
+=====================================================
+
+Environment
+Inspect existing repository and tools; preserve working features. Prefer Git and filesystem-based Luau with Rojo where suitable. Verify uncertain Roblox API behaviour in official documentation. Do not assume local tools exist. Provide setup/sync/launch instructions and separate actual automated verification from Studio tests. Do not publish or touch production data without approval.
+
+Suggested repository layout (adapt to existing structure)
+DungeonRNG/
+  default.project.json
+  README.md
+  docs/
+    GAME_DESIGN.md
+    ARCHITECTURE.md
+    DATA_SCHEMA.md
+    BALANCE.md
+    DEVELOPMENT_ROADMAP.md
+    TESTING.md
+    CHANGELOG.md
+  src/
+    shared/Config, Types, Definitions, Constants, Networking, Utilities
+    server/Bootstrap, Services, Combat, Enemies, Dungeons, Persistence, Validation
+    client/Bootstrap, Controllers, Components, Screens, Input, Combat, Effects
+  tests/
+
+Map server code and sensitive authoritative definitions to nonreplicated Roblox containers. Replicate only public definitions and private per-player data legitimately needed by clients. Separate server/client bootstrap, dependency order and cleanup. Keep configuration validation early in startup. Do not create unnecessary empty modules for future features.
+
+Service responsibilities (implement as needed)
+PlayerDataService: load/session/migrate/save; InventoryService: ownership and inventory operations; EquipmentService: valid slots/equip; CurrencyService: balances and transactions; RNGService: authoritative outcome; LuckService: modifier calculation; StatService: final stats; CombatService: valid attacks/damage; AbilityService: abilities; EnemyService: AI/lifecycle; DungeonService: sessions/objectives; LootService: eligible rewards; ProgressionService: XP/levels; CollectionService: discoveries; UpgradeService, CraftingService, QuestService, AchievementService, PartyService, TradingService, EventService, NotificationService, LeaderboardService, RateLimitService as required. Defined interfaces, one clear responsibility, avoid cyclic dependencies.
+
+Client controllers (when relevant)
+InputController, UIController, HUDController, InventoryController, EquipmentController, RNGController, CombatController, DungeonController, NotificationController, CameraController, EffectsController, AudioController, SettingsController. Clients handle input, prediction/presentation, UI, effects, sound, camera and requests, not ownership or authoritative results.
+
+Config-driven content
+Definitions: rarities, weapons, armour, accessories, consumables, materials, abilities, enemies, bosses, dungeons, loot, difficulties, costs, XP curves, luck sources, recipes, mutations, quests, achievements, events. Ordinary content should be added with a new definition and asset/behaviour references, not edits throughout the codebase. Validate duplicate IDs, missing references, invalid weights/ranges, types and loot tables. Fail clearly in development; do not grant invalid rewards.
+
+Luau standards
+Strict typing where practical, explicit types, descriptive names, predictable interfaces, focused functions, consistent conventions, explicit error handling, utilities and documentation of public APIs. Avoid excessive globals, duplicate code, huge unrelated scripts, unbounded loops/tasks, needless frame logic, unmanaged connections, silent failures, hidden dependencies, magic numbers, deprecated APIs and client authority. Use supported APIs; never invent them.
+
+Networking
+Structured RemoteEvents/RemoteFunctions as appropriate. Document request/response contracts. Example requests: RequestRoll, RequestEquipItem, RequestUnequipItem, RequestSalvageItem, RequestUpgradeItem, RequestAttack, RequestAbility, RequestDungeonEntry, RequestQuestReward. Example responses: RollResult, InventoryUpdated, EquipmentUpdated, CurrencyUpdated, StatisticsUpdated, DungeonStateUpdated, DamageFeedback, Notification. Validate type/length/bounds/finite numbers, ownership, existence, player/session state, eligibility, range, cooldown, target validity and frequency. Rate limit at the server. Treat all client inputs as untrusted, even if normally triggered by a UI. Replicate targeted deltas or snapshots as appropriate; do not broadcast full private profiles.
+
+Performance
+Target smooth desktop and mobile gameplay. Bound AI and pathfinding update frequency, particles, replication, inventory render work, combat queries and temporary objects. Clean tasks and connections on removal. Avoid entire inventory replication/rebuild per small change, broadcasting private data, unbounded task creation and excessive remotes. Consider streaming, reuse, effect distance limits and reduced-effects settings as measured needs arise. Profile before major optimisation rewrites.
+
+Development workflow
+Maintain actual docs and changelog. Create tests for pure logic and integration where tools permit. Make reproducible Studio blockouts/placeholder assets and document manual steps. Keep test fixtures, admin tools and sensitive server config isolated. Record architecture decisions and limitations. No unnecessary overengineering or features beyond current phase.

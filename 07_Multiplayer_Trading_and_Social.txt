@@ -1,0 +1,16 @@
+DUNGEON RNG — MULTIPLAYER, TRADING AND SOCIAL
+=============================================
+
+Multiplayer-first PvE, enjoyable solo. Proposed party size 1–4, configurable. Party features: creation, invite/accept, leadership, member removal, leave, ready checks, dungeon/difficulty selection, member status and eventually matchmaking. Validate membership, invitations, eligibility and state transitions. Handle player departure and leader changes safely.
+
+Dungeon sessions
+Early test-place sessions may run in the same place, but isolate participants, enemies, rewards and combat state. Keep the session abstraction independent of combat/reward logic so separate places and reserved servers can be evaluated later. Do not introduce cross-server matchmaking before ordinary encounters work. Future teleport flows must handle partial failure, invalid/expired join data, duplicate sessions and recovery without trusting client-supplied authority.
+
+Scaling and rewards
+Scale enemy health/count and mechanics with party size. Avoid making larger groups a disadvantage through excessive damage scaling. Grant individually calculated rewards based on reasonable participation, not last-hit ownership. Support healing/defence as contribution when those mechanics exist. Prevent inactive accounts from automatically collecting every reward; define disconnect/rejoin policies. Validate cross-session attacks and reward claims; exactly-once completion.
+
+Trading (postpone)
+Server-authoritative sessions, ownership verification, unique item IDs, lock/equip/bind/tradeability checks, inventory capacity, two-sided confirmation, reset confirmations on offer changes, duplicate execution protection, transaction logs and error recovery. Trading carries serious duplication/economy risk. Do not implement as unrelated item grants/removals across profiles. Design robust transaction/reconciliation before public release; test failures at every stage. Keep disabled until persistence and ownership are reliable.
+
+Social roadmap
+Player inspection, visible equipped weapons, titles, notable rare-roll/boss announcements, friend invites, guilds, guild progression/challenges, raids and public events. Announcements configurable and reserved for notable events, not chat flooding. Respect privacy: replicate only appropriate public display data, not private full inventory. Allow reduced nonessential effects/announcements.

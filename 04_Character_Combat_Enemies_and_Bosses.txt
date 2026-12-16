@@ -1,0 +1,28 @@
+DUNGEON RNG — CHARACTER, COMBAT, ENEMIES AND BOSSES
+=================================================
+
+Character progression
+Persistent character level, XP, XP required, base stats, skill points (when implemented), dungeon records, unlocks, equipment, collections and achievements. Proposed level cap 100, configurable. XP from enemies, bosses, dungeon completions, quests, exploration and milestones. Use an adjustable XP curve. Early progression should teach mechanics and avoid constant mandatory gear replacement.
+
+Real-time third-person combat
+Responsive, satisfying action rather than idle clicking. Eventually: basic/heavy attacks, weapon abilities, dodge, sprint, block, cooldowns, health/mana, optional targeting. Desktop defaults: LMB basic; Q/E weapon abilities; R ultimate; Shift sprint; F block where relevant; Left Ctrl or configurable dodge; Tab inventory/character. Input actions must be abstracted for mobile/controller and later rebinding. Initial scope: functional basic melee and one ranged or magical prototype. Client handles input and responsive effects/prediction; server validates attacks, cooldowns, range, player state, targets, session and damage. Do not trust client-supplied damage or target lists.
+
+Attack behaviours
+Weapon-specific timings, range, hit area, damage, attack combos, animation timing, multi-hit where appropriate. Validate each hit and prevent unintended duplicate hits. Dead entities cannot attack; enforce invulnerability windows. Support combat feedback and training targets.
+
+AbilityService
+Reusable definitions: ID, name, description, cooldown, cost, range, target type, damage coefficients, duration, hit limits, status effects, visuals, animations, sounds, activation conditions. Target types: self, single enemy, radial area, directional projectile, ground area, cone, line. Examples: Whirlwind Slash, Crystal Burst, Fireball, Lightning Strike, Shadow Dash, Healing Pulse, Meteor Shower, Frozen Prison, Void Explosion. Use reusable mechanics and controlled extensions for unique weapons. Never allow client effects to grant damage.
+
+Damage pipeline
+Central authoritative calculation considering attacker stats, weapon base damage, attack coefficient, crit, element, defence/resistance, status effects, damage reduction, dungeon modifiers, passives. Establish and document order. Reject NaN/infinity, cap critical chance, prevent negative damage and zero/negative cooldowns, protect dead entities, enforce hit limits and invulnerability. Reuse for players, enemies, bosses. Add tests for edge cases.
+
+Equipment-driven classes (later)
+Warrior: balanced melee and wide attacks. Mage: spells, mana, elemental area damage. Assassin: rapid attacks, mobility, crit and burst. Ranger: projectiles, positioning, sustained damage. Guardian: defence, shields, blocking, enemy control. Support: healing, buffs and defensive utility. Do not permanently lock a player into an early class selection. Skill trees/class mastery can be added after core balance.
+
+Enemy architecture
+Definitions: ID, name, category, level, health, speed, damage, attack/detection range, cooldown, ability list, XP reward, loot table, aggression behaviour, model/animation references. State machine: idle, patrol, detect, pursue, attack, recover, stunned, return to spawn, dead. Avoid pathfinding every frame; update at suitable intervals; reset outside encounter boundaries; clean up tasks, connections and objects on death; support multiple players attacking.
+Initial enemy types: slime, goblin, skeleton; forest spirits as appropriate. Future: crystal spiders, golems, fire elementals, frost knights, void creatures, dragons, undead warriors and magical constructs. Vary behaviour, patterns, resistance and group combinations rather than only health/damage.
+
+Boss framework
+Unique models and health bars, attack patterns, warning telegraphs, phases, AoE, summons, movement, vulnerability windows, exclusive loot, achievements and difficulty variants. Teach mechanics and allow meaningful response. Avoid unavoidable instant-death attacks in ordinary content.
+First boss: Ancient Forest Guardian, corrupted tree guardian. Ground Slam: telegraphed circle; Root Strike: warned ground-targeted roots; Summon Guardians: smaller enemies; Berserk: increased frequency at low health. Make beginner fight readable and engaging. Server controls encounter state and reward eligibility.

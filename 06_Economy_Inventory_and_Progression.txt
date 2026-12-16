@@ -1,0 +1,29 @@
+DUNGEON RNG — ECONOMY, INVENTORY AND PROGRESSION
+===============================================
+
+CurrencyService
+Gold: primary; earn from enemies, dungeons, quests, selling/salvage and achievements; spend on upgrades, crafting, consumables, merchant and basic progression. Essence: secondary; earn from salvage, bosses and challenges; spend on permanent luck, enchantment, advanced crafting and improvements. No unnecessary premium currencies at launch. Define sources/sinks, bounds, integer handling, transaction reasons, atomic validated operations and duplicate reward prevention. Never expose a client-controlled grant endpoint.
+
+InventoryService
+View equipment/materials, inspect stats, equip/unequip, compare, lock/favourite, sort/search/filter by category/rarity/mutation, salvage, multi-select eligible items, capacity, new-item indicators. Individual item instance IDs; stack compatible materials only. Validate ownership, capacity, equipment slots and restrictions. Never accidentally delete equipped, locked, favourited or protected items. Separate definition and instance data. Avoid rebuilding full inventory on single-item changes. Use efficient grids, pagination or virtualisation as necessary.
+
+Inventory UI
+Grid cards show icon, rarity, upgrade level, mutation, equipped/locked/favourite markers. Detail panel: name, rarity, description, stats, requirements, abilities, upgrade/mastery, obtained source, mutation and comparison with equipped item. Clear selection, confirmations for destructive actions and accurate capacity.
+
+Equipment upgrades
+Configurable +1, +2, +3 and beyond, max level, material/gold cost, stat scaling, eligibility. Show preview and cost; deterministic early upgrades; validate and commit atomically; reject double requests and insufficient resources.
+
+Crafting (later)
+Reliable alternative to extreme RNG: gear, consumables, luck potions, materials and boss equipment. Recipes define ID, output, ingredients/quantities, cost, unlock and station requirements. Display material sources. Validate all inputs and output capacity before atomic consume/grant; prevent simultaneous duplicate output.
+
+Weapon mastery (later)
+Earn XP from eligible attacks and kills; use definition-level mastery so replacing an instance does not erase progress. Small stat rewards, cosmetics, ability choices, titles, effects. Prevent farming invalid targets.
+
+Collection index
+Persist discoveries after salvage. View discovered/undiscovered equipment, categories, rarity completion, mutations, bosses, dungeons, materials and percentage. Milestones: 10 weapons, every Common weapon, five Legendary discoveries, first Mythical, dungeon set, rare mutation. Rewards: permanent luck, titles, cosmetics, gold, essence, special gear. Undiscovered entries may use silhouettes, but random reward odds must be accessible. Claim milestones once.
+
+Permanent progression
+Account upgrades: luck, roll cooldown, inventory capacity, health, XP, gold, material yield, small offence/defence. Each has max level, cost, scaling, current and next benefit. Earn resources through play; bound exponential growth. Persistent progression preferred over rebirth resets.
+
+Quest and achievement framework
+Objectives: specific enemies/bosses, dungeon completion, eligible rolls, discoveries, upgrades, crafts, materials, level. Categories: tutorial, main, daily, weekly, dungeon, event, achievement. Rewards: currencies, XP, materials, gear, titles, unlocks. Subscribe to server-generated gameplay events; avoid duplicating logic across systems. Validate completion and claim exactly once. Persist progress and reset schedules where appropriate.

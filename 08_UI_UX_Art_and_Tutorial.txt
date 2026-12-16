@@ -1,0 +1,26 @@
+DUNGEON RNG — UI, UX, ART AND TUTORIAL
+=====================================
+
+Visual identity
+Modern stylised fantasy RPG. Dark fantasy panels, readable translucent backgrounds, gold/silver borders, clear rarity colours, smooth transitions, readable typography, clean layout, consistent spacing, rounded corners, high-quality original icons and minimal clutter. Readable against light/dark environments. Avoid generic default buttons where practical. Design for desktop first with responsive mobile and controller navigation considered from the start.
+
+Reusable design tokens/components
+Centralise backgrounds, panels, borders, primary/secondary buttons, text, rarity colours, spacing, radii, font sizes, animation timings and disabled/hover/pressed states. Reuse buttons, tabs, panels, tooltips, cards, modal confirmations and notifications. Ensure state updates are efficient; no every-frame rebuilding. Clear focus/selection, adequate touch targets and text contrast. Never imply an action succeeded before server confirmation.
+
+HUD
+Top-left: avatar/name, level, XP, HP, mana when needed. Top-right: gold, essence, luck, settings. Bottom centre: equipped weapon, abilities/keybinds, cooldowns, resource costs. Side navigation: inventory, equipment, character, collection, dungeons, quests, upgrades, settings. RNG: Roll, Auto Roll (when implemented), cooldown, total rolls, luck, latest result. Hide unavailable systems instead of cluttering screen with nonfunctional buttons.
+
+RNG presentation
+Server result first, client reveal second. Common quick; progressively richer distinctive rarity effects, optional rare announcements. No misleading fake near misses. Skip/shorten options and reduced flashes, camera motion and particles. Show accurate rarity and item odds as appropriate.
+
+Inventory presentation
+Card grid with icons, rarity, upgrade/mutation/equipped/locked/favourite indicators. Detail panel with stats, descriptions, abilities, requirements, source and comparison. Search/sort/filter when implemented; virtualise or paginate large inventories. Confirm destructive actions. Clear inventory-full feedback and protected items.
+
+Dungeon presentation
+Selection: requirements, difficulty, party, expected rewards. Active: name, objectives, remaining enemies, timer if relevant, health bars, boss telegraphs and modifiers. Results: time, XP, gold, essence, materials, equipment, discoveries, achievements, retry and return. UI must never be responsible for actually granting rewards.
+
+Tutorial target
+Welcome -> learn free roll -> guaranteed starter weapon (exactly once) -> inventory -> equip -> training dummy -> basic controls -> dungeon selection -> Forgotten Forest enemies -> first boss -> reward -> upgrade/luck -> ordinary progression. Contextual brief instructions, skip option and reopen help. An unlucky roll must not block combat. No long mandatory dialogue or waiting.
+
+Assets
+Use original placeholders: basic weapon/enemy models, geometry blockouts, particles, icons, temporary animations, documented asset references. Reproducible environment setup; missing final assets must not block gameplay. Central asset configuration and straightforward replacement. Do not import unreviewed Toolbox scripts/models; verify external asset licences and trustworthiness. Prioritise working gameplay before final graphics. Distinguish placeholder and final assets in reports.

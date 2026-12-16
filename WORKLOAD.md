@@ -1,0 +1,19 @@
+# Team workload
+
+All three teammates share [this log on main](https://github.com/swerv313/roblox-game-/blob/main/WORKLOAD.md), including work on other branches. Check it and teammates' latest changes before **every edit**. Publish **Planned**, then **In progress** before starting. See [AGENTS.md](./AGENTS.md) for the full process.
+
+Copy the template above the newest task. Keep the heading current and append a dated line for each change or status update. Use UTC and write `none` or `not run (reason)` where appropriate.
+
+```md
+### <unique ID> · <task> · <Planned | In progress | Blocked | In review | Done>
+- **Owner** @handle · **Branch / PR** <branch or link>
+- **Scope** <goal, paths or Studio objects> · **Dependencies** <tasks or requirements>
+- YYYY-MM-DD HH:MM UTC · <status> · <plan or change and files> · Tests <result> · Blockers <details> · Next <step>
+```
+
+## Tasks
+
+### swerv313-001 · Set up shared workload tracking · Planned
+- **Owner** @swerv313 (via Codex) · **Branch / PR** `main`
+- **Scope** Set up the team log in `WORKLOAD.md` and Codex instructions in `AGENTS.md`. No game changes. · **Dependencies** none
+- 2026-12-16 08:15 UTC · Planned · Created `WORKLOAD.md` and recorded this task. · Tests confirmed the repository was empty with no open PRs. · Blockers none · Next publish the start of work and add the instructions.

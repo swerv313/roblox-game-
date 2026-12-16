@@ -25,12 +25,13 @@ Say “done for the day” to save your own handoff. Your next project chat star
 
 ## Tasks
 
-### marcussxh-001 · Team registration · In progress
+### marcussxh-001 · Team registration · Done
 - **Owner** @marcussxh · **Branch / PR** `main`
 - **Scope** Add my nickname under Team handoffs in `WORKLOAD.md` and verify attribution in `PUSHES.md`. · **Dependencies** GitHub write access and existing push logger
 - 2026-12-16 08:28 UTC · Planned · Checked login, write access, branches, open PRs and workload. · Tests no duplicate or overlap · Blockers none · Next claim registration.
 - 2026-12-16 08:29 UTC · In progress · Claimed registration in `WORKLOAD.md`. · Tests verified plan at 382b446e and rechecked overlap · Blockers none · Next add mapping and check automatic log.
 - 2026-12-16 08:29 UTC · In progress · Added my mapping under Team handoffs in `WORKLOAD.md`. · Tests verified claim 705959e9 and initial push log · Blockers none · Next verify mapping and automatic attribution.
+- 2026-12-16 08:29 UTC · Done · Handoff at main 43dbe5af. Verified one mapping at 40be907c and automatic marcussxh (@marcussxh) attribution in `PUSHES.md` (run 49753811804). · Tests remote readback and overlap checks passed. Game tests skipped (documentation only). · Blockers none for setup. Studio edit history and publishing rights unverified. · Next no outstanding tasks. Recheck claims before new work.
 
 ### swerv313-003 · Personal daily handoffs · Done
 - **Owner** RLGSwerve (@swerv313) · **Branch / PR** `main`

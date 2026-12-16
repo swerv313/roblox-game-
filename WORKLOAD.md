@@ -25,11 +25,12 @@ Say “done for the day” to save your own handoff. Your next project chat star
 
 ## Tasks
 
-### swerv313-007 · Integrate Phases 00 and 01 into shared RNG DUNGEON · In progress
+### swerv313-007 · Integrate Phases 00 and 01 into shared RNG DUNGEON · Done
 - **Owner** RLGSwerve (@swerv313) · **Branch / PR** `main` and shared Studio edit
 - **Scope** Add DungeonShared, DungeonServer and DungeonClient from 02571651 to the shared place. Reuse floor and spawn. Preserve all teammate objects. Save for collaborators without publishing. · **Dependencies** Phase 01 build
 - 2026-12-16 14:57 UTC · Planned · Recorded scope in WORKLOAD.md. · Tests verified place, existing kits, empty script destinations and no conflicting GitHub activity. · Blockers none · Next claim and install.
 - 2026-12-16 14:57 UTC · In progress · Claimed the three new folders in WORKLOAD.md. · Tests verified plan and recorded baseline version 3. · Blockers none · Next verify exact script sources, playtest and save.
+- 2026-12-16 14:59 UTC · Done · Saved RNG DUNGEON Team Create version 5, unpublished. ReplicatedStorage.DungeonShared, ServerScriptService.DungeonServer and StarterPlayerScripts.DungeonClient contain 10 sources matching 02571651. Existing baseplate and spawn reused. Both HUD kits retained. · Tests passed single-player Play, startup, starter, roll and cooldown, equip/unequip, 12 odds rows, respawn, runtime cleanup and post-save source checks. · Blockers none for integration. Memory only, multiplayer still unverified. · Next test together in Studio before Phase 02. Do not sync standalone test geometry over this scene.
 
 ### swerv313-006 · Phase 01 foundational RNG and inventory · In review
 - **Owner** RLGSwerve (@swerv313) · **Branch / PR** `main`

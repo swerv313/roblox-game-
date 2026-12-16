@@ -17,6 +17,11 @@ Copy the template above the newest task. Keep the heading current and append a d
 
 ## Tasks
 
+### swerv313-003 · Personal daily handoffs · Planned
+- **Owner** RLGSwerve (@swerv313) · **Branch / PR** `main`
+- **Scope** Daily sign-off and returning summaries in `WORKLOAD.md`, `AGENTS.md` and `TEAM-SETUP.txt`. · **Dependencies** shared log access
+- 2026-12-16 08:26 UTC · Planned · Added daily handoffs to `WORKLOAD.md`. · Tests checked branches and open PRs. · Blockers none · Next claim and implement.
+
 ### swerv313-002 · Automatic logging and team handoffs · Done
 - **Owner** RLGSwerve (@swerv313) (via Codex) · **Branch / PR** `main`
 - **Scope** Update `WORKLOAD.md` and `AGENTS.md`, add `.github/workflows/team-log.yml` and a teammate setup message. No game changes. · **Dependencies** GitHub Actions and workflow write access

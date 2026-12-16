@@ -25,6 +25,11 @@ Say “done for the day” to save your own handoff. Your next project chat star
 
 ## Tasks
 
+### swerv313-011 · Verify persistent saving in shared RNG DUNGEON · Planned
+- **Owner** RLGSwerve (@swerv313) · **Branch / PR** `main` and shared Studio
+- **Scope** Set shared StorageConfig to Development, test progress across Studio sessions and document results. No publishing or production access. · **Dependencies** owner enabled Studio APIs
+- 2026-12-16 15:55 UTC · Planned · Recorded test scope in WORKLOAD.md. · Tests verified shared sources and destination. · Blockers none known · Next claim and test development store.
+
 ### swerv313-010 · Phase 01.5 persistence and reliability · In review
 - **Owner** RLGSwerve (@swerv313) · **Branch / PR** `main` and RNG DUNGEON
 - **Scope** Extend server profiles, store adapter, HUD, tests, build and docs. No production access, public publishing or Phase 02. · **Dependencies** owner reports 17/17 Phase 01 manual tests passed.

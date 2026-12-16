@@ -25,6 +25,11 @@ Say “done for the day” to save your own handoff. Your next project chat star
 
 ## Tasks
 
+### swerv313-004 · Dungeon RNG Phase 00 setup · Planned
+- **Owner** RLGSwerve (@swerv313) · **Branch / PR** `main`
+- **Scope** Repository foundation only. Rojo project, bootstrap and config under src, tests, README, docs and change history. Preserve Studio and existing design files. · **Dependencies** Phase 00 brief for acceptance
+- 2026-12-16 09:12 UTC · Planned · Recorded scope in WORKLOAD.md. · Tests reviewed 13 design and reference files, main, branches, PRs and Studio hierarchy. · Blockers missing 00_Project_Setup.txt · Next implement confirmed starter requirements only.
+
 ### marcussxh-002 · Spawn tree · Done
 - **Owner** @marcussxh · **Branch / PR** `main` (Studio edit)
 - **Scope** One decorative Workspace.GroveTree in RNG DUNGEON at (17, 0, 0). · **Dependencies** Baseplate and spawn clearance

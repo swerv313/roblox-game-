@@ -17,12 +17,13 @@ Copy the template above the newest task. Keep the heading current and append a d
 
 ## Tasks
 
-### swerv313-002 · Automatic logging and team handoffs · In progress
+### swerv313-002 · Automatic logging and team handoffs · Done
 - **Owner** RLGSwerve (@swerv313) (via Codex) · **Branch / PR** `main`
 - **Scope** Update `WORKLOAD.md` and `AGENTS.md`, add `.github/workflows/team-log.yml` and a teammate setup message. No game changes. · **Dependencies** GitHub Actions and workflow write access
 - 2026-12-16 08:22 UTC · Planned · Added this plan to `WORKLOAD.md`. · Tests checked current log, commits, branches and PRs. · Blockers none known · Next claim work and test automation.
 - 2026-12-16 08:22 UTC · In progress · Claimed the planned scope in `WORKLOAD.md`. · Tests verified remote plan. · Blockers none known · Next install the push log and handoff rules.
 - 2026-12-16 08:23 UTC · In progress · Installed `.github/workflows/team-log.yml` and added the requested RLGSwerve display name there and in `WORKLOAD.md`. · Tests confirmed the first automatic `PUSHES.md` entry. · Blockers none · Next verify attribution, add time-window summaries and conflict checks, and prepare onboarding.
+- 2026-12-16 08:25 UTC · Done · Connected `.github/workflows/team-log.yml` to confirmed names, updated `AGENTS.md` for catch-up and conflicts, and verified [TEAM-SETUP.txt](./TEAM-SETUP.txt) at b71bebe. · Tests verified RLGSwerve in `PUSHES.md` and read back the rules and prompt. · Blockers none · Next each teammate registers their own account. Studio-only edits require task notes.
 
 ### swerv313-001 · Set up shared workload tracking · Done
 - **Owner** RLGSwerve (@swerv313) (via Codex) · **Branch / PR** `main`

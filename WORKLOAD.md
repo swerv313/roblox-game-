@@ -25,11 +25,12 @@ Say “done for the day” to save your own handoff. Your next project chat star
 
 ## Tasks
 
-### marcussxh-002 · Spawn tree · In progress
+### marcussxh-002 · Spawn tree · Done
 - **Owner** @marcussxh · **Branch / PR** `main` (Studio edit)
 - **Scope** One decorative Workspace.GroveTree in RNG DUNGEON at (17, 0, 0). · **Dependencies** Baseplate and spawn clearance
 - 2026-12-16 08:31 UTC · Planned · Checked Studio, workload, main and PRs. · Tests clear site and no duplicate · Blockers none · Next claim.
 - 2026-12-16 08:31 UTC · In progress · Claimed Workspace.GroveTree. · Tests verified plan c90c4013 and clear site · Blockers none after refreshing main following bot push · Next build and inspect.
+- 2026-12-16 08:32 UTC · Done · Handoff at main dedc95bd, Studio Edit place 138463859862025. Added Workspace.GroveTree at (17, 0, 0). · Tests 27 anchored parts, grounded trunk, only trunk collides, spawn clear. Playtest skipped for static scenery. · Blockers none · Next none. Studio only, no publish requested.
 
 ### marcussxh-001 · Team registration · Done
 - **Owner** @marcussxh · **Branch / PR** `main`

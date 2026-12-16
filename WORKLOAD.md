@@ -15,13 +15,20 @@ Copy the template above the newest task. Keep the heading current and append a d
 
 [Automatic push history](./PUSHES.md) records branch activity. Check the linked changes and task notes for details. **RLGSwerve** is @swerv313. Add other public display names only when confirmed by their owners.
 
+## Daily sign-offs
+
+Say “done for the day” to save your own handoff. Your next project chat starts with changes since your latest sign-off. Append one line per sign-off, keeping older entries intact.
+
+`YYYY-MM-DD HH:MM UTC · Name (@account) · Revisions · Tasks and results · Decisions · Tests · Open work and blockers · Next`
+
 ## Tasks
 
-### swerv313-003 · Personal daily handoffs · In progress
+### swerv313-003 · Personal daily handoffs · Done
 - **Owner** RLGSwerve (@swerv313) · **Branch / PR** `main`
 - **Scope** Daily sign-off and returning summaries in `WORKLOAD.md`, `AGENTS.md` and `TEAM-SETUP.txt`. · **Dependencies** shared log access
 - 2026-12-16 08:26 UTC · Planned · Added daily handoffs to `WORKLOAD.md`. · Tests checked branches and open PRs. · Blockers none · Next claim and implement.
 - 2026-12-16 08:26 UTC · In progress · Claimed handoff work in `WORKLOAD.md`. · Tests verified plan. · Blockers none · Next add the sign-off rules and update onboarding.
+- 2026-12-16 08:27 UTC · Done · Added sign-off and return rules in `AGENTS.md`, refreshed `TEAM-SETUP.txt` and added the daily template here. · Tests verified remote rules and setup message at 4187b022. No live sign-off requested. · Blockers none · Next use at the end of the day.
 
 ### swerv313-002 · Automatic logging and team handoffs · Done
 - **Owner** RLGSwerve (@swerv313) (via Codex) · **Branch / PR** `main`

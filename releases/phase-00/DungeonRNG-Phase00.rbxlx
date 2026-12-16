@@ -1,0 +1,143 @@
+<roblox version="4">
+  <Item class="ReplicatedStorage" referent="0">
+    <Properties>
+      <string name="Name">ReplicatedStorage</string>
+    </Properties>
+    <Item class="Folder" referent="1">
+      <Properties>
+        <string name="Name">DungeonShared</string>
+      </Properties>
+      <Item class="ModuleScript" referent="2">
+        <Properties>
+          <string name="Name">Protocol</string>
+          <string name="Source"><![CDATA[--!strict
+-- Public, read-only startup contract. No player state or authority lives here.
+export type Config = { version: number, timeoutSeconds: number }
+
+local function validate(config: Config)
+	assert(config.version >= 1 and config.version < math.huge and config.version % 1 == 0,
+		"protocol version must be a positive integer")
+	assert(config.timeoutSeconds > 0 and config.timeoutSeconds <= 60,
+		"startup timeout must be in (0, 60]")
+end
+
+local config: Config = { version = 1, timeoutSeconds = 15 }
+validate(config)
+
+local function matches(value: unknown): boolean
+	return value == config.version
+end
+
+return table.freeze({
+	config = table.freeze(config),
+	channel = "DungeonReady",
+	validate = validate,
+	matches = matches,
+})
+]]></string>
+        </Properties>
+      </Item>
+    </Item>
+  </Item>
+  <Item class="ServerScriptService" referent="3">
+    <Properties>
+      <string name="Name">ServerScriptService</string>
+    </Properties>
+    <Item class="Folder" referent="4">
+      <Properties>
+        <string name="Name">DungeonServer</string>
+      </Properties>
+      <Item class="Script" referent="5">
+        <Properties>
+          <string name="Name">Bootstrap</string>
+          <token name="RunContext">0</token>
+          <string name="Source"><![CDATA[--!strict
+local storage = game:GetService("ReplicatedStorage")
+local protocol = require(storage.DungeonShared.Protocol)
+local channel = protocol.channel
+
+-- Publish only after all required modules have loaded and validated.
+assert(not storage:FindFirstChild(channel), "[Dungeon RNG] Duplicate startup channel " .. channel)
+local ready = Instance.new("IntValue")
+ready.Name = channel
+ready.Value = protocol.config.version
+ready.Parent = storage
+
+print("[Dungeon RNG][Server] Ready | protocol " .. ready.Value)
+]]></string>
+        </Properties>
+      </Item>
+    </Item>
+  </Item>
+  <Item class="StarterPlayer" referent="6">
+    <Properties>
+      <string name="Name">StarterPlayer</string>
+    </Properties>
+    <Item class="StarterPlayerScripts" referent="7">
+      <Properties>
+        <string name="Name">StarterPlayerScripts</string>
+      </Properties>
+      <Item class="Folder" referent="8">
+        <Properties>
+          <string name="Name">DungeonClient</string>
+        </Properties>
+        <Item class="LocalScript" referent="9">
+          <Properties>
+            <string name="Name">Bootstrap</string>
+            <string name="Source"><![CDATA[--!strict
+local storage = game:GetService("ReplicatedStorage")
+local protocol = require(storage.DungeonShared.Protocol)
+local ready = storage:WaitForChild(protocol.channel, protocol.config.timeoutSeconds)
+assert(ready and ready:IsA("IntValue"), "[Dungeon RNG][Client] Missing or invalid startup channel")
+assert(protocol.matches(ready.Value), "[Dungeon RNG][Client] Protocol mismatch, check source sync")
+
+print("[Dungeon RNG][Client] Ready | protocol " .. ready.Value)
+]]></string>
+          </Properties>
+        </Item>
+      </Item>
+    </Item>
+  </Item>
+  <Item class="Workspace" referent="10">
+    <Properties>
+      <string name="Name">Workspace</string>
+      <bool name="NeedsPivotMigration">false</bool>
+    </Properties>
+    <Item class="Part" referent="11">
+      <Properties>
+        <string name="Name">Phase00Floor</string>
+        <bool name="Anchored">true</bool>
+        <Color3uint8 name="Color3uint8">3164754</Color3uint8>
+        <Vector3 name="Position">
+          <X>0</X>
+          <Y>-1</Y>
+          <Z>0</Z>
+        </Vector3>
+        <Vector3 name="size">
+          <X>96</X>
+          <Y>2</Y>
+          <Z>96</Z>
+        </Vector3>
+      </Properties>
+    </Item>
+    <Item class="SpawnLocation" referent="12">
+      <Properties>
+        <string name="Name">Phase00Spawn</string>
+        <bool name="Anchored">true</bool>
+        <Color3uint8 name="Color3uint8">12754519</Color3uint8>
+        <int name="Duration">0</int>
+        <bool name="Neutral">true</bool>
+        <Vector3 name="Position">
+          <X>0</X>
+          <Y>0.5</Y>
+          <Z>0</Z>
+        </Vector3>
+        <Vector3 name="size">
+          <X>10</X>
+          <Y>1</Y>
+          <Z>10</Z>
+        </Vector3>
+      </Properties>
+    </Item>
+  </Item>
+</roblox>

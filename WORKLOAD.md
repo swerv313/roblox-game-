@@ -13,10 +13,11 @@ Copy the template above the newest task. Keep the heading current and append a d
 
 ## Tasks
 
-### swerv313-002 · Automatic logging and team handoffs · Planned
+### swerv313-002 · Automatic logging and team handoffs · In progress
 - **Owner** @swerv313 (via Codex) · **Branch / PR** `main`
 - **Scope** Update `WORKLOAD.md` and `AGENTS.md`, add `.github/workflows/team-log.yml` and a teammate setup message. No game changes. · **Dependencies** GitHub Actions and workflow write access
 - 2026-12-16 08:22 UTC · Planned · Added this plan to `WORKLOAD.md`. · Tests checked current log, commits, branches and PRs. · Blockers none known · Next claim work and test automation.
+- 2026-12-16 08:22 UTC · In progress · Claimed the planned scope in `WORKLOAD.md`. · Tests verified remote plan. · Blockers none known · Next install the push log and handoff rules.
 
 ### swerv313-001 · Set up shared workload tracking · Done
 - **Owner** @swerv313 (via Codex) · **Branch / PR** `main`

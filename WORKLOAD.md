@@ -25,10 +25,11 @@ Say “done for the day” to save your own handoff. Your next project chat star
 
 ## Tasks
 
-### swerv313-007 · Integrate Phases 00 and 01 into shared RNG DUNGEON · Planned
+### swerv313-007 · Integrate Phases 00 and 01 into shared RNG DUNGEON · In progress
 - **Owner** RLGSwerve (@swerv313) · **Branch / PR** `main` and shared Studio edit
 - **Scope** Add DungeonShared, DungeonServer and DungeonClient from 02571651 to the shared place. Reuse floor and spawn. Preserve all teammate objects. Save for collaborators without publishing. · **Dependencies** Phase 01 build
 - 2026-12-16 14:57 UTC · Planned · Recorded scope in WORKLOAD.md. · Tests verified place, existing kits, empty script destinations and no conflicting GitHub activity. · Blockers none · Next claim and install.
+- 2026-12-16 14:57 UTC · In progress · Claimed the three new folders in WORKLOAD.md. · Tests verified plan and recorded baseline version 3. · Blockers none · Next verify exact script sources, playtest and save.
 
 ### swerv313-006 · Phase 01 foundational RNG and inventory · In review
 - **Owner** RLGSwerve (@swerv313) · **Branch / PR** `main`

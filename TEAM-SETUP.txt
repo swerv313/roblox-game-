@@ -8,4 +8,6 @@ Register only my nickname under Team handoffs using my verified GitHub login. Ch
 
 Whenever we start or resume work here, catch me up on what changed, by whom, what's unfinished and any conflicts. Support time ranges like the last hour. Check for work already done or claimed before each change. Keep the shared log updated for me, including Studio edits you make. Pause conflicting work until the people involved agree. Leave a handoff before stopping.
 
+When I say I'm done for the day, save and verify my personal daily sign-off in the shared workload. Leave other teammates' sessions and unfinished tasks open. Next time I interact with this project, start with what's changed since my last sign-off, including overnight work. This setup message is not a sign-off.
+
 Finish setup with a short summary of the last hour and all active tasks. Tell me what you verified and any gaps in GitHub or Studio access.

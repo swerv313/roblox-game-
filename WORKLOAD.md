@@ -25,10 +25,11 @@ Say “done for the day” to save your own handoff. Your next project chat star
 
 ## Tasks
 
-### swerv313-005 · Share the Phase 00 test place · Planned
+### swerv313-005 · Share the Phase 00 test place · In progress
 - **Owner** RLGSwerve (@swerv313) · **Branch / PR** `main`
 - **Scope** Add the verified standalone place under `releases/phase-00/` and link it here for teammates. · **Dependencies** source 112cf5af
 - 2026-12-16 09:26 UTC · Planned · Recorded sharing task in WORKLOAD.md. · Tests confirmed source, report and checklist on main. · Blockers none · Next verify the exact build and upload.
+- 2026-12-16 09:27 UTC · In progress · Claimed release snapshot in WORKLOAD.md. · Tests verified local SHA-256 matches the clean rebuild. · Blockers none · Next upload and compare remote bytes.
 
 ### swerv313-004 · Dungeon RNG Phase 00 setup · In review
 - **Owner** RLGSwerve (@swerv313) · **Branch / PR** `main`

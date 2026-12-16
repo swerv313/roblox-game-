@@ -2,6 +2,12 @@
 
 Use [WORKLOAD.md on main](https://github.com/swerv313/roblox-game-/blob/main/WORKLOAD.md) as the shared log for **every branch**, including Studio work and documentation.
 
+## Default game destination
+
+Deliver every approved game change to the shared **RNG DUNGEON** Team Create place (place ID `138463859862025`, universe `10788700143`) unless the owner specifies otherwise. Verify the place ID before editing. Inspect live changes, preserve teammate work and apply only the intended changes. Reuse existing scene objects. Keep the standalone Rojo test floor and spawn out of the shared place.
+
+Save and verify the shared edit, keep source changes on GitHub and record the Studio version, tests and any Studio-only changes in WORKLOAD.md. If the place is unavailable, record integration as pending. A local build alone does not complete delivery. Public publishing requires separate owner approval.
+
 ## Before every change
 
 1. Fetch the latest remote state or read it directly on GitHub. Read the full log on `main` and pending workload updates in open PRs and other branches. Repeat before **each** edit, commit, push or merge, including log edits.

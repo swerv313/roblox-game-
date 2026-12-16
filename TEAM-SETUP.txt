@@ -11,3 +11,5 @@ Whenever we start or resume work here, catch me up on what changed, by whom, wha
 When I say I'm done for the day, save and verify my personal daily sign-off in the shared workload. Leave other teammates' sessions and unfinished tasks open. Next time I interact with this project, start with what's changed since my last sign-off, including overnight work. This setup message is not a sign-off.
 
 Finish setup with a short summary of the last hour and all active tasks. Tell me what you verified and any gaps in GitHub or Studio access.
+
+For future approved game work, use shared RNG DUNGEON (place ID 138463859862025) as the default. Preserve teammate edits, save and verify in Team Create, and keep GitHub current. Never publish publicly without separate approval. Onboarding itself makes no game changes.

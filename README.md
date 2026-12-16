@@ -1,6 +1,10 @@
 # Dungeon RNG · Phase 01
 
-[Download the Phase 01 place](https://raw.githubusercontent.com/swerv313/roblox-game-/main/releases/phase-01/DungeonRNG-Phase01.rbxlx) and open it locally in Studio. Press F5 to start. The courtyard appears during Play. Try **Roll**, **Inventory** and **Odds**. Your first Reed Sabre is free and equipped. The memory store resets on server shutdown. Use a **local place**. Do not connect this project to the shared experience or publish it.
+**Shared development** uses RNG DUNGEON in Team Create (place ID `138463859862025`). Save game changes there and track them on GitHub. See [the team workflow](AGENTS.md#default-game-destination).
+
+## Optional standalone test
+
+[Download the Phase 01 place](https://raw.githubusercontent.com/swerv313/roblox-game-/main/releases/phase-01/DungeonRNG-Phase01.rbxlx) and open it locally in Studio. Press F5 to start. The courtyard appears during Play. Try **Roll**, **Inventory** and **Odds**. Your first Reed Sabre is free and equipped. The memory store resets on server shutdown. Keep this standalone test map local. The live-sync steps below apply only to that local copy.
 
 ## Reproduce on Windows
 

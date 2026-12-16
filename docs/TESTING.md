@@ -1,25 +1,55 @@
-# Phase 01 manual test sheet
+# Phase 01.5 · Private development test
 
-**Status: REQUIRES STUDIO.** Use a disposable local copy of [the test place](https://raw.githubusercontent.com/swerv313/roblox-game-/main/releases/phase-01/DungeonRNG-Admin.rbxlx). Leave API access off. Open Explorer and Output. Do not publish or sync to the cloud experience. Record PASS, FAIL, BLOCKED or NOT RUN for each row.
+**Current status: real DataStore save and reconnect BLOCKED.** Studio denied API access in the shared experience. It is safe to play there in Memory mode. That does not prove durable saving.
 
-| # | Action | Expected |
+## 1. Create an isolated experience
+
+1. Download [DungeonRNG-Phase015.rbxlx](https://raw.githubusercontent.com/swerv313/roblox-game-/main/releases/phase-015/DungeonRNG-Phase015.rbxlx) or build using [README](../README.md). Use **File → Open from File** in Roblox Studio. Check the title before continuing.
+2. With the local file open and Play stopped, choose **File → Publish to Roblox**. If prompted for a destination, choose **Create new experience**, never an existing place. Name it **Dungeon RNG – Persistence DEV**, choose your creator account and create it. If Studio offers **Publish to Roblox As…**, use the new experience option there. Do not overwrite the shared experience.
+3. Verify in Creator Dashboard that access is **Private**. Keep it private. Reopen the newly created experience from Roblox in Studio. In the Edit command bar, run `print(game.GameId, game.PlaceId)`. The first number is the universe ID. It must be positive and different from the shared universe `10788700143`. A second place within the same universe shares its data stores.
+4. In this private test experience only, open **File → Experience Settings → Security**. Turn on **Enable Studio Access to API Services**, click **Save**, then reopen the test place if needed. You do not need HTTP requests or an API key. Never enable Studio access on a live production universe for this test.
+5. In Explorer open **ServerScriptService → DungeonServer → StorageConfig**. Change `mode = "Memory"` to `mode = "Development"`. For Studio testing leave both universe fields at zero. For a quicker first test you can change `autosaveSeconds` to 15 and keep `leaseSeconds` at 180. Save the private test edit. Stop and start Play after changing configuration.
+6. Open **Output** and press **F5**. Expect **DEV · DATASTORE** and **Data loaded**. Loading may be brief. If you see **Data unavailable**, stop and check Output. Do not proceed as though a blank bag is a successful load.
+7. If you also want to join the private test through the Roblox app, set `developmentUniverse` to the private test's numeric GameId and publish the updated code only to that same private test experience. Keep its audience private. This extra step is unnecessary for ordinary Studio Play.
+
+[Roblox publishing guide](https://create.roblox.com/docs/production/publishing/publish-games-and-places) · [Roblox Studio data access](https://create.roblox.com/docs/cloud-services/data-stores)
+
+## 2. Verify real saves
+
+Use the same signed-in account and universe for every restart. Use single-player **Play**, since simulated multiplayer identities can differ. Do not use a real player's production data.
+
+| # | Action | Expected evidence |
 | --- | --- | --- |
-| 1 | Open the local file and press Play (F5). Wait for the HUD to load. | Character on the spawn, lit courtyard, marked gate and dummy placeholders. One ready message on each side, no script errors. |
-| 2 | Check the initial HUD and open Inventory. | Gold 0, essence 0, luck 1.00×, rolls 0, bag 1/30. One Common Reed Sabre, equipped and visible on the character. Memory-only notice visible. |
-| 3 | Reset the character. Wait for respawn. | One HUD and one equipped display. No extra starter, no new rolls or balances. |
-| 4 | Press Roll once, then click rapidly during the countdown. | One named, colored result. Bag becomes 2/30, rolls 1. No duplicate or phantom grants. Press again after three seconds for one more item. |
-| 5 | Open Odds. Select every row, then close. | Twelve entries in seven active rarities. Item and rarity probabilities agree with [balance](BALANCE.md). Sky Testament displays 0.010000%. No equip action on odds. |
-| 6 | Open Inventory. Select a rolled item, compare its name, rarity, power and speed with Odds. Equip it. | Selected entry marked Equipped, HUD names it after closing, one cosmetic on the back. Repeated definitions remain individually selectable by row number. |
-| 7 | Select that entry again, unequip, close, then equip another and reset. | None shown when empty. New selection survives reset. No stacked cosmetics or damage. |
-| 8 | Roll until the bag contains 30 items (29 successful rolls including earlier rolls). After cooldown try once more. | Bag full notice, 29 rolls, same items, no currency change. Stop the server after this test to reset. |
-| 9 | Test → Server & Clients, two clients. Roll and equip only on A. Observe B. | Each starts independently. B sees A's equipment appearance but retains its own bag and counters. No private profiles in ReplicatedStorage. |
-| 10 | With the same test server kept alive, reconnect the same UserId if Studio supports it. Separately stop and start a new server. | Same server and identity restore the test record with no extra starter. A new server resets progress. Mark same-server reconnect BLOCKED if identity cannot be reused. |
-| 11 | Check small and large viewports. Scroll the full inventory, close panels, reset, stop and repeat Play twice. | Text readable, reachable controls, no persistent extra panels, duplicated markers or errors. No live dungeon or combat actions. |
+| 1 | Start with an unused account in the private test universe. | Exactly one equipped Reed Sabre, 0 rolls and 1/30 items. Gold and essence start at zero. |
+| 2 | Roll three times with cooldowns. Inspect and equip an item. Record its stats, rarity, bag size and roll count. | 3 rolls, 4 items and the selected item marked equipped. Pending save appears after a successful mutation. |
+| 3 | Stay connected through one autosave interval plus network time. | Saving may flash briefly. **Saved** appears only after a confirmed operation. Never treat delayed or unavailable as success. |
+| 4 | In Creator Hub for the private test, open Data Stores Manager if permitted. Inspect `DungeonRNG_Dev_Profiles`, key `User_<your numeric UserId>`. Read only. | Envelope contains profile version 2, matching item UIDs, equipped UID, stats, rarity, rolls, balances, settings, discoveries, starterClaimed and luck. Keep personal identifiers private. |
+| 5 | Stop Play, close the session, then reopen and press Play. | Same items and equipped UID, stats and roll count. No second starter. Compare with the recorded evidence. |
+| 6 | Unequip, roll once, then leave before the next periodic save. Rejoin. | New item and count persist. No weapon equipped. A fresh server is required to prove permanent storage. |
+| 7 | Repeat Stop and Play three times without rolling. | Item count and UIDs remain unchanged. A clean release clears the session token. A new claim changes only session metadata. |
+| 8 | Use two distinct accounts on the private experience if available. Leave one player while the other stays connected, then shut down normally. | The leaving player's state restores independently. The last player's state restores after shutdown. Neither client sees the other's private inventory. |
+| 9 | Stop all tests, disable Studio API access on the private copy and start again in Development. Try Roll. | Data unavailable, no starter, no grant. Restore access, restart and verify the prior good record is intact. |
+| 10 | Switch the private copy to Memory and restart. Roll, stop and restart. Then switch back to Development. | Memory clearly says Not saved and resets. The prior development record is unchanged. |
+| 11 | Recheck the [admin panel](ADMIN.md) and original inventory flow. | Per-server overrides reset on restart. An owned item above a lowered cap is retained. Odds and item inspection still work. |
 
-See [owner tuning checks](ADMIN.md) for the additional panel. Keep defaults for the baseline checks.
+There is no public currency, luck or settings grant command. The automated fixtures exercise nonzero values and modified stats. Mark those live cases unverified if there is no legitimate way to change them. Do not modify keys to force tests.
 
-## Automated rejection checks
+## 3. Interpret failures and clean up
 
-Run the commands in [README](../README.md) from a fresh checkout. The Luau suite injects bad definitions, invalid UIDs and slots, overlapping requests, capacity, malformed saves and failing adapters without public debug commands. The Python harness uses simulated players and a fake transport with the actual server bootstrap from the build. These checks supplement the Studio steps.
+- **Save delayed** means a write is unconfirmed. Stay connected if possible. A service outage can outlast retries.
+- **Data unavailable** means no safe profile. Stop the old session, wait for release or up to 180 seconds from its last renewal, and rejoin. Check the universe, mode and security settings. Never remove a lock manually, reset the key or replace data with defaults.
+- A crash can lose changes since the last confirmed save. Do not deliberately crash a production server. Use the simulated fault suite for takeover tests.
+- Leave the shared place in Memory, keep the test experience private and disable Studio API access when finished if no longer needed. Record mode, step, observed status, before/after values and failures. Redact player identifiers and tokens.
+- Phase 02 requires the owner's confirmation of durable saves. A green simulator result is insufficient.
 
-For failures, send the step, player count, expected and actual result, Output messages and a screenshot. Keep Phase 02 on hold.
+## 4. Environment controls
+
+| StorageConfig.mode | Allowed execution | Storage |
+| --- | --- | --- |
+| Memory | Studio or server | Process-local only |
+| Development | Published private test in Studio, or explicitly matched developmentUniverse outside Studio | DungeonRNG_Dev_Profiles |
+| Production | Non-Studio only, explicitly matched positive productionUniverse, distinct from developmentUniverse | DungeonRNG_Prod_Profiles |
+
+When production is separately authorized, set its universe ID in server configuration and select Production for that deployment. Never publish that configuration for Studio testing. Studio blocks Production before obtaining any store. Development rejects the configured production ID. Access privacy must be verified in Creator Dashboard. The script cannot enforce the experience's audience.
+
+The [README](../README.md) gives exact automated commands. The distribution and schema checks run offline. The Python harness simulates remotes, and tests/persistence.luau injects fake time, budget, errors and lock conflicts.

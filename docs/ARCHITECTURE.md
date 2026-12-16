@@ -1,28 +1,43 @@
-# Phase 01 architecture
+# Phase 01.5 · Profile ownership
 
-Rojo maps src/server to ServerScriptService.DungeonServer, src/shared to ReplicatedStorage.DungeonShared and src/client to StarterPlayerScripts.DungeonClient. Tests stay outside the place. The shared [protocol](../src/shared/Protocol.luau) keeps the v1 readiness marker. Any duplicate startup channel fails before construction.
+Rojo maps shared Protocol into ReplicatedStorage.DungeonShared, server modules into ServerScriptService.DungeonServer and HUD modules into StarterPlayerScripts.DungeonClient. Only public data and each player's own UI projection replicate. DungeonReady means the server bootstrap is running. It does not authorize progression.
 
-1. The server compiles [Catalog](../src/server/Catalog.luau), checks the starter and creates one in-memory adapter. [Equipment](../src/server/Equipment.luau) groups the single-slot inventory, equip, base luck and roll rules. The public pool is recomputed on owner tuning.
-2. Lobby builds a courtyard from local primitives. The server registers join, leave and request handlers, parents the RemoteEvent, then publishes DungeonReady. The local player loads the HUD and requests a snapshot.
-3. PlayerDataService owns sessions and commits validated copies. CurrencyService exposes server-only grant and spend operations for gold and essence, usable inside a profile update. No client entry point awards currency.
-4. Appearance creates one noncolliding, massless display on the character's back and replaces it on equipment change or respawn. Player removal disconnects its listener, clears the throttle and releases the session. The persistent HUD survives respawn and schedules countdown ticks only during cooldown.
+## One writer
 
-## DungeonSession contract
+1. Bootstrap reads server-only StorageConfig and constructs either a private memory adapter or RobloxStore. Only RobloxStore accesses DataStoreService. Misconfiguration refuses loads. There is no fallback after persistent selection.
+2. PlayerDataService.open reserves the local user, announces loading, and calls SessionStore.acquire with a validator and migration callback. UpdateAsync examines the latest key. Only nil can create a new profile. The callback validates the record and claims a GUID lease in one write. A lock held by another live session, an unsupported record or an invalid profile cancels the operation.
+3. The server exposes a session only after confirmation. If the player leaves mid-load, a successful claim is immediately closed. A failed load gives no equipment or mutation rights. Rejoin to retry.
+4. Equipment handles the starter, roll, inventory and equip rules. CurrencyService validates integer changes inside the same mutation. The admin panel tunes server settings only. Personal luck combines the server setting and permanent factors. Public odds use the same effective pool as the server draw.
+5. Each accepted mutation replaces the validated in-process snapshot and increments the local change counter. Memory mode writes only to a local table. Persistent mode queues changes without yielding on the gameplay path. A slow save cannot clear a newer dirty generation.
+6. One periodic dispatcher checks sessions each second. Dirty profiles become eligible after the configured interval from load or last confirmation. Idle sessions skip ordinary saves and renew the lease before expiry. Network requests are serialized per user. Separate players can flush in parallel.
+7. On departure, mark closing before the final flush. Shutdown requests all outstanding releases and waits up to 26 seconds, including already departing users. If a write is underway, release follows that write. Confirmed release stores the final profile and clears its lease atomically.
 
-| Client request | Server response to sender only |
-| --- | --- |
-| Sync | Sync, current profile, public rows, settings |
-| Roll with no payload | Roll, updated profile. Last inventory entry is the result. |
-| Equip, owned UID, Weapon | Equip, updated profile |
-| Unequip, nil, Weapon | Unequip, updated profile |
-| Rejected action | Error with a reason or Unavailable for a missing profile |
+## Reliability contract
 
-Roblox supplies player identity. Requests closer than 120 ms and malformed envelopes are dropped. The client permits one pending request, then offers a fresh sync after six seconds without a reply. It never retries a mutation automatically. The server's three-second roll limit is independent of the transport throttle.
+Default interval 60 seconds, lease 180 seconds. The interval must be 15–300 seconds and the lease at least twice the interval plus 30 seconds, at most 1200. Use positive whole seconds. The lease uses server epoch time. Progression pauses during the final 15 seconds if renewal is overdue. Lost ownership blocks further writes. A second server must wait for release or expiry. A lost server cannot replace newer data because each commit checks user, token, expiry and expected revision.
 
-A bounded (up to 200 items) snapshot simplifies reconciliation at this scale. Only the owner receives inventory and settings. Other players may see the equipped cosmetic. No transfer, grant, luck override, payout, Tool or damage endpoint exists.
+Each operation has up to four attempts. Both standard read and write budgets must be available. Waits use 1, 2 and 4 seconds plus jitter. Temporary failures retain dirty state and schedule another attempt after eight seconds while the lease allows. Confirmed operation IDs identify a retry after a lost response. Roblox can invoke an UpdateAsync callback multiple times. It never waits or awards a live reward inside that callback.
 
-See the [technical reference](../01_Technical_Architecture_and_Code_Standards.txt). Config and generated geometry are local to this milestone. Live balancing and production storage require separate review.
+**Crash exposure** spans the period since the last confirmed save, usually up to roughly one interval plus service latency. Throttling and outages extend it. Dirty data in RAM cannot survive a crash. After a crash the previous lease may block reconnects for up to its remaining lifetime. No promise of lossless crash recovery or immediate lock takeover is made.
 
-## Tuning
+## API for all future gameplay work
 
-The [admin panel](ADMIN.md) receives its visibility flag from Sync. DungeonTuning accepts cooldown, slots and luck from the verified owner only. The server publishes Tuned through DungeonSession with the recipient's own snapshot, updated catalog and settings. The standalone snapshot with this feature is DungeonRNG-Admin.rbxlx.
+Use the existing instance supplied by Bootstrap. Never instantiate a second profile manager for a feature. Use `profiles.get(userId)` for a defensive copy, or nil if unavailable. Mutate only through a synchronous, non-yielding server callback.
+
+```luau
+local profile, reason = profiles.update(player.UserId, function(draft)
+    -- After the server has checked eligibility and exactly-once conditions.
+    if not currency.grant(draft, "gold", amount) then
+        return "Invalid reward"
+    end
+    return nil
+end)
+```
+
+A returned reason, thrown error, invalid schema or unserializable draft rejects the entire change. A successful return means accepted in memory. Only an acknowledged durable write means Saved. Keep callbacks free of irreversible side effects. Use stable transaction IDs before introducing external rewards. Never expose a client-selected grant. Keep save, close and shutdown lifecycles inside this service.
+
+## Networking
+
+DungeonSession handles Sync, Roll, Equip and Unequip. Roblox supplies identity. The server validates ownership, slot, limits and timing. Sync and Tuned deliver only the requesting player's projected items, equipped UID, wallet, counters, effective luck, cooldown, odds rows and settings. Status carries a storage mode and status string. Error never grants anything. DungeonTuning checks creator identity and settings bounds. No remote can select a persistence mode, supply profile data, release locks or trigger a datastore write directly.
+
+[Roblox DataStore guidance](https://create.roblox.com/docs/cloud-services/data-stores) · [Internal technical reference](../01_Technical_Architecture_and_Code_Standards.txt)

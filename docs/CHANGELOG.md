@@ -1,5 +1,12 @@
 # Changes
 
+## Phase 01.5 · 2026-12-17 · Awaiting real development save verification
+
+- Saved shared Team Create version 7. Memory remains the safe default. No public publish.
+- Added isolated stores, validated profile v2 migration, session leases, revision checks, batched autosaves, departure and shutdown flushes.
+- Added private storage status, saved equipment stats, rarity, permanent luck factors and failure tests.
+- Owner reported 17/17 Phase 01 manual passes. Studio API access prevented successful real development writes. [Report](PHASE_015.md)
+
 ## Owner tuning · 2026-12-17
 
 Team Create version 6 adds [current server controls](ADMIN.md) for cooldown, inventory and odds. Owner Play checks passed for apply, full bag, odds and resetting defaults. Non-owner rejection was verified with simulated players.

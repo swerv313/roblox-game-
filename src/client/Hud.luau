@@ -45,8 +45,12 @@ return function(remote)
 	local top = panel("Profile",350,104)
 	top.Position = UDim2.fromOffset(14,12)
 	label(top,"DUNGEON  /  RNG",16,9,164,22,15,gold)
-	label(top,"TEST  ·  MEMORY ONLY",182,9,160,22,12,dim)
-	local wallet = label(top,"Connecting…",16,34,322,29,19,pale)
+	local modeLabel = label(top,"CONNECTING",178,6,164,19,12,dim)
+	modeLabel.Name = "StorageMode"
+	local indicator = label(top,"Loading profile",178,25,164,18,13,mint)
+	indicator.Name = "SaveStatus"
+	local blocked, loading = false,true
+	local wallet = label(top,"Connecting…",16,42,322,24,18,pale)
 	local stats = label(top,"",16,67,320,25,15,mint)
 
 	local bar = panel("RollBar",462,144)
@@ -90,8 +94,19 @@ return function(remote)
 	local state, rows, config, selected, adminUpdate
 	local lookup, mode = {}, "bag"
 	local busy, lastSent, revision = false, -1, 0
+	local function ownedRow(item)
+		local row = table.clone(lookup[item.id])
+		row.power, row.speed, row.rarity = item.power, item.speed, item.rarity
+		for _, other in rows do
+			if other.rarity==row.rarity then
+				row.color, row.rarityChance = other.color,other.rarityChance
+				break
+			end
+		end
+		return row
+	end
 	local function inspect()
-		local row = if mode=="bag" then lookup[selected.id] else selected
+		local row = if mode=="bag" then ownedRow(selected) else selected
 		tier.Text, tier.TextColor3, title.Text = string.upper(row.rarity),color(row.color),row.name
 		numbers.Text = string.format("Power     %d\nSpeed     %.1f\nSlot         Weapon",row.power,row.speed)
 		rate.Text = string.format("Item     %.6f%%\nRarity   %.6f%%\nPer free roll",row.chance*100,row.rarityChance*100)
@@ -106,7 +121,7 @@ return function(remote)
 		heading.Text = if inventory then string.format("Inventory   %d / %d",#entries,config.capacity) else "Roll odds   /   100% total"
 		list.CanvasSize = UDim2.fromOffset(0,#entries*64)
 		for i, entry in entries do
-			local row = if inventory then lookup[entry.id] else entry
+			local row = if inventory then ownedRow(entry) else entry
 			local b = button(list,"",0,(i-1)*64,264,58,surface,pale)
 			b.Name = row.id
 			label(b,row.name,12,4,240,26,16,pale)
@@ -140,7 +155,9 @@ return function(remote)
 	local function refreshRoll(ticket)
 		if revision~=ticket or not gui.Parent then return end
 		local waitTime = if state then state.nextRoll-workspace:GetServerTimeNow() else 0
-		if busy then roll.Text = "Waiting…"
+		if blocked then roll.Text = "Unavailable"
+		elseif loading then roll.Text = "Loading…"
+		elseif busy then roll.Text = "Waiting…"
 		elseif not state then roll.Text = "Retry"
 		elseif #state.items>=config.capacity then roll.Text = "Bag full"
 		elseif waitTime>0 then roll.Text = string.format("Ready in %.1fs",waitTime)
@@ -161,6 +178,7 @@ return function(remote)
 		task.delay(6,function()
 			if busy and revision==ticket then
 				busy = false
+				loading=false
 				message("No response · press Retry",gold)
 				state = nil
 				refreshRoll(ticket)
@@ -175,12 +193,31 @@ return function(remote)
 		else send("Equip",selected.uid,"Weapon") end
 	end)
 	roll.Activated:Connect(function()
+		if blocked or loading then return end
 		if not state then send("Sync"); return end
 		if workspace:GetServerTimeNow()>=state.nextRoll then send("Roll") end
 	end)
 	remote.OnClientEvent:Connect(function(action, data, definitions, settings, owner)
+		if action=="Status" then
+			modeLabel.Text = ({Memory="TEST · MEMORY ONLY",Development="DEV · DATASTORE",Production="PRODUCTION"})[definitions] or "STORAGE BLOCKED"
+			indicator.Text = if data=="Memory only" then "Not saved" else data
+			indicator.TextColor3 = if data=="Saved" or data=="Data loaded" then mint else gold
+			if data=="Loading profile" then
+				loading, busy = true,false
+			elseif data=="Data unavailable" then
+				state,blocked,loading,busy = nil,true,false,false
+				wallet.Text, stats.Text = "Profile locked","Leave and rejoin to retry"
+				equipped.Text = ""
+				message("Data unavailable · leave and rejoin",gold)
+				window.Visible=false
+				resize()
+			end
+			refreshRoll(revision)
+			return
+		end
 		if action~="Tuned" then busy = false end
 		if action=="Unavailable" or action=="Error" then
+			loading=false
 			message(data,gold)
 			refreshRoll(revision)
 			return
@@ -207,8 +244,9 @@ return function(remote)
 			end
 		end
 		state = data
+		loading, blocked = false,false
 		wallet.Text = string.format("%d Gold     /     %d Essence",state.gold,state.essence)
-		stats.Text = string.format("Luck  %.2fx      Rolls  %d      Bag  %d/%d",config.baseLuck,state.rolls,#state.items,config.capacity)
+		stats.Text = string.format("Luck  %.2fx      Rolls  %d      Bag  %d/%d",state.luck or config.baseLuck,state.rolls,#state.items,config.capacity)
 		equipped.Text = "Weapon   /   None"
 		for _, entry in state.items do
 			if entry.uid==state.equipped then equipped.Text = "Equipped   /   "..lookup[entry.id].name end

@@ -1,6 +1,12 @@
-# Dungeon RNG · Phase 01
+# Dungeon RNG · Phase 01.5
 
-[Download the Phase 01 place](https://raw.githubusercontent.com/swerv313/roblox-game-/main/releases/phase-01/DungeonRNG-Admin.rbxlx) and open it locally in Studio. Press F5 to start. The courtyard appears during Play. Try **Roll**, **Inventory** and **Odds**. Your first Reed Sabre is free and equipped. The memory store resets on server shutdown. Use a **local place**. Do not connect this project to the shared experience or publish it.
+**Shared development** uses RNG DUNGEON in Team Create, place ID 138463859862025. Keep existing scene objects and teammates' work. The shared edit and test file start in **Memory**. Progress resets when that server stops.
+
+**Owner testing** — [Download the isolated test build](https://raw.githubusercontent.com/swerv313/roblox-game-/main/releases/phase-015/DungeonRNG-Phase015.rbxlx), then follow [private experience setup and acceptance tests](docs/TESTING.md). For persistent verification use a separate private universe. Never connect this Rojo test map to the shared scene.
+
+[Implementation report](docs/PHASE_015.md) · [Data schema](docs/DATA_SCHEMA.md) · [Architecture](docs/ARCHITECTURE.md) · [Admin controls](docs/ADMIN.md) · [Design](docs/GAME_DESIGN.md) · [Balance](docs/BALANCE.md) · [Roadmap](docs/DEVELOPMENT_ROADMAP.md) · [Changes](docs/CHANGELOG.md)
+
+Read [AGENTS.md](AGENTS.md) and the [shared workload](WORKLOAD.md) before edits. Phase 02 is blocked until the owner verifies permanent saving and approves combat.
 
 ## Reproduce on Windows
 
@@ -10,18 +16,20 @@ Install Git and Roblox Studio. Download the Windows x86_64 ZIPs for [Rojo 7.8.0]
 git clone https://github.com/swerv313/roblox-game-.git
 Set-Location roblox-game-
 rojo --version
-rojo build default.project.json -o DungeonRNG-Admin.rbxlx
+rojo build default.project.json -o DungeonRNG-Phase015.rbxlx
 rojo sourcemap default.project.json -o sourcemap.json
 luau-analyze src/shared/Protocol.luau tests/protocol.luau
 luau-analyze src/server/Catalog.luau src/server/CurrencyService.luau src/server/Equipment.luau src/server/PlayerDataService.luau tests/phase01.luau
+luau-analyze src/server/SessionStore.luau src/server/StorageConfig.luau tests/persistence.luau
+luau tests/persistence.luau
 luau tests/tuning.luau
 luau tests/phase01.luau
-python tests/check_build.py DungeonRNG-Admin.rbxlx
+python tests/check_build.py DungeonRNG-Phase015.rbxlx
 luau tests/protocol.luau
 Get-ChildItem src,tests -Recurse -Filter *.luau | ForEach-Object { luau-compile --null $_.FullName }
 ```
 
-Open DungeonRNG-Admin.rbxlx with Studio's Open from File command. The build works without a plugin. Open Output and Explorer, then use Play (F5), not Run, to test the client. Follow [the manual checks](docs/TESTING.md).
+Open DungeonRNG-Phase015.rbxlx with Studio's Open from File command. The build works without a plugin. Open Output and Explorer, then use Play (F5), not Run, to test the client. Follow [the manual checks](docs/TESTING.md).
 
 ## Optional live sync for local development
 
@@ -29,9 +37,3 @@ Open DungeonRNG-Admin.rbxlx with Studio's Open from File command. The build work
 2. From the repository root, run `rojo serve default.project.json --port 34872`. Keep that terminal open.
 3. Open the Rojo plugin in Studio and connect to localhost on port 34872. Inspect the proposed changes before accepting. Cancel if another place is open or unrelated objects would change.
 4. Edit files under src in your editor. Stop Play before editing and restart it to reload modules. Disconnect the plugin and press Ctrl+C in PowerShell when finished. Rebuild the file for a fresh standalone copy.
-
-## Project map
-
-[Design](docs/GAME_DESIGN.md) · [Architecture](docs/ARCHITECTURE.md) · [Data](docs/DATA_SCHEMA.md) · [Balance](docs/BALANCE.md) · [Roadmap](docs/DEVELOPMENT_ROADMAP.md) · [Tests](docs/TESTING.md) · [Changes](docs/CHANGELOG.md) · [Phase report](docs/PHASE_01.md)
-
-Read [team instructions](AGENTS.md) and [shared workload](WORKLOAD.md) before changes. The owner must confirm Phase 01 passes before Phase 02 starts.

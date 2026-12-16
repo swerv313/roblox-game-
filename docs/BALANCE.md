@@ -19,3 +19,7 @@ Power and speed are preview values. They have no combat effect. Gold and essence
 ## Server overrides
 
 [Admin controls](ADMIN.md) can temporarily change cooldown, capacity and luck. At luck L multiply the tier's base weight by L raised to the power (tier index − 1) / 6, with Common indexed at 1 and Divine at 7. Normalize the new weights and keep the original within-tier splits. For example, 2× luck doubles the Divine weight before normalization. The displayed probability is the resulting share.
+
+## Personal progression
+
+Profile v2 stores a permanent multiplier and named factors. Multiply these with the server base, capped at 10×. The HUD and server draw use the same effective pool. Fresh profiles have a neutral multiplier and no modifiers. The tuning panel changes only the temporary server base.

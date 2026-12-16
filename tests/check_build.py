@@ -45,6 +45,7 @@ print("PASS placement, source parity and anchored test parts", flush=True)
 # Exercise actual server wiring through simulated player and remote signals.
 fixture = """
 local ledger = {}
+local task = {spawn=function(fn,...) fn(...) end}
 local function event()
     local callbacks = {}
     return {
@@ -59,11 +60,11 @@ alice.CharacterAdded, bob.CharacterAdded = event(), event()
 local storage = {DungeonShared={}}
 function storage:FindFirstChild(key) return self[key] end
 local serial, clock = 0, 100
-local services = {Players=players, ReplicatedStorage=storage, HttpService={
+local services = {RunService={IsStudio=function() return true end},Players=players, ReplicatedStorage=storage, HttpService={
     GenerateGUID=function() serial+=1; return tostring(serial) end
 }}
 local Enum = {CreatorType={User=1}}
-local game = {PlaceId=123,CreatorType=1,CreatorId=71,GetService=function(_,key) return services[key] end, BindToClose=function() end}
+local game = {GameId=12, PlaceId=123,CreatorType=1,CreatorId=71,GetService=function(_,key) return services[key] end, BindToClose=function() end}
 local workspace = {GetServerTimeNow=function() return clock end}
 local Random = {new=function() return {NextNumber=function() return 0.95 end} end}
 local Instance = {}
@@ -80,7 +81,7 @@ end
 local script = {Parent={Lobby=function() end, Appearance=function() end}}
 local function require(module) return module end
 """
-for name in ("Protocol", "PlayerDataService", "Catalog", "CurrencyService", "Equipment"):
+for name in ("Protocol", "PlayerDataService", "Catalog", "CurrencyService", "Equipment", "StorageConfig", "SessionStore", "RobloxStore"):
     parent = "storage.DungeonShared" if name == "Protocol" else "script.Parent"
     fixture += f"{parent}.{name} = (function()\n{sources[name+'.luau']}\nend)()\n"
 fixture += sources["Bootstrap.server.luau"] + """
@@ -88,7 +89,7 @@ assert(storage.DungeonReady.Value==1)
 local fire = storage.DungeonSession.OnServerEvent.fire
 fire(alice,"Sync")
 fire(bob,"Sync")
-assert(ledger[alice][2].owner==71 and ledger[bob][2].owner==72)
+assert(ledger[alice][2].owner==nil and ledger[bob][2].owner==nil)\nassert(ledger[alice][2].equipped~=ledger[bob][2].equipped)
 local foreign = ledger[bob][2].equipped
 clock+=1
 fire(alice,"Roll")
@@ -114,7 +115,7 @@ tune(bob,0.25,100,10)
 assert(ledger[bob]==before and ledger[alice][1]=="Sync")
 tune(alice,0.25,1,10)
 assert(ledger[bob][1]=="Tuned" and ledger[alice][1]=="Tuned")
-assert(ledger[bob][2].owner==72 and #ledger[alice][2].items==2)
+assert(ledger[bob][2].equipped==foreign and #ledger[alice][2].items==2)
 clock+=1
 fire(alice,"Roll")
 assert(ledger[alice][1]=="Error")

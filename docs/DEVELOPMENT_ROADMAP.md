@@ -1,6 +1,8 @@
 # Delivery gates
 
-- **00 · Setup** — Owner authorized advancing after local startup verification. Historical multiplayer acceptance was not independently verified. [Report](PHASE_00.md)
-- **01 · Foundational RNG and inventory** — [Ready for owner tests](TESTING.md). No production persistence. Keep this build isolated.
-- **02 · Combat prototype** — Await explicit approval after resolving Phase 01 issues. No combat in this release.
-- Later briefs cover a first dungeon, progression, multiplayer, expanded content, polish and long-term work. Use the numbered pack in order.
+- Phase 00 — Setup and startup integrated into RNG DUNGEON.
+- Phase 01 — Owner reports all 17 manual tests passed. The admin controls are also integrated.
+- Phase 01.5 — Implemented in shared Team Create version 7. Permanent service verification remains open. Follow [the private test guide](TESTING.md).
+- Phase 02 — **Blocked** until the owner confirms permanent saving works and authorizes combat. Address persistence regressions first.
+
+Later phases remain governed by the supplied numbered briefs.

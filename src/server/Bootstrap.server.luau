@@ -7,8 +7,14 @@ local server = script.Parent
 local catalog = require(server.Catalog)
 local data = require(server.PlayerDataService)
 local currency = require(server.CurrencyService)
+local config = require(server.StorageConfig)
+local okStore, adapter = pcall(require(server.RobloxStore),config,data)
+if not okStore then
+	warn("[Dungeon RNG] Storage disabled by configuration", adapter)
+	adapter={read=function() error("Storage unavailable") end}
+end
 local random = Random.new()
-local engine = require(server.Equipment)(catalog, data, currency, data.memory(),
+local engine = require(server.Equipment)(catalog, data, currency, adapter,
 	function() return http:GenerateGUID(false) end, function() return random:NextNumber() end)
 local profiles = engine.profiles
 local channel = protocol.channel
@@ -30,24 +36,57 @@ local lastTune = -math.huge
 local owners: {[number]: Player} = {}
 local last: {[Player]: number} = {}
 local appearances: {[Player]: RBXScriptConnection} = {}
+local subscribed: {[Player]: boolean} = {}
+local stopping = false
+local function status(player: Player, value: string)
+	remote:FireClient(player,"Status",value,config.mode)
+end
+profiles.onStatus(function(id: number, value: string)
+	local player=owners[id]
+	if player and subscribed[player] then status(player,value) end
+end)
+local function sync(player: Player, action: string)
+	local p=engine.snapshot(player.UserId)
+	if not p then
+		status(player, profiles.status(player.UserId))
+		return
+	end
+	-- Explicit projection. Future private fields never hitch a ride on a HUD snapshot.
+	local public={gold=p.gold,essence=p.essence,rolls=p.rolls,items={},equipped=p.equipped,nextRoll=p.nextRoll,
+		luck=engine.luck(p)}
+	for _,item in p.items do
+		table.insert(public.items,{id=item.id,uid=item.uid,power=item.power,speed=item.speed,rarity=item.rarity})
+	end
+	if action=="Sync" or action=="Tuned" then
+		remote:FireClient(player,action,public,engine.rows(p),engine.settings,isOwner(player))
+	else
+		remote:FireClient(player,action,public)
+	end
+end
 local show = require(server.Appearance)
 local function render(player: Player)
 	local p = profiles.get(player.UserId)
 	if not p or not player.Character then return end
 	local item = nil
 	for _, entry in p.items do
-		if entry.uid==p.equipped then item=catalog.active.byId[entry.id] end
+		if entry.uid==p.equipped then
+			item=table.clone(catalog.active.byId[entry.id])
+			item.power, item.speed = math.min(entry.power,60), math.clamp(entry.speed,0.5,4)
+			for _, row in catalog.active.rows do if row.rarity==entry.rarity then item.color=row.color; break end end
+		end
 	end
 	show(player.Character, item)
 end
 
 local function join(player: Player)
 	local id = player.UserId
-	if owners[id] or player.Parent~=players then return end
+	if stopping or owners[id] or player.Parent~=players then return end
 	owners[id] = player
 	local p, err = profiles.open(id)
+	if owners[id]~=player or stopping then return end
 	if not p then
 		warn("[Dungeon RNG] Load refused", err)
+		if subscribed[player] then status(player,"Data unavailable") end
 		return
 	end
 	appearances[player] = player.CharacterAdded:Connect(function(character)
@@ -55,46 +94,62 @@ local function join(player: Player)
 		if player.Character==character and owners[id]==player then render(player) end
 	end)
 	render(player)
+	if subscribed[player] then sync(player,"Sync") end
 end
 local function leave(player: Player)
 	if owners[player.UserId]~=player then return end
 	if appearances[player] then appearances[player]:Disconnect() end
 	appearances[player], last[player], owners[player.UserId] = nil, nil, nil
+	subscribed[player]=nil
 	profiles.close(player.UserId)
 end
 players.PlayerAdded:Connect(join)
 players.PlayerRemoving:Connect(leave)
-for _, player in players:GetPlayers() do join(player) end
+for _, player in players:GetPlayers() do task.spawn(join,player) end
+if adapter.acquire then
+	task.spawn(function()
+		while not stopping do
+			task.wait(1)
+			if not stopping then profiles.tick(task.spawn) end
+		end
+	end)
+end
 game:BindToClose(function()
-	for _, player in players:GetPlayers() do leave(player) end
+	stopping=true
+	local deadline=os.clock()+26
+	profiles.shutdown(task.spawn)
+	while profiles.pending() and os.clock()<deadline do
+		task.wait(0.25)
+		profiles.tick(task.spawn)
+	end
+	if profiles.pending() then warn("[Dungeon RNG] Shutdown with unconfirmed saves") end
 end)
 
 remote.OnServerEvent:Connect(function(player: Player, action: any, uid: any, slot: any, ...: any)
 	local id = player.UserId
-	if owners[id]~=player then return end
+	if stopping or owners[id]~=player then return end
 	local now = workspace:GetServerTimeNow()
 	if last[player] and now-last[player]<0.12 then return end
 	last[player] = now
 	if type(action)~="string" or #action>12 or select("#",...)>0 then return end
-	local profile = engine.snapshot(id)
-	if not profile then
-		remote:FireClient(player, "Unavailable", "Profile unavailable. Leave and rejoin.")
-		return
-	end
 	if action=="Sync" then
-		remote:FireClient(player, action, profile, engine.rows(), engine.settings, isOwner(player))
+		subscribed[player]=true
+		status(player,profiles.status(id))
+		if profiles.get(id) then sync(player,action)
+		elseif profiles.status(id)=="Save delayed" then remote:FireClient(player,"Error","Save delayed · retry shortly") end
 		return
 	end
+	if not subscribed[player] then return end
 	local updated, reason = engine.request(id, action, uid, slot, now)
 	if not updated then
 		remote:FireClient(player, "Error", reason)
 		return
 	end
-	remote:FireClient(player, action, engine.snapshot(id))
+	sync(player,action)
 	if action~="Roll" then render(player) end
 end)
 tuning.OnServerEvent:Connect(function(player: Player, seconds: any, capacity: any, luck: any, ...: any)
-	if not isOwner(player) or owners[player.UserId]~=player then return end
+	if stopping or not isOwner(player) or owners[player.UserId]~=player or not profiles.get(player.UserId) then return end
 	local now = workspace:GetServerTimeNow()
 	if now-lastTune<0.35 then return end
 	lastTune = now
@@ -103,10 +158,7 @@ tuning.OnServerEvent:Connect(function(player: Player, seconds: any, capacity: an
 		return
 	end
 	for _, recipient in owners do
-		local snapshot = engine.snapshot(recipient.UserId)
-		if snapshot then
-			remote:FireClient(recipient,"Tuned",snapshot,engine.rows(),engine.settings)
-		end
+		if subscribed[recipient] and profiles.get(recipient.UserId) then sync(recipient,"Tuned") end
 	end
 end)
 tuning.Parent = storage
@@ -115,4 +167,4 @@ local ready = Instance.new("IntValue")
 ready.Name = channel
 ready.Value = protocol.config.version
 ready.Parent = storage
-print("[Dungeon RNG][Server] Ready | protocol " .. ready.Value .. " | MEMORY ONLY")
+print("[Dungeon RNG][Server] Ready | protocol " .. ready.Value .. " | " .. config.mode)

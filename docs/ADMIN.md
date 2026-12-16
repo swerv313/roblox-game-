@@ -8,7 +8,7 @@ Open RNG DUNGEON and press Play. The experience owner's HUD shows **Admin** belo
 | Inventory slots | 1–200 whole slots | 30 | A lower cap blocks new rolls at or above the limit. Existing gear stays available. |
 | Base luck | 1–10× | 1 | Reweights the active tiers and updates Odds. |
 
-Changes last for this running server only. No DataStore, cloud configuration, paid boosts or grant commands. Nothing carries to a new Play session. The shared edit contains the panel and starts at defaults.
+Changes last for this running server only. Admin overrides are never persisted. The separate player profile system can save personal progression. No paid boosts or grant commands. Nothing carries to a new Play session. The shared edit contains the panel and starts at defaults.
 
 The server checks Roblox creator identity on each request. Group-owned places fail closed. An unpublished local file with no place ID permits only the verified RNG DUNGEON owner in Studio. The client cannot designate an admin. The server rejects invalid inputs and limits update frequency. Each player gets only their own profile.
 

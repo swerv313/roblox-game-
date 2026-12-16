@@ -1,18 +1,28 @@
-# Test profiles v1
+# Profile v2 and storage envelope v1
 
-Storage is **per running server, in memory**. The adapter indexes by the server's numeric UserId and retains records between disconnect and rejoin in that same server. Stopping Play, restarting or moving to another server starts fresh. No DataStores, external calls or API access are required.
+A record uses `User_<UserId>` in the selected universe. Development uses `DungeonRNG_Dev_Profiles`. Production uses `DungeonRNG_Prod_Profiles`. Memory uses no Roblox store. The envelope has format 1, a revision, operation GUID, session token, expiry and profile. A released record omits the token and has expiry zero. Positive Roblox user IDs are associated with their keys. Studio test IDs are isolated by environment.
 
-| Field | Invariant |
+| Profile field | Meaning |
 | --- | --- |
-| version, owner | 1 and the owning UserId |
-| gold, essence | Integer 0 through 1,000,000,000. Both start at zero. |
-| rolls, items | One starter plus one item per successful roll. Default cap 30. Absolute limit 200. Each has a unique uid and a valid catalog id. |
-| equipped | Owned UID or absent |
-| discovered | Enabled definition IDs owned at least once mapped to true |
-| settings.compact | Reserved boolean default false |
-| lastRoll | Optional timestamp of the last successful roll, used to recompute the deadline after tuning. |
-| nextRoll | Nonnegative server time in seconds. Initial value zero. |
+| version, owner | Schema 2 and server-supplied numeric UserId |
+| gold, essence | Integers 0 through 1,000,000,000 |
+| rolls | Count of successful rolls. Current inventory has one starter plus one item per roll. |
+| starterClaimed | Must be true. A stored profile missing its starter is rejected, never re-granted. |
+| items | Ordered array of 1–200 entries. uid is unique within the profile. id is a permanent definition ID. power, speed and rarity are stored individually. |
+| equipped | Owned UID or absent. Unequipped stays unequipped. |
+| discovered | String ID to true. All current items must be represented. Prior discoveries are retained. |
+| settings | Includes compact as a boolean. Additional serializable settings survive updates. |
+| luck | multiplier and modifiers keyed by stable source ID, each 1–10. Multiply with the current server base and cap the final result at 10×. No permanent reward source is introduced here. |
+| nextRoll, lastRoll | Server timestamps. The current cooldown is reapplied to the last accepted roll. |
 
-Only a successful read returning nil creates the starter. Read exceptions, wrong versions, foreign ownership and invalid records fail closed. There is no legacy schema to migrate. Validate before copying and after mutation. Write the new record before exposing the session copy. The synchronous adapter replaces whole records. Any thrown write or duplicate UID aborts the change. Reject duplicate sessions and nested requests per user. The in-process lock does not protect multiple servers.
+The admin panel's cooldown, bag limit and base luck are server settings. They never become permanent player boosts. Character models, calculated odds, private lock values and Roblox Instances are excluded from player profiles.
 
-Before durable storage, follow the [persistence and security reference](../02_Player_Data_Persistence_and_Security.txt) for isolated test keys, migrations, cross-server ownership, retry budgets, bounded retention and shutdown handling. A yielding network adapter cannot simply replace the memory table.
+## Migration and extension
+
+The original memory-only sessions have no durable history to import. A valid v1 record, raw or wrapped, is upgraded inside the atomic claim. Keep its starter, UIDs, equipment, counters and unrelated fields. Derive only missing item stats and rarity from the catalog and supply neutral luck and the existing starter claim. Unknown future versions, malformed arrays, invalid owners, invalid gear references, duplicate UIDs, nonfinite numbers and missing required fields fail closed. Never edit a live key to work around a failed load.
+
+Copies recursively preserve plain nested strings, finite numbers, booleans, arrays and string dictionaries. No metatables, mixed-key tables or cycles. Keep nesting under 24 tables and individual strings under 65,536 bytes. The persistent adapter checks an internal profile JSON ceiling of 3,500,000 bytes before accepting changes. This conservative check is separate from the platform's final serialization.
+
+For levels, XP, armour, accessories, dungeons, crafting, mastery, quests, achievements, mutations or upgrades, add a versioned migration with neutral defaults, validators, bounded storage, ownership rules and old-profile fixtures. Keep legacy definitions resolvable. Revise the starter-first and roll-count assumptions before adding salvage, trades or new grant sources. Test compatibility before deployment. Never discard legitimate gear on migration failure.
+
+[Persistence reference](../02_Player_Data_Persistence_and_Security.txt)

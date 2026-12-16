@@ -25,6 +25,11 @@ Say “done for the day” to save your own handoff. Your next project chat star
 
 ## Tasks
 
+### swerv313-005 · Share the Phase 00 test place · Planned
+- **Owner** RLGSwerve (@swerv313) · **Branch / PR** `main`
+- **Scope** Add the verified standalone place under `releases/phase-00/` and link it here for teammates. · **Dependencies** source 112cf5af
+- 2026-12-16 09:26 UTC · Planned · Recorded sharing task in WORKLOAD.md. · Tests confirmed source, report and checklist on main. · Blockers none · Next verify the exact build and upload.
+
 ### swerv313-004 · Dungeon RNG Phase 00 setup · In review
 - **Owner** RLGSwerve (@swerv313) · **Branch / PR** `main`
 - **Scope** Repository foundation only. Rojo project, bootstrap and config under src, tests, README, docs and change history. Preserve Studio and existing design files. · **Dependencies** Phase 00 brief for acceptance

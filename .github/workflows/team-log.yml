@@ -29,7 +29,13 @@ jobs:
           link = f'{url}/commit/{sha}' if e["created"] else f'{url}/compare/{e["before"]}...{sha}'
           stamp = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
           login = e["sender"]["login"]
-          owner = "RLGSwerve (@swerv313)" if login.lower() == "swerv313" else login
+          import re
+          roster = api.replace("/PUSHES.md", "/WORKLOAD.md?ref=main")
+          data = json.load(http.urlopen(http.Request(roster, headers=headers)))
+          section = base64.b64decode(data["content"]).decode().partition("## Team handoffs")[2].partition("## Tasks")[0]
+          names = re.findall(r"\*\*([\w][\w -]{0,31})\*\* is @([A-Za-z0-9-]+)\.", section)
+          matches = [name for name, account in names if account.lower() == login.lower()]
+          owner = f"{matches[0]} (@{login})" if len(matches) == 1 else login
           entry = f'- {stamp} · {owner} · `{branch}` · [changes ending at {sha[:8]}]({link}) {mark}\n'
           for attempt in range(6):
               try:

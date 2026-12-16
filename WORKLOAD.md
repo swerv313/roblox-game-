@@ -11,16 +11,21 @@ Copy the template above the newest task. Keep the heading current and append a d
 - YYYY-MM-DD HH:MM UTC · <status> · <plan or change and files> · Tests <result> · Blockers <details> · Next <step>
 ```
 
+## Team handoffs
+
+[Automatic push history](./PUSHES.md) records branch activity. Check the linked changes and task notes for details. **RLGSwerve** is @swerv313. Add other public display names only when confirmed by their owners.
+
 ## Tasks
 
 ### swerv313-002 · Automatic logging and team handoffs · In progress
-- **Owner** @swerv313 (via Codex) · **Branch / PR** `main`
+- **Owner** RLGSwerve (@swerv313) (via Codex) · **Branch / PR** `main`
 - **Scope** Update `WORKLOAD.md` and `AGENTS.md`, add `.github/workflows/team-log.yml` and a teammate setup message. No game changes. · **Dependencies** GitHub Actions and workflow write access
 - 2026-12-16 08:22 UTC · Planned · Added this plan to `WORKLOAD.md`. · Tests checked current log, commits, branches and PRs. · Blockers none known · Next claim work and test automation.
 - 2026-12-16 08:22 UTC · In progress · Claimed the planned scope in `WORKLOAD.md`. · Tests verified remote plan. · Blockers none known · Next install the push log and handoff rules.
+- 2026-12-16 08:23 UTC · In progress · Installed `.github/workflows/team-log.yml` and added the requested RLGSwerve display name there and in `WORKLOAD.md`. · Tests confirmed the first automatic `PUSHES.md` entry. · Blockers none · Next verify attribution, add time-window summaries and conflict checks, and prepare onboarding.
 
 ### swerv313-001 · Set up shared workload tracking · Done
-- **Owner** @swerv313 (via Codex) · **Branch / PR** `main`
+- **Owner** RLGSwerve (@swerv313) (via Codex) · **Branch / PR** `main`
 - **Scope** Set up the team log in `WORKLOAD.md` and Codex instructions in `AGENTS.md`. No game changes. · **Dependencies** none
 - 2026-12-16 08:15 UTC · Planned · Created `WORKLOAD.md` and recorded this task. · Tests confirmed the repository was empty with no open PRs. · Blockers none · Next publish the start of work and add the instructions.
 - 2026-12-16 08:16 UTC · In progress · Claimed the two documentation files in `WORKLOAD.md`. · Tests verified the plan on `main` and checked branches and PRs for overlap. · Blockers none · Next add `AGENTS.md` and verify both files on GitHub.

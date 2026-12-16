@@ -1,5 +1,9 @@
 # Changes
 
+## Shared development storage · 2026-12-17
+
+RNG DUNGEON version 8 now uses Development. Verified a real autosave and pending exit save across three restarts. [Evidence](DEV_VERIFICATION.md). No production access or public publishing.
+
 ## Phase 01.5 · 2026-12-17 · Awaiting real development save verification
 
 - Saved shared Team Create version 7. Memory remains the safe default. No public publish.

@@ -1,8 +1,8 @@
 # Dungeon RNG · Phase 01.5
 
-**Shared development** uses RNG DUNGEON in Team Create, place ID 138463859862025. Keep existing scene objects and teammates' work. The shared edit and test file start in **Memory**. Progress resets when that server stops.
+**Shared development** uses RNG DUNGEON in Team Create, place ID 138463859862025. Keep existing scene objects and teammates' work. Team Create version 8 uses **Development** with real saves in Studio. [Shared configuration](config/shared/StorageConfig.luau) replaces the standalone StorageConfig in this place only. [Verification results](docs/DEV_VERIFICATION.md). The standalone Rojo project and test file use Memory by default.
 
-**Owner testing** — [Download the isolated test build](https://raw.githubusercontent.com/swerv313/roblox-game-/main/releases/phase-015/DungeonRNG-Phase015.rbxlx), then follow [private experience setup and acceptance tests](docs/TESTING.md). For persistent verification use a separate private universe. Never connect this Rojo test map to the shared scene.
+**Owner testing** — [Download the isolated test build](https://raw.githubusercontent.com/swerv313/roblox-game-/main/releases/phase-015/DungeonRNG-Phase015.rbxlx), then follow [private experience setup and acceptance tests](docs/TESTING.md). For independent testing use a separate private universe. Never connect this Rojo test map to the shared scene.
 
 [Implementation report](docs/PHASE_015.md) · [Data schema](docs/DATA_SCHEMA.md) · [Architecture](docs/ARCHITECTURE.md) · [Admin controls](docs/ADMIN.md) · [Design](docs/GAME_DESIGN.md) · [Balance](docs/BALANCE.md) · [Roadmap](docs/DEVELOPMENT_ROADMAP.md) · [Changes](docs/CHANGELOG.md)
 

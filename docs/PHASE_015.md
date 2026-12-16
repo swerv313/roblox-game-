@@ -1,6 +1,6 @@
 # Phase 01.5 · Development report
 
-**Implementation complete. Permanent save acceptance pending.** The owner reported all 17 Phase 01 manual tests passed. Phase 02 is on hold.
+**Update: real development autosave and restart passed in Team Create version 8.** [Follow-up report](DEV_VERIFICATION.md). The remaining sections describe the initial version 7 run. The owner reported all 17 Phase 01 manual tests passed. Phase 02 is on hold.
 
 ## Delivered in RNG DUNGEON
 

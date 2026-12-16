@@ -1,6 +1,6 @@
 # Phase 01.5 · Private development test
 
-**Current status: real DataStore save and reconnect BLOCKED.** Studio denied API access in the shared experience. It is safe to play there in Memory mode. That does not prove durable saving.
+**Shared Studio verification passed.** [Results and repeat steps](DEV_VERIFICATION.md). The following guide is for a separate isolated test or independent reproduction. Do not repeat the disabled-access test in the shared experience.
 
 ## 1. Create an isolated experience
 
@@ -39,7 +39,7 @@ There is no public currency, luck or settings grant command. The automated fixtu
 - **Save delayed** means a write is unconfirmed. Stay connected if possible. A service outage can outlast retries.
 - **Data unavailable** means no safe profile. Stop the old session, wait for release or up to 180 seconds from its last renewal, and rejoin. Check the universe, mode and security settings. Never remove a lock manually, reset the key or replace data with defaults.
 - A crash can lose changes since the last confirmed save. Do not deliberately crash a production server. Use the simulated fault suite for takeover tests.
-- Leave the shared place in Memory, keep the test experience private and disable Studio API access when finished if no longer needed. Record mode, step, observed status, before/after values and failures. Redact player identifiers and tokens.
+- Keep the shared place on its agreed configuration, keep the test experience private and disable Studio API access when finished if no longer needed. Record mode, step, observed status, before/after values and failures. Redact player identifiers and tokens.
 - Phase 02 requires the owner's confirmation of durable saves. A green simulator result is insufficient.
 
 ## 4. Environment controls

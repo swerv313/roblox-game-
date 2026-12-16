@@ -25,11 +25,12 @@ Say “done for the day” to save your own handoff. Your next project chat star
 
 ## Tasks
 
-### swerv313-004 · Dungeon RNG Phase 00 setup · In progress
+### swerv313-004 · Dungeon RNG Phase 00 setup · In review
 - **Owner** RLGSwerve (@swerv313) · **Branch / PR** `main`
 - **Scope** Repository foundation only. Rojo project, bootstrap and config under src, tests, README, docs and change history. Preserve Studio and existing design files. · **Dependencies** Phase 00 brief for acceptance
 - 2026-12-16 09:12 UTC · Planned · Recorded scope in WORKLOAD.md. · Tests reviewed 13 design and reference files, main, branches, PRs and Studio hierarchy. · Blockers missing 00_Project_Setup.txt · Next implement confirmed starter requirements only.
 - 2026-12-16 09:14 UTC · In progress · Claimed repository setup in WORKLOAD.md. · Tests verified plan and checked local tools. · Blockers acceptance brief missing · Next validate isolated build without syncing or publishing the shared place.
+- 2026-12-16 09:19 UTC · In review · Located Phase 00 brief. Added default.project.json, .gitignore, src/{shared,server,client}, tests, README and docs including [report](docs/PHASE_00.md) and [checklist](docs/TESTING.md). · Tests passed Rojo build, sourcemap, local server readback, Luau compile, portable analysis, 15 protocol checks and simulated boot. · Blockers Studio Play and plugin sync unverified · Next owner tests isolated build. Phase 01 on hold.
 
 ### marcussxh-002 · Spawn tree · Done
 - **Owner** @marcussxh · **Branch / PR** `main` (Studio edit)

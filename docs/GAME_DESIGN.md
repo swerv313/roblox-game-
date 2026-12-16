@@ -1,0 +1,15 @@
+# Dungeon RNG
+
+The [starter](../00_START_HERE.txt) and numbered design files at repository root define the long-term game. Only the test platform and startup pipeline exist in Phase 00.
+
+| Design source | Intended experience |
+| --- | --- |
+| [Identity](../01_Game_Identity_and_Core_Loop.txt) | Free rolls lead to meaningful equipment choices, cooperative PvE and persistent progression. |
+| [Odds](../02_RNG_Rarities_Luck_and_Pity.txt) | Show effective eligible probabilities. The server selects outcomes. |
+| [Equipment](../03_Items_Equipment_Stats_and_Mutations.txt) | Separate static definitions from uniquely owned items. |
+| [Combat](../04_Character_Combat_Enemies_and_Bosses.txt) | Active third-person encounters and readable boss tells. |
+| [World](../05_Lobby_World_Dungeons_and_Tower.txt) | Lobby to Forgotten Forest and back before expanding. |
+| [Economy](../06_Economy_Inventory_and_Progression.txt) | Protect equipped and locked gear. Provide deterministic early upgrades. |
+| [Multiplayer](../07_Multiplayer_Trading_and_Social.txt) | Solo and small parties, isolated sessions and individual rewards. Trading stays disabled. |
+| [Presentation](../08_UI_UX_Art_and_Tutorial.txt) | Accessible fantasy UI and original assets. Show only working features. |
+| [Endgame](../09_Endgame_Events_and_Monetisation.txt) | Later challenges and optional cosmetics. No paid random rewards at launch. |

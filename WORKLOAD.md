@@ -25,11 +25,12 @@ Say “done for the day” to save your own handoff. Your next project chat star
 
 ## Tasks
 
-### swerv313-005 · Share the Phase 00 test place · In progress
+### swerv313-005 · Share the Phase 00 test place · Done
 - **Owner** RLGSwerve (@swerv313) · **Branch / PR** `main`
 - **Scope** Add the verified standalone place under `releases/phase-00/` and link it here for teammates. · **Dependencies** source 112cf5af
 - 2026-12-16 09:26 UTC · Planned · Recorded sharing task in WORKLOAD.md. · Tests confirmed source, report and checklist on main. · Blockers none · Next verify the exact build and upload.
 - 2026-12-16 09:27 UTC · In progress · Claimed release snapshot in WORKLOAD.md. · Tests verified local SHA-256 matches the clean rebuild. · Blockers none · Next upload and compare remote bytes.
+- 2026-12-16 09:27 UTC · Done · Shared [Phase 00 Studio download](https://raw.githubusercontent.com/swerv313/roblox-game-/15776cd6b31e5fa297e7cea13fb8009ffd741e7f/releases/phase-00/DungeonRNG-Phase00.rbxlx) at `releases/phase-00/DungeonRNG-Phase00.rbxlx` and linked it here. · Tests GitHub readback matches the verified build byte for byte. · Blockers none for sharing · Next open locally and follow the [checklist](docs/TESTING.md). Phase 01 remains on hold.
 
 ### swerv313-004 · Dungeon RNG Phase 00 setup · In review
 - **Owner** RLGSwerve (@swerv313) · **Branch / PR** `main`

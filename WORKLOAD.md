@@ -25,10 +25,11 @@ Say “done for the day” to save your own handoff. Your next project chat star
 
 ## Tasks
 
-### swerv313-008 · Set the shared development place · Planned
+### swerv313-008 · Set the shared development place · In progress
 - **Owner** RLGSwerve (@swerv313) · **Branch / PR** `main`
 - **Scope** Document the default game destination in AGENTS.md, README.md and TEAM-SETUP.txt. · **Dependencies** existing shared place
 - 2026-12-16 14:59 UTC · Planned · Recorded the owner's default in WORKLOAD.md. · Tests reviewed recent changes and team instructions. · Blockers none · Next claim documentation.
+- 2026-12-16 15:00 UTC · In progress · Claimed the three documentation files in WORKLOAD.md. · Tests checked existing onboarding and local build guidance. · Blockers none · Next align shared place and isolated testing instructions.
 
 ### swerv313-007 · Integrate Phases 00 and 01 into shared RNG DUNGEON · Done
 - **Owner** RLGSwerve (@swerv313) · **Branch / PR** `main` and shared Studio edit

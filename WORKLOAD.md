@@ -23,10 +23,11 @@ Say “done for the day” to save your own handoff. Your next project chat star
 
 ## Tasks
 
-### marcussxh-001 · Team registration · Planned
+### marcussxh-001 · Team registration · In progress
 - **Owner** @marcussxh · **Branch / PR** `main`
 - **Scope** Add my nickname under Team handoffs in `WORKLOAD.md` and verify attribution in `PUSHES.md`. · **Dependencies** GitHub write access and existing push logger
 - 2026-12-16 08:28 UTC · Planned · Checked login, write access, branches, open PRs and workload. · Tests no duplicate or overlap · Blockers none · Next claim registration.
+- 2026-12-16 08:29 UTC · In progress · Claimed registration in `WORKLOAD.md`. · Tests verified plan at 382b446e and rechecked overlap · Blockers none · Next add mapping and check automatic log.
 
 ### swerv313-003 · Personal daily handoffs · Done
 - **Owner** RLGSwerve (@swerv313) · **Branch / PR** `main`
@@ -49,4 +50,3 @@ Say “done for the day” to save your own handoff. Your next project chat star
 - 2026-12-16 08:15 UTC · Planned · Created `WORKLOAD.md` and recorded this task. · Tests confirmed the repository was empty with no open PRs. · Blockers none · Next publish the start of work and add the instructions.
 - 2026-12-16 08:16 UTC · In progress · Claimed the two documentation files in `WORKLOAD.md`. · Tests verified the plan on `main` and checked branches and PRs for overlap. · Blockers none · Next add `AGENTS.md` and verify both files on GitHub.
 - 2026-12-16 08:17 UTC · Done · Added [`AGENTS.md`](https://github.com/swerv313/roblox-game-/commit/2def1636bff4576e645b946396cf5fd25d096bab) and closed this entry in `WORKLOAD.md`. · Tests verified both files on `main` and confirmed only these two paths changed. Game tests skipped (documentation only). · Blockers none · Dependencies unchanged · Next none.
-

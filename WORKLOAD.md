@@ -25,6 +25,12 @@ Say “done for the day” to save your own handoff. Your next project chat star
 
 ## Tasks
 
+### swerv313-012 · Phase 02 combat prototype · Planned
+- **Owner** RLGSwerve (@swerv313) · **Branch / PR** `main` and RNG DUNGEON
+- **Scope** Server combat, AI, stats, profile migration and rewards, client controls, feedback and HUD, tests, release and docs. Preserve shared development storage and scene. No Phase 03.
+- **Dependencies** Owner accepted 01 and 01.5. Simultaneous multiplayer session conflict test remains outstanding.
+- 2026-12-16 15:59 UTC · Planned · Recorded Phase 02 in WORKLOAD.md. · Tests verified shared sources and GitHub activity. · Blockers none · Next claim and implement.
+
 ### swerv313-011 · Verify persistent saving in shared RNG DUNGEON · Done
 - **Owner** RLGSwerve (@swerv313) · **Branch / PR** `main` and shared Studio
 - **Scope** Set shared StorageConfig to Development, test progress across Studio sessions and document results. No publishing or production access. · **Dependencies** owner enabled Studio APIs

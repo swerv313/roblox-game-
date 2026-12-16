@@ -13,8 +13,9 @@ Copy the template above the newest task. Keep the heading current and append a d
 
 ## Tasks
 
-### swerv313-001 · Set up shared workload tracking · In progress
+### swerv313-001 · Set up shared workload tracking · Done
 - **Owner** @swerv313 (via Codex) · **Branch / PR** `main`
 - **Scope** Set up the team log in `WORKLOAD.md` and Codex instructions in `AGENTS.md`. No game changes. · **Dependencies** none
 - 2026-12-16 08:15 UTC · Planned · Created `WORKLOAD.md` and recorded this task. · Tests confirmed the repository was empty with no open PRs. · Blockers none · Next publish the start of work and add the instructions.
 - 2026-12-16 08:16 UTC · In progress · Claimed the two documentation files in `WORKLOAD.md`. · Tests verified the plan on `main` and checked branches and PRs for overlap. · Blockers none · Next add `AGENTS.md` and verify both files on GitHub.
+- 2026-12-16 08:17 UTC · Done · Added [`AGENTS.md`](https://github.com/swerv313/roblox-game-/commit/2def1636bff4576e645b946396cf5fd25d096bab) and closed this entry in `WORKLOAD.md`. · Tests verified both files on `main` and confirmed only these two paths changed. Game tests skipped (documentation only). · Blockers none · Dependencies unchanged · Next none.

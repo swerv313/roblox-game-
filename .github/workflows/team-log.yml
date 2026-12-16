@@ -28,7 +28,9 @@ jobs:
           url = f"https://github.com/{repo}"
           link = f'{url}/commit/{sha}' if e["created"] else f'{url}/compare/{e["before"]}...{sha}'
           stamp = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
-          entry = f'- {stamp} · {e["sender"]["login"]} · `{branch}` · [changes ending at {sha[:8]}]({link}) {mark}\n'
+          login = e["sender"]["login"]
+          owner = "RLGSwerve (@swerv313)" if login.lower() == "swerv313" else login
+          entry = f'- {stamp} · {owner} · `{branch}` · [changes ending at {sha[:8]}]({link}) {mark}\n'
           for attempt in range(6):
               try:
                   obj = json.load(http.urlopen(http.Request(api+"?ref=main", headers=headers)))

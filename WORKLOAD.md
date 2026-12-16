@@ -25,6 +25,11 @@ Say “done for the day” to save your own handoff. Your next project chat star
 
 ## Tasks
 
+### swerv313-010 · Phase 01.5 persistence and reliability · Planned
+- **Owner** RLGSwerve (@swerv313) · **Branch / PR** `main` and RNG DUNGEON
+- **Scope** Extend server profiles, store adapter, HUD, tests, build and docs. No production access, public publishing or Phase 02. · **Dependencies** owner reports 17/17 Phase 01 manual tests passed.
+- 2026-12-16 15:11 UTC · Planned · Logged scope in WORKLOAD.md. · Tests inspected schema, technical references, current sources and team activity. · Blockers development API access unknown · Next implement isolated storage.
+
 ### swerv313-009 · Owner tuning panel · Done
 - **Owner** RLGSwerve (@swerv313) · **Branch / PR** `main` and RNG DUNGEON
 - **Scope** Owner-only current server cooldown, bag capacity and luck. DungeonServer and DungeonClient scripts, tests, docs and local build. Preserve gear and existing place objects. · **Dependencies** Phase 01

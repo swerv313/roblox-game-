@@ -25,6 +25,11 @@ Say “done for the day” to save your own handoff. Your next project chat star
 
 ## Tasks
 
+### swerv313-009 · Owner tuning panel · Planned
+- **Owner** RLGSwerve (@swerv313) · **Branch / PR** `main` and RNG DUNGEON
+- **Scope** Owner-only current server cooldown, bag capacity and luck. DungeonServer and DungeonClient scripts, tests, docs and local build. Preserve gear and existing place objects. · **Dependencies** Phase 01
+- 2026-12-16 15:04 UTC · Planned · Added plan to WORKLOAD.md. · Tests verified creator account and team activity. · Blockers none · Next claim and implement.
+
 ### swerv313-008 · Set the shared development place · Done
 - **Owner** RLGSwerve (@swerv313) · **Branch / PR** `main`
 - **Scope** Document the default game destination in AGENTS.md, README.md and TEAM-SETUP.txt. · **Dependencies** existing shared place

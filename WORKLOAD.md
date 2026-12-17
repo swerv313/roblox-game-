@@ -25,11 +25,12 @@ Say “done for the day” to save your own handoff. Your next project chat star
 
 ## Tasks
 
-### swerv313-013 · Combat reward restart verification · In progress
+### swerv313-013 · Combat reward restart verification · Done
 - **Owner** RLGSwerve (@swerv313) · **Branch / PR** main and RNG DUNGEON
 - **Scope** Test real Development combat saves, restart, compare and update documentation. · **Dependencies** Phase 02 version 9.
 - 2026-12-17 04:40 UTC · Planned · WORKLOAD.md · Tests checked branch and Play mode. · Blockers none · Next claim.
 - 2026-12-17 04:40 UTC · In progress · WORKLOAD.md · Tests confirmed Development startup. · Blockers none · Next earn and compare rewards across restarts.
+- 2026-12-17 04:43 UTC · Done · Verified docs/PHASE_02.md, docs/TESTING.md step 16 and docs/DEVELOPMENT_ROADMAP.md on main. No script edits. · Tests shared v9 Development autosave, pending exit after level-up and third restart passed. Uncached reads matched client rewards and gear. · Blockers none · Next two-client combat and simultaneous session conflict tests. Phase 03 held.
 
 ### swerv313-012 · Phase 02 combat prototype · Done
 - **Owner** RLGSwerve (@swerv313) · **Branch / PR** `main` and RNG DUNGEON

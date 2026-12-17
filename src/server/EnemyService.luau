@@ -17,6 +17,7 @@ function EnemyService.new(config,fx,stats,guid,clear)
 		slot.look=Vector3.zAxis
 		model:PivotTo(CFrame.lookAt(slot.home,slot.home+slot.look))
 		display(slot.hp,slot.state)
+		model:SetAttribute("State",slot.state)
 	end
 	for _,v in config.spawns do
 		local spec=config.enemies[v[1]]
@@ -38,6 +39,7 @@ function EnemyService.new(config,fx,stats,guid,clear)
 			end
 			return
 		end
+		local previous=e.state
 		local target=targets[e.target]
 		local function valid(t)
 			return t and t.hum.Health>0 and horizontal(t.pos).Magnitude>config.sanctuary
@@ -56,7 +58,9 @@ function EnemyService.new(config,fx,stats,guid,clear)
 					e.target,target,best=player,t,dist
 				end
 			end
-			if target then e.state="Pursue" end
+			-- Idle models already have their spawn pose and label.
+			if not target then return end
+			e.state="Pursue"
 		end
 		if e.state=="Return" then
 			local delta=e.home-e.pos
@@ -91,8 +95,10 @@ function EnemyService.new(config,fx,stats,guid,clear)
 		local bob=if e.state=="Pursue" then math.abs(math.sin(now*6))*0.42 else 0
 		local pos=e.pos+Vector3.yAxis*bob
 		e.model:PivotTo(CFrame.lookAt(pos,pos+e.look))
-		e.display(e.hp,e.state)
-		e.model:SetAttribute("State",e.state)
+		if previous~=e.state then
+			e.display(e.hp,e.state)
+			e.model:SetAttribute("State",e.state)
+		end
 	end
 	return {slots=slots,folder=folder,step=function(targets,now,dt)
 		for _,slot in slots do step(slot,targets,now,dt) end

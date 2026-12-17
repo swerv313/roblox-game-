@@ -552,6 +552,8 @@ return function(engine,catalog,canAct,send)
 	end
 	local function defeat(e,now)
 		e.model:Destroy()
+		-- Do not retain the old GUI through its display closure during respawn.
+		e.model,e.display,e.target=nil,nil,nil
 		if e.spec.kind=="dummy" then return end
 		for player,credit in e.credit do
 			local t=living(player)
@@ -618,12 +620,12 @@ return function(engine,catalog,canAct,send)
 		end
 	end)
 	fx.Parent=storage
+	local targets={}
 	local elapsed=0
 	local heartbeat=RunService.Heartbeat:Connect(function(dt)
 		elapsed+=dt
 		if elapsed<config.tickSeconds then return end
 		local now=workspace:GetServerTimeNow()
-		local targets={}
 		for player,s in states do
 			local t=living(player)
 			if t then
@@ -633,6 +635,7 @@ return function(engine,catalog,canAct,send)
 			end
 		end
 		arena.step(targets,now,math.min(elapsed,0.25))
+		table.clear(targets)
 		elapsed=0
 	end)
 	return {refresh=refresh,forget=forget,stop=function()
@@ -773,6 +776,7 @@ function EnemyService.new(config,fx,stats,guid,clear)
 		slot.look=Vector3.zAxis
 		model:PivotTo(CFrame.lookAt(slot.home,slot.home+slot.look))
 		display(slot.hp,slot.state)
+		model:SetAttribute("State",slot.state)
 	end
 	for _,v in config.spawns do
 		local spec=config.enemies[v[1]]
@@ -794,6 +798,7 @@ function EnemyService.new(config,fx,stats,guid,clear)
 			end
 			return
 		end
+		local previous=e.state
 		local target=targets[e.target]
 		local function valid(t)
 			return t and t.hum.Health>0 and horizontal(t.pos).Magnitude>config.sanctuary
@@ -812,7 +817,9 @@ function EnemyService.new(config,fx,stats,guid,clear)
 					e.target,target,best=player,t,dist
 				end
 			end
-			if target then e.state="Pursue" end
+			-- Idle models already have their spawn pose and label.
+			if not target then return end
+			e.state="Pursue"
 		end
 		if e.state=="Return" then
 			local delta=e.home-e.pos
@@ -847,8 +854,10 @@ function EnemyService.new(config,fx,stats,guid,clear)
 		local bob=if e.state=="Pursue" then math.abs(math.sin(now*6))*0.42 else 0
 		local pos=e.pos+Vector3.yAxis*bob
 		e.model:PivotTo(CFrame.lookAt(pos,pos+e.look))
-		e.display(e.hp,e.state)
-		e.model:SetAttribute("State",e.state)
+		if previous~=e.state then
+			e.display(e.hp,e.state)
+			e.model:SetAttribute("State",e.state)
+		end
 	end
 	return {slots=slots,folder=folder,step=function(targets,now,dt)
 		for _,slot in slots do step(slot,targets,now,dt) end
@@ -1780,6 +1789,36 @@ return function(gui,top,bar)
 				..(if r.level then "   LV "..r.level else ""))
 		elseif effects[kind] then effects[kind](...) end
 	end)
+	local function layout(compact,size,scale,bottom)
+		-- Positions are local to the bottom-centred, scaled roll panel.
+		group.Size=UDim2.fromOffset(if compact then 310 else 462,78)
+		if compact then
+			local right=231+(size.X/2-12)/scale
+			group.Position=UDim2.fromOffset(right-310,102+(bottom+10-size.Y)/scale)
+			basic.Position=UDim2.fromOffset(160,86)
+			skill.Position=UDim2.fromOffset(238,86)
+			toast.Position=UDim2.fromOffset(310-right,(size.Y-bottom-10)/scale-140)
+		else
+			group.Position=UDim2.fromOffset(0,-84)
+			basic.Position=UDim2.fromOffset(310,6)
+			skill.Position=UDim2.fromOffset(386,6)
+			toast.Position=UDim2.fromOffset(0,-38)
+		end
+	end
+	local primary,secondary
+	local function prompts()
+		if input.PreferredInput==Enum.PreferredInput.Touch then
+			primary,secondary="Attack","Skill"
+		elseif input.PreferredInput==Enum.PreferredInput.Gamepad then
+			local square=input:GetStringForKeyCode(Enum.KeyCode.ButtonX):find("Square")
+			primary,secondary=if square then "R2" else "RT",if square then "Square" else "X"
+		else
+			primary,secondary="LMB","Q"
+		end
+	end
+	input:GetPropertyChangedSignal("PreferredInput"):Connect(prompts)
+	input.GamepadConnected:Connect(prompts)
+	prompts()
 	local elapsed=0
 	game:GetService("RunService").Heartbeat:Connect(function(dt)
 		elapsed+=dt
@@ -1790,8 +1829,10 @@ return function(gui,top,bar)
 			local left=untilTime[key]-os.clock()
 			return if left>0 then ("%.1fs"):format(left) else caption
 		end
-		basic.Text="LMB\n"..timer("Basic",v.style)
-		skill.Text="Q\n"..timer("Skill",v.ability or "—")
+		local a=primary.."\n"..timer("Basic",v.style)
+		local b=secondary.."\n"..timer("Skill",v.ability or "—")
+		if basic.Text~=a then basic.Text=a end
+		if skill.Text~=b then skill.Text=b end
 	end)
 	group.Visible=false
 	return function(data)
@@ -1801,7 +1842,7 @@ return function(gui,top,bar)
 		local v=data.stats
 		progress.Text=("LV %d    %d / %d XP"):format(data.level,data.xp,data.xpNeeded)
 		line.Text=if v.ability then ("%d DMG   %.2fs   %d range   %d%% crit"):format(v.damage,v.cooldown,v.range,math.round(v.crit*100)) else "Equip a weapon to attack"
-	end
+	end,layout
 end
 ]]></string>
           </Properties>
@@ -1830,7 +1871,12 @@ end
 local function tween(obj,duration,props)
 	Tween:Create(obj,TweenInfo.new(duration,Enum.EasingStyle.Quad),props):Play()
 end
+-- Limit simultaneous cues from multi-target swings and overlapping bursts.
+local lastSound={}
 local function sound(parent,name,pitch,volume)
+	local now=os.clock()
+	if now-(lastSound[name] or -1)<0.09 then return end
+	lastSound[name]=now
 	local s=Instance.new("Sound")
 	s.SoundId="rbxasset://sounds/"..name
 	s.PlaybackSpeed,s.Volume,s.RollOffMaxDistance=pitch,volume,60
@@ -1845,23 +1891,70 @@ local function ring(pos,radius,color,ttl)
 	p.Transparency=0.38
 	tween(p,ttl,{Size=vec(0.08,2*radius,2*radius),Transparency=0.94})
 end
+-- Keep a small pool of screen-space labels. Positions follow the world hit
+-- as the camera moves, with no world-space occlusion or per-hit connections.
+local overlay=Instance.new("ScreenGui")
+overlay.Name="DamageFeedback"
+overlay.ResetOnSpawn=false
+overlay.ScreenInsets=Enum.ScreenInsets.None
+overlay.DisplayOrder=0
+overlay.Parent=localPlayer:WaitForChild("PlayerGui")
+local labels={}
+local cursor=0
+local rendering
+local function renderNumbers()
+	local now=os.clock()
+	local active=false
+	local camera=workspace.CurrentCamera
+	for _,entry in labels do
+		local t=now-entry.start
+		local txt=entry.text
+		if t>=1.12 or not camera then
+			txt.Visible=false
+		else
+			active=true
+			local point,visible=camera:WorldToViewportPoint(entry.pos)
+			txt.Visible=visible
+			if visible then
+				local alpha=math.clamp((t-0.68)/0.44,0,1)
+				txt.TextTransparency=alpha
+				txt.TextStrokeTransparency=0.05+0.95*alpha
+				txt.Position=UDim2.fromOffset(point.X+entry.offset,point.Y-12-36*math.min(t,1))
+			end
+		end
+	end
+	if not active and rendering then rendering:Disconnect() rendering=nil end
+end
+local function numberAt(pos,amount,crit,color)
+	cursor=cursor%16+1
+	local entry=labels[cursor]
+	if not entry then
+		local text=Instance.new("TextLabel")
+		text.Name="Damage"
+		text.Size=UDim2.fromOffset(156,44)
+		text.AnchorPoint=Vector2.new(.5,.5)
+		text.BackgroundTransparency=1
+		text.TextStrokeColor3=Color3.fromHex("101622")
+		text.Font=Enum.Font.GothamBold
+		text.Visible=false
+		text.Parent=overlay
+		entry={text=text}
+		labels[cursor]=entry
+	end
+	entry.start,entry.pos,entry.offset=os.clock(),pos+vec(0,1.6,0),if cursor%2==0 then -32 else 32
+	local txt=entry.text
+	txt.TextColor3,txt.TextSize=color,if crit then 28 else 23
+	txt.Text=(if crit then "CRIT  " else "")..tostring(amount)
+	if not rendering then rendering=Run.RenderStepped:Connect(renderNumbers) end
+end
 local function hit(pos,amount,crit,kind)
 	local color=if kind=="Incoming" then red elseif crit then gold else Color3.new(1,1,1)
-	local p=part(vec(0.4,0.4,0.4),CFrame.new(pos),color,0.85)
+	local p=part(vec(0.4,0.4,0.4),CFrame.new(pos),color,1.18)
 	p.Shape=Enum.PartType.Ball
 	tween(p,0.2,{Transparency=1,Size=vec(3,3,3)})
-	local tag=Instance.new("BillboardGui")
-	tag.Size,tag.AlwaysOnTop,tag.StudsOffset=UDim2.fromOffset(156,50),true,vec(math.random(-10,10)/10,1,0)
-	tag.Parent=p
-	local txt=Instance.new("TextLabel")
-	txt.Size,txt.BackgroundTransparency,txt.TextStrokeTransparency=UDim2.fromScale(1,1),1,0.2
-	txt.TextColor3,txt.TextSize,txt.Font=color,if crit then 26 else 22,Enum.Font.GothamBold
-	txt.Text=(if crit then "CRIT  " else "")..tostring(amount)
-	txt.Parent=tag
-	tween(tag,0.8,{StudsOffset=tag.StudsOffset+vec(0,4.2,0)})
-	tween(txt,0.85,{TextTransparency=1,TextStrokeTransparency=1})
+	numberAt(pos,amount,crit,color)
 	sound(p,if kind=="Defeat" then "impact_explosion_03.mp3" else "action_jump_land.mp3",
-		if crit then 1.8 else 1.35,0.33)
+		if crit then 1.8 else 1.35,if kind=="Defeat" then 0.045 else 0.33)
 end
 
 -- Layer a short procedural shoulder swing over the normal avatar animation.
@@ -1895,11 +1988,12 @@ local function swing(player,shape,from,to,range,cooldown)
 	if delta.Magnitude<0.1 then return end
 	if shape=="bolt" then
 		local p=part(vec(0.22,0.22,delta.Magnitude),CFrame.lookAt(from+delta/2,to),ice,0.45)
-		tween(p,0.23,{Transparency=1,Size=vec(0.06,0.06,delta.Magnitude)})
+		tween(p,0.34,{Transparency=1,Size=vec(0.06,0.06,delta.Magnitude)})
 		sound(p,"action_jump.mp3",1.85,0.35)
 	elseif shape=="ring" then
 		ring(from,range,ice,0.38)
-		sound(workspace,"impact_explosion_03.mp3",1.8,0.18)
+		local root=player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+		if root then sound(root,"impact_explosion_03.mp3",1.8,0.035) end
 	else
 		local flat=Vector3.new(delta.X,0,delta.Z)
 		local center=CFrame.lookAt(from,from+(if flat.Magnitude>0.01 then flat.Unit else Vector3.zAxis))
@@ -1910,7 +2004,7 @@ local function swing(player,shape,from,to,range,cooldown)
 			tween(p,0.2,{Transparency=1,CFrame=cf*CFrame.new(0,0,-0.9)})
 		end
 		local root=player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-		if root then sound(root,"action_swim.mp3",2.35,0.22) end
+		if root then sound(root,"action_swim.mp3",2.35,0.4) end
 	end
 end
 return {animate=animate,Swing=swing,Hit=hit,Warn=function(pos,radius,duration) ring(pos,radius,red,duration) end}
@@ -2002,16 +2096,39 @@ return function(remote)
 	note.TextWrapped, note.TextTruncate = true, Enum.TextTruncate.None
 	local equip = button(details,"Equip",14,269,216,47,mint,navy)
 
-	local fight = require(script.Parent.CombatClient)(gui,top,bar,window)
+	local input = game:GetService("UserInputService")
+	local fight, layoutCombat = require(script.Parent.CombatClient)(gui,top,bar)
 	local function resize()
 		local size = gui.AbsoluteSize
+		if size.X<1 or size.Y<1 then return end
+		local touch = input.TouchEnabled
+		local portrait = touch and size.Y>size.X
+		local compact = size.X>size.Y and size.Y<510
 		local scale = math.min(1,(size.X-24)/462,size.Y/390)
-		top.UIScale.Scale, bar.UIScale.Scale = scale, scale
+		top.UIScale.Scale = scale
+		-- Keep the lower corners free for the dynamic thumbstick and jump.
+		local bottom = if portrait then math.clamp(size.Y*0.24,154,220) else 12
+		if compact then scale=math.min(scale,(size.X-240)/462) end
+		scale=math.max(0.45,scale)
+		bar.UIScale.Scale = scale
+		bar.Position = UDim2.new(0.5,0,1,-bottom)
+		bar.Size = UDim2.fromOffset(462,if compact then 102 else 144)
+		result.Size = UDim2.fromOffset(if compact then 221 else 438,26)
+		result.TextSize = if compact then 15 else 19
+		equipped.Position = if compact then UDim2.fromOffset(234,8) else UDim2.fromOffset(12,36)
+		equipped.Size = UDim2.fromOffset(if compact then 216 else 438,24)
+		for _,btn in {bag,roll,odds} do
+			btn.Position=UDim2.fromOffset(btn.Position.X.Offset,if compact then 36 else 70)
+		end
+		layoutCombat(compact,size,scale,bottom)
 		window.UIScale.Scale = math.min(1,(size.X-16)/560,(size.Y-16)/406)
 		top.Visible = not window.Visible or size.Y>650
-		bar.Visible = not window.Visible
+		local admin=gui:FindFirstChild("ServerTuning")
+		bar.Visible = not window.Visible and not (admin and admin.Visible)
+		if admin and admin.Visible then top.Visible=false end
 	end
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(resize)
+	input:GetPropertyChangedSignal("TouchEnabled"):Connect(resize)
 	resize()
 
 	local state, rows, config, selected, adminUpdate

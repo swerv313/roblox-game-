@@ -80,16 +80,39 @@ return function(remote)
 	note.TextWrapped, note.TextTruncate = true, Enum.TextTruncate.None
 	local equip = button(details,"Equip",14,269,216,47,mint,navy)
 
-	local fight = require(script.Parent.CombatClient)(gui,top,bar,window)
+	local input = game:GetService("UserInputService")
+	local fight, layoutCombat = require(script.Parent.CombatClient)(gui,top,bar)
 	local function resize()
 		local size = gui.AbsoluteSize
+		if size.X<1 or size.Y<1 then return end
+		local touch = input.TouchEnabled
+		local portrait = touch and size.Y>size.X
+		local compact = size.X>size.Y and size.Y<510
 		local scale = math.min(1,(size.X-24)/462,size.Y/390)
-		top.UIScale.Scale, bar.UIScale.Scale = scale, scale
+		top.UIScale.Scale = scale
+		-- Keep the lower corners free for the dynamic thumbstick and jump.
+		local bottom = if portrait then math.clamp(size.Y*0.24,154,220) else 12
+		if compact then scale=math.min(scale,(size.X-240)/462) end
+		scale=math.max(0.45,scale)
+		bar.UIScale.Scale = scale
+		bar.Position = UDim2.new(0.5,0,1,-bottom)
+		bar.Size = UDim2.fromOffset(462,if compact then 102 else 144)
+		result.Size = UDim2.fromOffset(if compact then 221 else 438,26)
+		result.TextSize = if compact then 15 else 19
+		equipped.Position = if compact then UDim2.fromOffset(234,8) else UDim2.fromOffset(12,36)
+		equipped.Size = UDim2.fromOffset(if compact then 216 else 438,24)
+		for _,btn in {bag,roll,odds} do
+			btn.Position=UDim2.fromOffset(btn.Position.X.Offset,if compact then 36 else 70)
+		end
+		layoutCombat(compact,size,scale,bottom)
 		window.UIScale.Scale = math.min(1,(size.X-16)/560,(size.Y-16)/406)
 		top.Visible = not window.Visible or size.Y>650
-		bar.Visible = not window.Visible
+		local admin=gui:FindFirstChild("ServerTuning")
+		bar.Visible = not window.Visible and not (admin and admin.Visible)
+		if admin and admin.Visible then top.Visible=false end
 	end
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(resize)
+	input:GetPropertyChangedSignal("TouchEnabled"):Connect(resize)
 	resize()
 
 	local state, rows, config, selected, adminUpdate

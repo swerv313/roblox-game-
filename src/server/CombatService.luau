@@ -73,6 +73,8 @@ return function(engine,catalog,canAct,send)
 	end
 	local function defeat(e,now)
 		e.model:Destroy()
+		-- Do not retain the old GUI through its display closure during respawn.
+		e.model,e.display,e.target=nil,nil,nil
 		if e.spec.kind=="dummy" then return end
 		for player,credit in e.credit do
 			local t=living(player)
@@ -139,12 +141,12 @@ return function(engine,catalog,canAct,send)
 		end
 	end)
 	fx.Parent=storage
+	local targets={}
 	local elapsed=0
 	local heartbeat=RunService.Heartbeat:Connect(function(dt)
 		elapsed+=dt
 		if elapsed<config.tickSeconds then return end
 		local now=workspace:GetServerTimeNow()
-		local targets={}
 		for player,s in states do
 			local t=living(player)
 			if t then
@@ -154,6 +156,7 @@ return function(engine,catalog,canAct,send)
 			end
 		end
 		arena.step(targets,now,math.min(elapsed,0.25))
+		table.clear(targets)
 		elapsed=0
 	end)
 	return {refresh=refresh,forget=forget,stop=function()

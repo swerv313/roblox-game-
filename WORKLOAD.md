@@ -30,6 +30,7 @@ Say “done for the day” to save your own handoff. Your next project chat star
 - **Scope** HUD, prompts, audio, effect readability, memory investigation and cleanup, tests, docs and release. · **Dependencies** Phase 02 v9.
 - 2026-12-17 09:02 UTC · Planned · WORKLOAD.md · Tests checked latest branch and team claims · Blockers none · Next claim.
 - 2026-12-17 09:04 UTC · In progress · WORKLOAD.md · Tests verified no overlaps · Blockers none · Next implement and compare idle with combat.
+- 2026-12-17 09:12 UTC · In progress · Team Create saved v12. Changed Hud, CombatClient, CombatEffects, CombatService, EnemyService, README, docs and phase-02 release. Tests passed automated suites, touch, PS5, Xbox, effects and 500 fixed-view respawns. No new dependencies. · Blockers none · Next verify remote and monitor long-session memory.
 
 ### swerv313-015 · Phase 02 stability, devices and effects · Done
 - **Owner** RLGSwerve (@swerv313) · **Branch / PR** main and RNG DUNGEON

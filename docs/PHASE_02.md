@@ -1,6 +1,6 @@
 # Phase 02 · Combat prototype report
 
-**Ready for owner testing · 17 December 2026.** Shared RNG DUNGEON, Team Create version 9, Development mode. No public publish. The [standalone build](../releases/phase-02/DungeonRNG-Phase02.rbxlx) uses Memory. [Manual tests](TESTING.md) · [Balance](BALANCE.md) · [Schema](DATA_SCHEMA.md) · [Architecture](ARCHITECTURE.md)
+**Ready for owner testing · 17 December 2026.** Shared RNG DUNGEON, Team Create version 12, Development mode. [Latest results](#version-12-retest) supersede the initial version 9 findings. No public publish. The [standalone build](../releases/phase-02/DungeonRNG-Phase02.rbxlx) uses Memory. [Manual tests](TESTING.md) · [Balance](BALANCE.md) · [Schema](DATA_SCHEMA.md) · [Architecture](ARCHITECTURE.md)
 
 ## What changed
 
@@ -69,6 +69,24 @@ The live post showed HP loss, recovery, cooldowns and defeat. Client previews ex
 
 All four bundled sounds loaded, played and registered nonzero client PlaybackLoudness. Sampled peaks were 20 for the swing, 41 for magic, 52 for impact and 503 for the explosion. These are relative engine readings, not decibels. The explosion merits a mix review. Other system audio prevented an isolated listening assessment. Repeat with isolated game audio before signing off on subjective quality.
 
+## Version 12 retest
+
+17 December 2026 · Studio Play in RNG DUNGEON · Development · one client. Team Create returned save version 12. All five edited modules matched the tested source after save. No profile schema, reward, storage configuration or map changes. The downloadable place retains Memory mode.
+
+- **Touch.** On simulated iPhone 17 Pro portrait, the roll panel ended 172 pixels above the bottom of the usable HUD. Inventory and Odds each opened and closed from a center touch. Attack and Skill reduced the post from 200 to 157 HP. Short landscape layouts on iPhone 7, iPhone 17 Pro and Galaxy A16 now put stats and attacks at the right and leave the camera center clear. iPad Pro M5 registered a basic touch attack.
+- **Input.** Prompts switched between Attack / Skill, RT / X, R2 / Square and LMB / Q. Both Xbox and PS5 controller emulator pairs produced independent cooldowns and a combined 43 damage on a fresh post. Desktop prompts returned after emulation. Studio simulation and automatic quality settings were restored.
+- **Effects.** A captured gold critical label remained readable beside the target. Damage labels follow projected world positions, stay opaque for 0.68 seconds and fade by 1.12 seconds. Each client module reuses at most 16 labels and disconnects its render listener when clear. A 50-hit preview left zero visible labels and zero transient parts. The live practice post returned with 200 HP and no reward.
+- **Sound.** The explosion now uses positional audio. Burst volume fell from 0.18 to 0.035, defeat from 0.33 to 0.045 and swing rose from 0.22 to 0.40. Identical cues within 90 ms coalesce. A simultaneous burst and defeat produced one explosion. All four sound assets played. Raw PlaybackLoudness is not a measurement of final output level. Confirm subjective balance on speakers or headphones.
+- **Stability.** Idle actors skip repeated transforms and HUD writes. Defeated slots release model, label closure and target references. A fixed desktop harness used the game modules and five isolated slots with no rewards. After ten warm-up rounds, three consecutive periods each ran 100 rounds with 104 simulated 0.1-second steps and 0.2 seconds of real wait per round. The middle period replaced all five actors each round. All 500 respawns passed health, identity, credit and count checks. Instance count remained 63,154 and the test folder held 70 descendants at each sample.
+
+| Period | Studio total MB | Server Luau heap KB |
+| --- | --- | --- |
+| Idle | 2806.6 → 2810.6 | 294 → 201 |
+| Respawns | 2810.6 → 2825.3 | 208 → 422 |
+| Idle after respawns | 2825.3 → 2830.5 | 424 → 271 |
+
+The final heap was below the warm-up value of 291 KB. Total Studio memory rose more during respawns than idle. This short test found no accumulating encounter instances, but cannot rule out longer-term growth. No game script errors appeared. Rojo build, source parity, Luau compilation, protocol, inventory, combat, persistence and tuning tests passed.
+
 ## Limits and sign-off
 
-Resolve the portrait overlap, review prompts and readability, and follow up on memory and audio before final quality sign-off. Direct pursuit assumes a flat open arena. Movement checks limit abrupt position changes but do not provide comprehensive movement anti-cheat. The prototype has no advanced navigation, dungeon, class tree or raid. **Phase 03 stays on hold until the owner approves.**
+Physical hardware and subjective audio checks remain with the owner. Direct pursuit assumes a flat open arena. Movement checks limit abrupt position changes but do not provide comprehensive movement anti-cheat. The prototype has no advanced navigation, dungeon, class tree or raid. **Phase 03 stays on hold until the owner approves.**

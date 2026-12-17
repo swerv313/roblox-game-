@@ -10,7 +10,7 @@ Use Play in RNG DUNGEON for permanent Development testing. Use the [Memory build
 - [ ] 4. Click rapidly. Check the countdown and server damage rate. Turn away or move past 9 studs. Misses should deal zero. After five quiet seconds the post heals. Destroy it and expect a replacement in two seconds with no loot.
 - [ ] 5. Aim from roughly 20 studs and press Q. Spark should flash blue, hit once and cool down for four seconds. Beyond 36 studs it should miss. Try both posts, including the one on the right dais.
 - [ ] 6. Compare a Fang, Cleave and Focus as available. Check the [tuning table](BALANCE.md), including narrower strikes, multi-target arcs, a ranged basic and the circular Burst. Swap weapons during cooldown. The previous timer must still apply.
-- [ ] 7. **Tested, layout failed.** [Simulator results and reproduction](PHASE_02.md). Recheck iPhone 17 Pro portrait for jump/Odds and movement/Inventory overlap. Verify device-specific prompts. Test R2 and X on gamepad and both on-screen buttons on touch while facing a target. Verify chat, inventory and admin controls block unintended attacks. Check phone and desktop readability.
+- [x] 7. **Version 12 simulator retest passed.** [Simulator results and reproduction](PHASE_02.md). Recheck iPhone 17 Pro portrait for jump/Odds and movement/Inventory overlap. Verify device-specific prompts. Test RT and X on Xbox or R2 and Square on PS5 and both on-screen buttons on touch while facing a target. Verify chat, inventory and admin controls block unintended attacks. Check phone and desktop readability.
 
 ## Enemy lifecycle and rewards
 
@@ -19,7 +19,7 @@ Use Play in RNG DUNGEON for permanent Development testing. Use the [Memory build
 - [ ] 10. Kill an enemy during windup. Verify no post-death damage, one reward toast and one wallet change. Continue hitting the empty spot. Slime returns after 7 seconds and sentry after 10.
 - [ ] 11. From level 1 and zero XP, defeat three slimes. Expect level 2, 6 XP, +24 Gold, +3 Essence before overflow, +5 max HP and +2 power. A random drop adds a distinct item without consuming a roll. Equip it and verify recalculation.
 - [ ] 12. In Memory, set capacity to current bag size. Repeat kills until a drop converts to two extra Essence. Confirm no lost item, extra roll or overfill. Restore settings.
-- [x] 13. **Respawn and cleanup checks passed.** [20 real-time rounds and 100 accelerated rounds](PHASE_02.md). Memory growth needs a separate fixed-device comparison with idle Studio. Repeat at least 20 spawn cycles. Check at most five active models, one per slot, no stale warnings, abandoned UI, growing connections or persistent effects. Watch Output and memory after cooldown.
+- [x] 13. **Respawn and cleanup checks passed.** [20 real-time rounds and 100 accelerated rounds](PHASE_02.md). [Fixed-device comparison completed](PHASE_02.md#version-12-retest). Monitor process memory over longer sessions. Repeat at least 20 spawn cycles. Check at most five active models, one per slot, no stale warnings, abandoned UI, growing connections or persistent effects. Watch Output and memory after cooldown.
 
 ## Authority and permanent saves
 

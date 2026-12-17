@@ -112,6 +112,36 @@ return function(gui,top,bar)
 				..(if r.level then "   LV "..r.level else ""))
 		elseif effects[kind] then effects[kind](...) end
 	end)
+	local function layout(compact,size,scale,bottom)
+		-- Positions are local to the bottom-centred, scaled roll panel.
+		group.Size=UDim2.fromOffset(if compact then 310 else 462,78)
+		if compact then
+			local right=231+(size.X/2-12)/scale
+			group.Position=UDim2.fromOffset(right-310,102+(bottom+10-size.Y)/scale)
+			basic.Position=UDim2.fromOffset(160,86)
+			skill.Position=UDim2.fromOffset(238,86)
+			toast.Position=UDim2.fromOffset(310-right,(size.Y-bottom-10)/scale-140)
+		else
+			group.Position=UDim2.fromOffset(0,-84)
+			basic.Position=UDim2.fromOffset(310,6)
+			skill.Position=UDim2.fromOffset(386,6)
+			toast.Position=UDim2.fromOffset(0,-38)
+		end
+	end
+	local primary,secondary
+	local function prompts()
+		if input.PreferredInput==Enum.PreferredInput.Touch then
+			primary,secondary="Attack","Skill"
+		elseif input.PreferredInput==Enum.PreferredInput.Gamepad then
+			local square=input:GetStringForKeyCode(Enum.KeyCode.ButtonX):find("Square")
+			primary,secondary=if square then "R2" else "RT",if square then "Square" else "X"
+		else
+			primary,secondary="LMB","Q"
+		end
+	end
+	input:GetPropertyChangedSignal("PreferredInput"):Connect(prompts)
+	input.GamepadConnected:Connect(prompts)
+	prompts()
 	local elapsed=0
 	game:GetService("RunService").Heartbeat:Connect(function(dt)
 		elapsed+=dt
@@ -122,8 +152,10 @@ return function(gui,top,bar)
 			local left=untilTime[key]-os.clock()
 			return if left>0 then ("%.1fs"):format(left) else caption
 		end
-		basic.Text="LMB\n"..timer("Basic",v.style)
-		skill.Text="Q\n"..timer("Skill",v.ability or "—")
+		local a=primary.."\n"..timer("Basic",v.style)
+		local b=secondary.."\n"..timer("Skill",v.ability or "—")
+		if basic.Text~=a then basic.Text=a end
+		if skill.Text~=b then skill.Text=b end
 	end)
 	group.Visible=false
 	return function(data)
@@ -133,5 +165,5 @@ return function(gui,top,bar)
 		local v=data.stats
 		progress.Text=("LV %d    %d / %d XP"):format(data.level,data.xp,data.xpNeeded)
 		line.Text=if v.ability then ("%d DMG   %.2fs   %d range   %d%% crit"):format(v.damage,v.cooldown,v.range,math.round(v.crit*100)) else "Equip a weapon to attack"
-	end
+	end,layout
 end

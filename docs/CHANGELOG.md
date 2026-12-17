@@ -1,5 +1,9 @@
 # Changes
 
+## Phase 02 fixes · 17 December 2026 · Team Create 12
+
+Moved portrait controls clear of Roblox touch zones, split the short landscape HUD, added input-specific prompts, improved hit text and balanced combat volumes. Idle enemies skip redundant rendering and dead slots release model references. [Retest](PHASE_02.md#version-12-retest)
+
 ## Phase 02 · Combat prototype · 2026-12-17
 
 Shared RNG DUNGEON version 9 adds melee and magic, equipped stats, a health and XP display, timed abilities, hit feedback, practice posts, two slimes and a sentry. Profile v3 integrates enemy drops, levels, currency and bounded reward receipts with PlayerDataService. Existing development and production stores retain their original separation. [Report](PHASE_02.md) · [Acceptance checklist](TESTING.md)

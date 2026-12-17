@@ -10,7 +10,7 @@ Use Play in RNG DUNGEON for permanent Development testing. Use the [Memory build
 - [ ] 4. Click rapidly. Check the countdown and server damage rate. Turn away or move past 9 studs. Misses should deal zero. After five quiet seconds the post heals. Destroy it and expect a replacement in two seconds with no loot.
 - [ ] 5. Aim from roughly 20 studs and press Q. Spark should flash blue, hit once and cool down for four seconds. Beyond 36 studs it should miss. Try both posts, including the one on the right dais.
 - [ ] 6. Compare a Fang, Cleave and Focus as available. Check the [tuning table](BALANCE.md), including narrower strikes, multi-target arcs, a ranged basic and the circular Burst. Swap weapons during cooldown. The previous timer must still apply.
-- [ ] 7. Test R2 and X on gamepad and both on-screen buttons on touch while facing a target. Verify chat, inventory and admin controls block unintended attacks. Check phone and desktop readability.
+- [ ] 7. **Tested, layout failed.** [Simulator results and reproduction](PHASE_02.md). Recheck iPhone 17 Pro portrait for jump/Odds and movement/Inventory overlap. Verify device-specific prompts. Test R2 and X on gamepad and both on-screen buttons on touch while facing a target. Verify chat, inventory and admin controls block unintended attacks. Check phone and desktop readability.
 
 ## Enemy lifecycle and rewards
 
@@ -19,7 +19,7 @@ Use Play in RNG DUNGEON for permanent Development testing. Use the [Memory build
 - [ ] 10. Kill an enemy during windup. Verify no post-death damage, one reward toast and one wallet change. Continue hitting the empty spot. Slime returns after 7 seconds and sentry after 10.
 - [ ] 11. From level 1 and zero XP, defeat three slimes. Expect level 2, 6 XP, +24 Gold, +3 Essence before overflow, +5 max HP and +2 power. A random drop adds a distinct item without consuming a roll. Equip it and verify recalculation.
 - [ ] 12. In Memory, set capacity to current bag size. Repeat kills until a drop converts to two extra Essence. Confirm no lost item, extra roll or overfill. Restore settings.
-- [ ] 13. Repeat at least 20 spawn cycles. Check at most five active models, one per slot, no stale warnings, abandoned UI, growing connections or persistent effects. Watch Output and memory after cooldown.
+- [x] 13. **Respawn and cleanup checks passed.** [20 real-time rounds and 100 accelerated rounds](PHASE_02.md). Memory growth needs a separate fixed-device comparison with idle Studio. Repeat at least 20 spawn cycles. Check at most five active models, one per slot, no stale warnings, abandoned UI, growing connections or persistent effects. Watch Output and memory after cooldown.
 
 ## Authority and permanent saves
 
@@ -27,7 +27,7 @@ Use Play in RNG DUNGEON for permanent Development testing. Use the [Memory build
 - [x] 15. **Two-client combat and restart passed in Development on 17 December 2026.** [Results](PHASE_02.md). For a disposable combat repeat, start Server & Clients with two players in Memory. Both hit one enemy. Award once each to living contributors with at least 10% damage, a hit within 15 seconds and distance within 60 studs. Repeat with one idle, under threshold or dead. Only eligible players should gain. Check no friendly damage or private inventory, receipt or wallet leakage.
 - [x] 16. **Real Development reward restart passed on 17 December 2026.** [Results](PHASE_02.md). Repeat after persistence changes. With a willing tester, record starting values, earn XP, currency and a drop, equip it, wait for Saved, stop and rejoin. Compare level, XP, wallet, bag, item stats, equipped item and rolls. Repeat with an immediate exit after a kill. Check no duplicate starter, replay or rollback.
 - [x] 17. **Same-key Development session conflict, release and two-client restart passed on 17 December 2026.** [Method and scope](PHASE_02.md). In authorized Development test sessions contend for the same test profile while its first lease is active. Verify the second load is refused, with no attacks, grants or writes. Release the first, rejoin and confirm exactly one history. Two different user IDs do not test same-key contention. Never edit tokens or live keys. Compare both profiles before shutdown, after release and on a new server. Require new leases, unchanged item identities and receipts, and matching client balances.
-- [ ] 18. Record pass/fail and any repro steps in the workload. Leave Phase 03 on hold for explicit owner approval.
+- [x] 18. Recorded results in [the workload](../WORKLOAD.md) and [Phase 02 report](PHASE_02.md). Record pass/fail and any repro steps in the workload. Leave Phase 03 on hold for explicit owner approval.
 
 ---
 

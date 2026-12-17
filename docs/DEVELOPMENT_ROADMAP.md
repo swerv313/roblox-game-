@@ -3,5 +3,5 @@
 - Phase 00 — Setup and startup integrated into RNG DUNGEON.
 - Phase 01 — Owner reports all 17 manual tests passed. The admin controls are also integrated.
 - Phase 01.5 — Development mode saved in shared Team Create version 8. [Real autosave and reconnect verified](DEV_VERIFICATION.md). Owner accepted three consecutive restarts.
-- Phase 02 — [Combat prototype](PHASE_02.md) delivered to shared version 9 for acceptance. Run [the checklist](TESTING.md), including saved combat rewards, two-client combat and **simultaneous multiplayer session conflict testing**. Record results and resolve regressions.
+- Phase 02 — [Combat prototype](PHASE_02.md) delivered to shared version 9 for acceptance. Development combat rewards passed autosave, pending exit and third restart checks. Continue [the checklist](TESTING.md), including two-client combat and **simultaneous multiplayer session conflict testing**. Record results and resolve regressions.
 - Phase 03 — On hold until the owner explicitly approves. No Phase 03 work has begun.

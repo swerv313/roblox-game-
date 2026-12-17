@@ -31,6 +31,7 @@ Say “done for the day” to save your own handoff. Your next project chat star
 - 2026-12-17 10:10 UTC · Planned · WORKLOAD.md · Tests checked approved brief, main and team claims. · Blockers none · Next claim.
 - 2026-12-17 10:10 UTC · In progress · WORKLOAD.md · Tests reviewed combat, world, economy and UI designs. · Blockers none · Next build and test Normal solo loop.
 - 2026-12-17 10:35 UTC · In progress · Owner narrowed scope to Area 1 solo Easy playtest only. Portal, procedural forest, optional caves, encounters, chest drops and report. Tests pending. Hold other areas and class/vault systems for later approval.
+- 2026-12-17 10:42 UTC · In progress · Implemented src/server dungeon config, rules, map, service, combat integration, Thornblade and portal, client ForestHud and tests/forest.luau. Installed scripts in Studio edit mode with Development preserved. Tests Rojo, Luau regression suites, 500 generated layouts, Studio entry, invalid requests and exit passed. Blockers none. Next full route and visual pass.
 
 ### swerv313-016 · Phase 02 fixes · Done
 - **Owner** RLGSwerve (@swerv313) · **Branch / PR** main and RNG DUNGEON

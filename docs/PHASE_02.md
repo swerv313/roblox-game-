@@ -41,6 +41,34 @@ RNG DUNGEON version 9 ran in Studio Server & Clients with two test players and t
 3. A fresh server and two new clients acquired different leases. Each complete profile matched its own pre-shutdown record, including item IDs, stats, equipped UID, discoveries and receipts. Each client's private snapshot and visible HUD matched its own progression. Both characters could fight. No rollback or duplicate grant appeared.
 4. A separate Studio process used the normal PlayerDataService and RobloxStore path to attempt a second claim on the same active Development key. It returned **locked** before and after restart. The contender had no ready profile and could neither roll nor collect rewards. The original lease, operation and revision remained unchanged. This checks competing profile services against live storage. It does not simulate two published servers logging in the same Roblox account.
 
+## Stability, device and feedback tests · 17 December 2026
+
+**Mixed result.** Shared RNG DUNGEON version 9, Studio Play, one client, Development. No game source changes. Uncached profile comparisons before and after matched. Temporary test objects were confined to Play. After stopping, all mapped sources and teammate kits matched the baseline. Default device, automatic quality, original landscape preference, closed simulation toolbar and controller emulator were restored.
+
+### Stability
+
+- A separate runtime EnemyService instance placed the five configured slots away from players. The harness applied lethal damage through AbilityService.strike, checked duplicate rejection, removed defeated models and stepped EnemyService at the configured cadence. Reward issuance was excluded. Twenty real-time rounds took about 3.5 minutes. All 100 replacements used fresh spawn IDs and returned at full HP with empty credit. Each completed round had five models and 70 descendants. No slot exceeded its model count.
+- A fixed desktop repeat advanced the simulation clock for 100 more rounds, 500 replacements. Same structural checks passed. A separate live practice post took ten hits including one critical, respawned at 200 HP and gave no reward. Five live models remained, no transient combat parts persisted after cooldown, and Output showed no game script errors.
+- **Watch memory.** Total Studio memory rose from 1,773.5 to 2,148.6 MB during the mixed device run. The fixed-view repeat started at 2,157.9 MB and ended at 2,179.0 MB after cleanup. Server Luau heap samples went from 298 to 258 KB over that repeat. Two later instance counts were both 63,083. These readings cannot establish a leak or rule one out. Direct connection counts were unavailable. Repeat in a fresh fixed-device session with an idle control before treating long-session memory as cleared.
+
+### Device checks
+
+Studio used Sensor orientation, CoreUISafeInsets, clipping enabled and FullscreenExtension. Tests used simulated input and viewports. Physical hardware, sustained mobile frame rate and real speaker output remain unverified.
+
+| Environment | Observation |
+| --- | --- |
+| Desktop 1452 × 812 | Combat panel and cooldowns fit. Q while Inventory, Admin or chat had focus produced no attack. Profile can cover part of the gate sign. |
+| iPhone 7 and Galaxy A16 landscape | Controls fit but the combat and roll panels obscure much of the central view. iPhone 7 simulated touch fired Burst for 25 damage. |
+| iPhone 17 Pro | Landscape fits tightly. **Portrait fails layout review.** Rotate to portrait with the HUD open. The thumbstick region overlaps Inventory and the jump button covers Odds. A center tap did not open Inventory. Reserve the touch corners and retest. |
+| iPad Pro M5 13-inch | Touch Basic registered, dealt 18 damage and started cooldown. Controls had more space than on phones. |
+| PS5 and Xbox presets | Controller Emulator trigger and face-button actions produced attacks and cooldowns. Gamepad1 ButtonX confirmed. **Prompt issue** — combat still displays LMB and Q on controller and touch. Show device-appropriate prompts. |
+
+### Visual and audio checks
+
+The live post showed HP loss, recovery, cooldowns and defeat. Client previews exercised the procedural arm swing, gold arc, cyan bolt, red warning and area effect. Critical text was created, but was difficult to resolve in the short captures. Retest contrast and timing against the avatar. The small-screen camera obstruction above affects combat readability.
+
+All four bundled sounds loaded, played and registered nonzero client PlaybackLoudness. Sampled peaks were 20 for the swing, 41 for magic, 52 for impact and 503 for the explosion. These are relative engine readings, not decibels. The explosion merits a mix review. Other system audio prevented an isolated listening assessment. Repeat with isolated game audio before signing off on subjective quality.
+
 ## Limits and sign-off
 
-Extended soak, device input, sound and animation quality still need manual review. Direct pursuit assumes a flat open arena. Movement checks limit abrupt position changes but do not provide comprehensive movement anti-cheat. The prototype has no advanced navigation, dungeon, class tree or raid. **Phase 03 stays on hold until the owner approves.**
+Resolve the portrait overlap, review prompts and readability, and follow up on memory and audio before final quality sign-off. Direct pursuit assumes a flat open arena. Movement checks limit abrupt position changes but do not provide comprehensive movement anti-cheat. The prototype has no advanced navigation, dungeon, class tree or raid. **Phase 03 stays on hold until the owner approves.**

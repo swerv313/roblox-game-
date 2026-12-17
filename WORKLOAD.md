@@ -31,6 +31,7 @@ Say “done for the day” to save your own handoff. Your next project chat star
 - 2026-12-17 11:03 UTC · Planned · Area 1 only. Owner completed v15 in 1:17. Tests pending. Next verify shared baseline.
 - 2026-12-17 11:03 UTC · In progress · Rework route, encounters, secrets, audio, lighting, entry, HUD overlap and camera. Tests pending. Next Studio validation after current playtest.
 - 2026-12-17 11:08 UTC · In progress · Local revision to DungeonConfig, DungeonRules, ForestMap, DungeonService, EnemyService, EncounterModels, Lobby, ForestHud, CombatEffects and tests/forest. Rojo and regression suites passed. Built unparented map in Studio. Shared edit pending active play session. Next isolate encounter checks.
+- 2026-12-17 11:10 UTC · In progress · Area 1 revision on GitHub including Memory release, script changes and revised documentation. Rojo and Luau passed. Detached Studio harness passed gate, cave, shrine, reward replay and cleanup checks. Live Studio install pending current playtest. Next verify main and shared delivery.
 
 ### swerv313-017 · Phase 03 Forgotten Forest · Done
 - **Owner** RLGSwerve (@swerv313) · **Branch / PR** main and RNG DUNGEON

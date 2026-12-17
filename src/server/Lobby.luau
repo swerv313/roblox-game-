@@ -45,14 +45,15 @@ return function()
 		local base = v(19*side,0,-30)
 		part("Dais",base,v(17,1,14),"526079",stone)
 		if side==-1 then
-			for _, offset in {-5,5} do
-				part("Pillar",base+v(offset,6,0),v(2,12,3),"39465C",stone)
-				part("Inlay",base+v(offset,6,1.55),v(0.3,10,0.1),"8DE5FF",glow)
+			for _,x in {-3,3} do
+				part("Leg",base+v(x,2,0),v(0.6,3,3),"68452D",Enum.Material.Wood)
 			end
-			sign(part("Lintel",base+v(0,12,0),v(13,2,3),"B78A52",metal),"FORGOTTEN FOREST")
-			local portal=part("ForestPortal",base+v(0,5.7,0),v(8,11,0.6),"37D8B1",glow)
-			portal.Transparency=0.42
-			portal.CanCollide=false
+			part("Route table",base+v(0,3,0),v(9,0.6,5),"825837",Enum.Material.Wood)
+			local chart=part("TrailMap",base+v(0,3.35,0),v(7,0.1,4),"ECD197",Enum.Material.Sand)
+			for i=-3,3 do
+				part("Waymark",base+v(i,3.5,math.sin(i)),v(0.4,0.2,0.4),"208671",metal)
+			end
+			sign(chart,"EXPEDITIONS")
 
 		end
 	end

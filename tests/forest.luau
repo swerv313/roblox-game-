@@ -41,7 +41,17 @@ for seed=1,500 do
 	r.paid["chest"..j]=true
 	check(not route.canOpen(r,j,4),"consumed")
 end
-assert(seen[1] and seen[2] and seen[3])
+assert(seen[2] and seen[4] and seen[5])
+for _,r in def.rooms do
+	assert(route.center(def,r.z)==r.x and route.center(def,r.z-43)==r.x)
+end
+for z=-945,10 do assert(math.abs(route.center(def,z+1)-route.center(def,z))<2) end
+for _,u in {0,0.18,0.9} do
+	local plan=route.plan(def,math.random,function() return u end)
+	local n=0
+	for _,r in plan do for _,k in r.wave do if k=="scout" then n+=1 end end end
+	assert(n==(if u<0.18 then 1 else 0))
+end
 local chest=def.rewards.chest
 assert(rules.drop(chest,0.019999)=="thorn" and rules.drop(chest,0.02)==nil)
 for luck=1,10 do

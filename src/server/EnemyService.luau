@@ -76,19 +76,46 @@ function EnemyService.new(config,fx,stats,guid,clear)
 			local dist=(target.pos-e.pos).Magnitude
 			if delta.Magnitude>0.01 then e.look=delta.Unit end
 			if e.state=="Pursue" then
-				if dist<=spec.reach-0.4 then
-					e.state,e.untilTime="Windup",now+spec.windup
-					fx:FireAllClients("Warn",e.pos,spec.reach,spec.windup)
+				local boss=spec.kind=="sentinel"
+				local pulse=boss and (e.cycle or 0)%2==0 and dist<spec.reach
+				local angry=boss and e.hp<=spec.health*0.45
+				local range=if boss and not pulse then 39 else spec.reach
+				if dist<=range-0.4 then
+					local duration=spec.windup*(if angry then 0.78 else 1)
+					e.state,e.untilTime="Windup",now+duration
+					e.cycle=(e.cycle or 0)+1
+					e.zones=nil
+					if spec.radius then
+						local radius=if pulse then spec.reach else spec.radius
+						local center=if pulse then e.pos else target.pos
+						e.zones={center}
+						if angry and not pulse then
+							local across=Vector3.new(-e.look.Z,0,e.look.X)*11
+							table.insert(e.zones,center+across)
+							table.insert(e.zones,center-across)
+						end
+						e.radius=radius
+						for _,pos in e.zones do fx:FireAllClients("Warn",pos,radius,duration) end
+					else
+						fx:FireAllClients("Warn",e.pos,spec.reach,duration)
+					end
 				else
 					e.pos+=e.look*math.min(delta.Magnitude,spec.speed*dt)
 				end
 			elseif e.state=="Windup" and now>=e.untilTime then
-				if dist<=spec.reach and not target.character:FindFirstChildOfClass("ForceField") then
+				local landed=dist<=spec.reach
+				if e.zones then
+					landed=false
+					for _,pos in e.zones do
+						if horizontal(target.pos-pos).Magnitude<=e.radius then landed=true break end
+					end
+				end
+				if landed and not target.character:FindFirstChildOfClass("ForceField") then
 					local amount=stats.damage(spec.damage,1,target.defence,0,1)
 					target.hum:TakeDamage(amount)
 					fx:FireAllClients("Hit",target.pos,amount,false,"Incoming")
 				end
-				e.state,e.untilTime="Recover",now+spec.recover
+				e.state,e.untilTime="Recover",now+spec.recover*(if spec.kind=="sentinel" and e.hp<=spec.health*0.45 then 0.62 else 1)
 			elseif e.state=="Recover" and now>=e.untilTime then
 				e.state="Pursue"
 			end

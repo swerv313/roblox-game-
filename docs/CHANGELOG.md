@@ -1,5 +1,9 @@
 # Changes
 
+## Area 1 revision · standalone test
+
+Replaced the portal with a map table and separated Admin and Forest. Added winding terrain, a 15-stud camera limit, hanging blooms, drifting wisps, ambient audio, interactive caves, a Moonwell and a closing mini-boss. Reduced Scout frequency and recovery healing. Dungeon economy, profiles and later areas remain unchanged.
+
 ## Phase 03 · Area 1 playtest · 17 December 2026 · Team Create 15
 
 Added the solo Forest Entrance route, lobby gate, four sealed clearings, optional caves, carrier, Thornblade, run HUD, ambient and combat audio prototype and exit results. Retained Development storage and Phase 02 roll weights. See [verification](AREA_1.md). Later areas on hold.

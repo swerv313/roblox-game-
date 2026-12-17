@@ -4,7 +4,7 @@
 
 **Owner testing** — [Download the isolated test build](https://raw.githubusercontent.com/swerv313/roblox-game-/main/releases/phase-03/DungeonRNG-Phase03.rbxlx), then follow [Forest Entrance checklist](docs/AREA_1.md). For independent testing use a separate private universe. Never connect this Rojo test map to the shared scene.
 
-Open RNG DUNGEON and press Play. Choose **Forest → Enter forest** with a weapon equipped. The golden trailstone finishes Area 1. Areas 2–4 await owner review. [Area 1 report](docs/AREA_1.md).
+The six-clearing revision is available in the standalone build. Team Create installation is pending the end of the current playtest. Choose **Forest → Enter forest** or inspect the expedition table with a weapon equipped. The golden trailstone finishes Area 1. Areas 2–4 await owner review. [Area 1 report](docs/AREA_1.md).
 
 [Phase 02 report](docs/PHASE_02.md) · [Data schema](docs/DATA_SCHEMA.md) · [Architecture](docs/ARCHITECTURE.md) · [Admin controls](docs/ADMIN.md) · [Design](docs/GAME_DESIGN.md) · [Balance](docs/BALANCE.md) · [Roadmap](docs/DEVELOPMENT_ROADMAP.md) · [Changes](docs/CHANGELOG.md)
 

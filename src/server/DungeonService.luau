@@ -24,7 +24,7 @@ return function(engine,canAct,send,refresh,fx,arena,stats)
 		if not r then return pos.Magnitude<90 end
 		local q=pos-r.origin
 		local room=def.rooms[r.index]
-		return math.abs(q.X)<73 and math.abs(q.Y)<17 and q.Z<17 and
+		return math.abs(q.X-rules.center(def,q.Z))<76 and math.abs(q.Y)<17 and q.Z<17 and
 			q.Z>=(if r.open then room.z-67 else room.z-44)
 	end
 	local function valid(r,part)
@@ -65,18 +65,19 @@ return function(engine,canAct,send,refresh,fx,arena,stats)
 	end
 	local function wave(r,i)
 		r.index,r.open,r.reinforce=i,false,def.rooms[i].reinforce
+		r.attuned=false
 		local room,plan=def.rooms[i],r.plan[i]
 		for j,kind in plan.wave do
 			spawn(r,kind,room.x+(j-(#plan.wave+1)/2)*5+rng:NextNumber(-2,2),room.z+rng:NextNumber(-12,9),"path")
 		end
 		if plan.cache=="guarded" then
-			local e=spawn(r,"scout",room.cave*55,room.z-3,i)
+			local e=spawn(r,"slime",room.x+room.cave*55,room.z-3,i)
 			e.spec=table.clone(e.spec)
 			e.spec.detect,e.spec.leash=20,24
 		end
 		if plan.carrier then
 			local e=spawn(r,"carrier",room.x,room.z+12,"bonus")
-			e.center=r.origin+v(0,2.9,room.z)
+			e.center=r.origin+v(room.x,2.9,room.z)
 		end
 	end
 	local function start(r)
@@ -86,12 +87,35 @@ return function(engine,canAct,send,refresh,fx,arena,stats)
 		r.theme=def.themes[rng:NextInteger(1,#def.themes)]
 		r.fx={FireAllClients=function(_,...) fx:FireClient(p,...) end}
 		local exit=map(r,def,rng)
+		for i,shrine in r.shrines do
+			local activate
+			activate=prompt(shrine,"Awaken","Moonwell",function(who)
+				if who~=p or not valid(r,shrine) or r.index~=i then return end
+				if rules.remaining(r.slots,"path")~=0 then
+					remote:FireClient(p,"Note","Clear the glade first")
+					return
+				end
+				r.attuned=true
+				activate.Enabled=false
+				shrine.Color=Color3.fromHex("74FFF4")
+			end)
+		end
+		for i,stone in r.keys do
+			local wake
+			wake=prompt(stone,"Touch rune","Whispering stone",function(who)
+				if who~=p or not valid(r,stone) or not r.doors[i].Parent or r.index<i then return end
+				wake.Enabled=false
+				r.doors[i]:Destroy()
+				remote:FireClient(p,"Note","The roots draw back…")
+			end)
+		end
 		for i,chest in r.chests do
 			local key="chest"..i
 			r.drops[key]=drop(def.rewards.chest,rng:NextNumber())
 			local button
 			button=prompt(chest,"Open","Hidden cache",function(who)
 				if who~=p or not valid(r,chest) then return end
+				if r.doors[i].Parent then return end
 				if not rules.canOpen(r,i,(r.char.HumanoidRootPart.Position-chest.Position).Magnitude) then
 					remote:FireClient(p,"Note","Defeat the cave guard first")
 					return
@@ -130,7 +154,7 @@ return function(engine,canAct,send,refresh,fx,arena,stats)
 		local slot=1
 		while occupied[slot] do slot+=1 end
 		local r={player=p,char=char,hum=hum,slot=slot,origin=v(600+slot*300,0,0),id=Http:GenerateGUID(false),
-			slots={},chests={},gates={},paid={},drops={},folder=Instance.new("Folder"),
+			slots={},shrines={},keys={},doors={},chests={},gates={},paid={},drops={},folder=Instance.new("Folder"),
 			total={gold=0,xp=0,essence=0,kills=0,chests=0,items={}}}
 		occupied[slot],runs[p]=true,r
 		local ok,err=pcall(start,r)
@@ -140,7 +164,7 @@ return function(engine,canAct,send,refresh,fx,arena,stats)
 			finish(r,"Entry failed")
 		end
 	end
-	local portal=workspace.Phase01Courtyard.ForestPortal
+	local portal=workspace.Phase01Courtyard.TrailMap
 	prompt(portal,"Inspect","Forgotten Forest",function(p)
 		local root=p.Character and p.Character:FindFirstChild("HumanoidRootPart")
 		if root and not runs[p] and (root.Position-portal.Position).Magnitude<=10 then remote:FireClient(p,"Preview") end
@@ -201,14 +225,15 @@ return function(engine,canAct,send,refresh,fx,arena,stats)
 			n,r.reinforce=r.reinforce,nil
 			remote:FireClient(p,"Note","Reinforcements at the arch!")
 		end
-		if n==0 and not r.open and t.hum.Health>0 then
+		local needsRune=n==0 and def.rooms[r.index].shrine and not r.attuned
+		if n==0 and not needsRune and not r.open and t.hum.Health>0 then
 			r.open=true
 			r.gates[r.index]:Destroy()
-			t.hum.Health=math.min(t.hum.MaxHealth,t.hum.Health+25)
+			t.hum.Health=math.min(t.hum.MaxHealth,t.hum.Health+12)
 		end
-		if r.lastN~=n or r.fighting~=fighting or r.lastIndex~=r.index then
-			r.lastN,r.fighting,r.lastIndex=n,fighting,r.index
-			remote:FireClient(p,"Progress",r.index,n,fighting)
+		if r.lastOpen~=r.open or r.lastN~=n or r.fighting~=fighting or r.lastIndex~=r.index then
+			r.lastN,r.fighting,r.lastIndex,r.lastOpen=n,fighting,r.index,r.open
+			remote:FireClient(p,"Progress",r.index,n,fighting,needsRune)
 		end
 	end
 	return {get=function(p) return runs[p] end,allowed=allowed,

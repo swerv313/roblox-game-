@@ -35,6 +35,25 @@ local function create(folder,spec,position)
 			piece("Eye",vec(s*0.62,0.16,-1.87),vec(0.38,0.69,0.24),"142D46",ball)
 			piece("Glint",vec(s*0.62,0.3,-1.98),vec(0.12,0.15,0.1),"FFFFFF",ball,neon)
 		end
+	elseif spec.kind=="spore" then
+		piece("Stem",vec(0,-1,0),vec(1.4,3.9,1.4),"385863",ball)
+		for j=1,7 do
+			local a=math.pi*2*j/7
+			piece("Petal",vec(math.sin(a)*1.4,0.5,math.cos(a)*1.4),vec(1.35,2.4,1.35),"964F98",ball).Orientation=vec(0,math.deg(a),34)
+		end
+		piece("Spore",vec(0,1.4,0),vec(2,2,2),"FF9477",ball,neon)
+	elseif spec.kind=="sentinel" then
+		piece("Heartwood",vec(0,1,0),vec(5.6,5,3.8),"413049",ball,Enum.Material.Wood)
+		piece("Heart",vec(0,1,-1.8),vec(1.6,1.6,0.6),"FF6591",nil,neon).Orientation=vec(0,0,45)
+		piece("Mask",vec(0,4,-0.7),vec(3.5,2.8,2.3),"684862",ball)
+		for _,s in {-1,1} do
+			piece("Gaze",vec(s*0.72,4,-1.76),vec(1.1,0.3,0.4),"FFCE6A",ball,neon).Orientation=vec(0,0,18*s)
+			piece("Arm",vec(s*3.45,0.9,0),vec(2,6,2.4),"47334C",nil,Enum.Material.Wood).Orientation=vec(0,0,19*s)
+			piece("Root",vec(s*1.45,-1.5,0),vec(1.9,3.1,2.4),"37273C")
+			for j=1,4 do
+				piece("Thorn",vec(s*(1+j*0.6),5.7-j*0.44,0),vec(0.74,4,0.8),"905180",ball).Orientation=vec(0,0,-j*14*s)
+			end
+		end
 	elseif spec.kind=="carrier" or spec.kind=="scout" then
 		local carrier=spec.kind=="carrier"
 		piece("Tunic",vec(0,-0.5,0),vec(2.3,2.2,1.6),"783E33")
@@ -66,7 +85,7 @@ local function create(folder,spec,position)
 	end
 	local tag=Instance.new("BillboardGui")
 	tag.Name,tag.Size,tag.MaxDistance="Vitals",UDim2.fromOffset(162,46),65
-	tag.StudsOffsetWorldSpace=vec(0,if spec.kind=="slime" then 3.4 else 5,0)
+	tag.StudsOffsetWorldSpace=vec(0,if spec.kind=="slime" then 3.4 elseif spec.kind=="sentinel" then 8.4 else 5,0)
 	tag.Parent=root
 	local function box(class,parent,pos,size,color)
 		local obj=Instance.new(class)

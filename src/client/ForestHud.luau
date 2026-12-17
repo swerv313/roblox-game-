@@ -19,32 +19,15 @@ local function score(parent)
 	end
 	voice("action_falling.ogg",0.08,0.57,true)
 	voice("action_swim.mp3",0.045,0.54,true)
-	local chime=voice("volume_slider.ogg",0.06,1,false)
-	local drum=voice("action_jump_land.mp3",0.12,0.6,false)
-	local notes={0,7,12,10,3,7,14,12,0,7,15,14,10,7,3,7}
-	local beat,level,active=0,0,false
-	task.spawn(function()
-		while output.Parent do
-			level=math.clamp(level+(if active then 0.18 else -0.13),0,1)
-			if level>0 or beat%8==0 then
-				chime.PlaybackSpeed=0.55*2^(notes[beat%16+1]/12)
-				chime.Volume=0.022+0.07*level
-				chime.TimePosition=0
-				chime:Play()
-			end
-			if beat%2==0 and level>0 then
-				drum.Volume=level*0.18
-				drum.TimePosition=0
-				drum:Play()
-			end
-			beat+=1
-			task.wait(0.29)
-		end
-	end)
-	return function(value) active=value end,function() output:Destroy() end
+	local breeze=voice("action_falling.ogg",0.013,0.32,true)
+	local tween=game:GetService("TweenService")
+	return function(active)
+		tween:Create(breeze,TweenInfo.new(2),{Volume=if active then 0.12 else 0.013,
+			PlaybackSpeed=if active then 0.44 else 0.32}):Play()
+	end,function() output:Destroy() end
 end
 return function(gui,top,bar,bag,resize,panel,label,button)
-	local launch=button(top,"Forest",0,112,115,39,ink,mint)
+	local launch=button(top,"Forest",168,112,156,42,ink,mint)
 	local card=panel("ForestBrief",428,322)
 	card.AnchorPoint,card.Position=Vector2.new(0.5,0.5),UDim2.fromScale(0.5,0.5)
 	card.Visible=false
@@ -64,13 +47,16 @@ return function(gui,top,bar,bag,resize,panel,label,button)
 	toast.Visible=false
 	toast.AnchorPoint,toast.Position=Vector2.new(0.5,0),UDim2.fromScale(0.5,0.25)
 	local note=label(toast,"",6,0,328,42,14,gold,true)
+	local player=game.Players.LocalPlayer
+	local skyFog
+	local zoom,oldFog,oldStart,oldColor
 	local id,start,theme,count,tint,music,stop,oldTime
 	local serial=0
 	local function preview()
 		if id or bag.Visible or not bar.Visible then return end
 		card.Visible=true
 		title.Text="Forest Entrance"
-		body.Text="Area 1 playtest   /   Level 1+   /   3–5 min\n\nClear four seals. Watch for slimes and scouts.\nFollow the stones to the golden trailstone.\n\n40 Gold  ·  6 Essence  ·  65 XP on finish\nSecret caches  ·  2% Epic Thornblade each"
+		body.Text="Area 1 playtest   /   Level 1+   /   3–5 min\n\nClear six seals and face the Briar Sentinel.\nFollow the stones to the golden trailstone.\n\n40 Gold  ·  6 Essence  ·  65 XP on finish\nSecret caches  ·  2% Epic Thornblade each"
 		enter.Text="Enter forest"
 		resize()
 	end
@@ -89,6 +75,12 @@ return function(gui,top,bar,bag,resize,panel,label,button)
 			id,start,theme,count=a,b,c,d
 			card.Visible,hud.Visible,bag.Visible=false,true,false
 			oldTime=light.ClockTime
+			zoom=player.CameraMaxZoomDistance
+			player.CameraMaxZoomDistance=math.min(zoom,15)
+			skyFog=light:FindFirstChildOfClass("Atmosphere")
+			if skyFog then skyFog.Parent=nil end
+			oldFog,oldStart,oldColor=light.FogEnd,light.FogStart,light.FogColor
+			light.FogStart,light.FogEnd,light.FogColor=24,112,rgb("536398")
 			tint=Instance.new("ColorCorrectionEffect",light)
 			music,stop=score(gui)
 			resize()
@@ -100,14 +92,22 @@ return function(gui,top,bar,bag,resize,panel,label,button)
 			end)
 		elseif action=="Progress" and id then
 			header.Text=("FOREST ENTRANCE    /    %d OF %d"):format(a,count)
-			objective.Text=if b>0 then "Break the seal  ·  "..b..(if b==1 then " enemy" else " enemies") elseif a<count then "Gate open  ·  follow the path" else "Use the golden trailstone"
+			objective.Text=if d then "Awaken the blue Moonwell" elseif a==count and b>0 then "Defeat the Briar Sentinel" elseif b>0 then "Break the seal  ·  "..b..(if b==1 then " enemy" else " enemies") elseif a<count then "Gate open  ·  follow the path" else "Use the golden trailstone"
 			local t=(a-1)/math.max(1,count-1)
-			light.ClockTime=({Sunlit=14,Mystical=16,Twilight=17.4})[theme]+t*0.9
+			light.ClockTime=({Sunlit=16.1,Mystical=17.1,Twilight=17.6})[theme]+t*0.6
 			tint.TintColor=rgb(({Sunlit="FFF4D8",Mystical="C7EEFF",Twilight="F4DEFF"})[theme]):Lerp(rgb("EFBDFF"),t*0.68)
 			tint.Contrast=0.06+t*0.07
 			music(c)
 		elseif action=="Result" then
-			if tint then tint:Destroy() stop() light.ClockTime=oldTime tint=nil end
+			if tint then
+				tint:Destroy()
+				stop()
+				light.ClockTime=oldTime
+				player.CameraMaxZoomDistance=zoom
+				if skyFog then skyFog.Parent=light end
+				light.FogStart,light.FogEnd,light.FogColor=oldStart,oldFog,oldColor
+				tint=nil
+			end
 			id=nil
 			hud.Visible,card.Visible=false,true
 			title.Text=a

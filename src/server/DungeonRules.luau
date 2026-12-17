@@ -10,11 +10,25 @@ function Rules.plan(def,integer,unit)
 		if r.cave then table.insert(caves,i) end
 		plan[i]={wave=wave}
 	end
+	if unit()<def.scoutChance then plan[integer(2,#plan-1)].wave[1]="scout" end
 	local a=table.remove(caves,integer(1,#caves))
 	plan[a].cache="quiet"
 	plan[caves[integer(1,#caves)]].cache="guarded"
-	if unit()<def.carrierChance then plan[integer(2,#plan)].carrier=true end
+	if unit()<def.carrierChance then plan[integer(2,#plan-1)].carrier=true end
 	return plan
+end
+-- Keep clearings level and ease around the bluffs between them.
+function Rules.center(def,z)
+	local px,pz=0,5
+	for _,room in def.rooms do
+		if z>=room.z+36 then
+			local t=math.clamp((pz-z)/(pz-room.z-36),0,1)
+			return px+(room.x-px)*t*t*(3-2*t)
+		end
+		if z>=room.z-46 then return room.x end
+		px,pz=room.x,room.z-46
+	end
+	return px
 end
 function Rules.remaining(slots,group)
 	local n=0

@@ -25,6 +25,11 @@ Say “done for the day” to save your own handoff. Your next project chat star
 
 ## Tasks
 
+### swerv313-014 · Multiplayer combat and profile contention · Planned
+- **Owner** RLGSwerve (@swerv313) · **Branch / PR** main and RNG DUNGEON
+- **Scope** Verify two-client combat and competing Development profile sessions, document results. · **Dependencies** Phase 02 version 9.
+- 2026-12-17 04:46 UTC · Planned · WORKLOAD.md · Tests checked activity and Studio availability. · Blockers none · Next claim.
+
 ### swerv313-013 · Combat reward restart verification · Done
 - **Owner** RLGSwerve (@swerv313) · **Branch / PR** main and RNG DUNGEON
 - **Scope** Test real Development combat saves, restart, compare and update documentation. · **Dependencies** Phase 02 version 9.

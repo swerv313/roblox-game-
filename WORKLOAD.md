@@ -30,6 +30,7 @@ Say “done for the day” to save your own handoff. Your next project chat star
 - **Scope** Area 1 playtest revision, forest environment, difficulty, secrets, ambient sound, camera, lobby access, tests and docs. · **Dependencies** Owner v15 playtest feedback.
 - 2026-12-17 11:03 UTC · Planned · Area 1 only. Owner completed v15 in 1:17. Tests pending. Next verify shared baseline.
 - 2026-12-17 11:03 UTC · In progress · Rework route, encounters, secrets, audio, lighting, entry, HUD overlap and camera. Tests pending. Next Studio validation after current playtest.
+- 2026-12-17 11:08 UTC · In progress · Local revision to DungeonConfig, DungeonRules, ForestMap, DungeonService, EnemyService, EncounterModels, Lobby, ForestHud, CombatEffects and tests/forest. Rojo and regression suites passed. Built unparented map in Studio. Shared edit pending active play session. Next isolate encounter checks.
 
 ### swerv313-017 · Phase 03 Forgotten Forest · Done
 - **Owner** RLGSwerve (@swerv313) · **Branch / PR** main and RNG DUNGEON

@@ -25,13 +25,14 @@ Say “done for the day” to save your own handoff. Your next project chat star
 
 ## Tasks
 
-### swerv313-012 · Phase 02 combat prototype · In review
+### swerv313-012 · Phase 02 combat prototype · Done
 - **Owner** RLGSwerve (@swerv313) · **Branch / PR** `main` and RNG DUNGEON
 - **Scope** Server combat, AI, stats, profile migration and rewards, client controls, feedback and HUD, tests, release and docs. Preserve shared development storage and scene. No Phase 03.
 - **Dependencies** Owner accepted 01 and 01.5. Simultaneous multiplayer session conflict test remains outstanding.
 - 2026-12-16 15:59 UTC · Planned · Recorded Phase 02 in WORKLOAD.md. · Tests verified shared sources and GitHub activity. · Blockers none · Next claim and implement.
 - 2026-12-16 16:00 UTC · In progress · Claimed combat changes in WORKLOAD.md. · Tests confirmed shared development configuration and no conflicts. · Blockers none · Next implement, migrate and verify without farming saved rewards.
 - 2026-12-17 04:37 UTC · In review · Added combat, HUD and rewards in src/server and src/client, v3 migration via Equipment and PlayerDataService, regression coverage under tests, README, docs and releases/phase-02. Team Create RNG DUNGEON v9 saved in Development and sources verified. No separate Studio-only edits. · Tests passed build, 52 combat, 61 persistence, existing suites, Studio solo combat and real v3 migration/restart. · Pending live two-client combat, simultaneous same-profile conflict, reward restart and soak checks. No new dependencies. · Next [owner checklist](docs/TESTING.md) and [report](docs/PHASE_02.md). Phase 03 held.
+- 2026-12-17 04:38 UTC · Done · Verified [implementation](https://github.com/swerv313/roblox-game-/commit/b3451366e30759ca4f242d5301d27e75fa0e4afd) on main. All 29 files matched remote readback including the standalone Memory place. Team Create v9 uses Development. No delivery blockers. Outstanding acceptance tests above remain open. Await owner testing and explicit Phase 03 approval.
 
 ### swerv313-011 · Verify persistent saving in shared RNG DUNGEON · Done
 - **Owner** RLGSwerve (@swerv313) · **Branch / PR** `main` and shared Studio

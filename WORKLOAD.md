@@ -25,6 +25,11 @@ Say “done for the day” to save your own handoff. Your next project chat star
 
 ## Tasks
 
+### swerv313-016 · Phase 02 fixes · Planned
+- **Owner** RLGSwerve (@swerv313) · **Branch / PR** main and RNG DUNGEON
+- **Scope** HUD, prompts, audio, effect readability, memory investigation and cleanup, tests, docs and release. · **Dependencies** Phase 02 v9.
+- 2026-12-17 09:02 UTC · Planned · WORKLOAD.md · Tests checked latest branch and team claims · Blockers none · Next claim.
+
 ### swerv313-015 · Phase 02 stability, devices and effects · Done
 - **Owner** RLGSwerve (@swerv313) · **Branch / PR** main and RNG DUNGEON
 - **Scope** Verify stability, simulated devices, controls, visuals and audio in Studio and update Phase 02 docs. · **Dependencies** Phase 02 version 9.

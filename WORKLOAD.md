@@ -25,10 +25,11 @@ Say “done for the day” to save your own handoff. Your next project chat star
 
 ## Tasks
 
-### swerv313-017 · Phase 03 Forgotten Forest · Planned
+### swerv313-017 · Phase 03 Forgotten Forest · In progress
 - **Owner** RLGSwerve (@swerv313) · **Branch / PR** main and RNG DUNGEON
 - **Scope** Solo dungeon, portal, map, combat integration, rewards, HUD, tests, docs and release. · **Dependencies** Owner accepted Phase 02 v12.
 - 2026-12-17 10:10 UTC · Planned · WORKLOAD.md · Tests checked approved brief, main and team claims. · Blockers none · Next claim.
+- 2026-12-17 10:10 UTC · In progress · WORKLOAD.md · Tests reviewed combat, world, economy and UI designs. · Blockers none · Next build and test Normal solo loop.
 
 ### swerv313-016 · Phase 02 fixes · Done
 - **Owner** RLGSwerve (@swerv313) · **Branch / PR** main and RNG DUNGEON

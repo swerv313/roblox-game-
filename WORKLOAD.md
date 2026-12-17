@@ -25,10 +25,11 @@ Say “done for the day” to save your own handoff. Your next project chat star
 
 ## Tasks
 
-### swerv313-016 · Phase 02 fixes · Planned
+### swerv313-016 · Phase 02 fixes · In progress
 - **Owner** RLGSwerve (@swerv313) · **Branch / PR** main and RNG DUNGEON
 - **Scope** HUD, prompts, audio, effect readability, memory investigation and cleanup, tests, docs and release. · **Dependencies** Phase 02 v9.
 - 2026-12-17 09:02 UTC · Planned · WORKLOAD.md · Tests checked latest branch and team claims · Blockers none · Next claim.
+- 2026-12-17 09:04 UTC · In progress · WORKLOAD.md · Tests verified no overlaps · Blockers none · Next implement and compare idle with combat.
 
 ### swerv313-015 · Phase 02 stability, devices and effects · Done
 - **Owner** RLGSwerve (@swerv313) · **Branch / PR** main and RNG DUNGEON

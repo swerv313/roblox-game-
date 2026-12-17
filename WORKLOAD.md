@@ -25,10 +25,11 @@ Say “done for the day” to save your own handoff. Your next project chat star
 
 ## Tasks
 
-### swerv313-013 · Combat reward restart verification · Planned
+### swerv313-013 · Combat reward restart verification · In progress
 - **Owner** RLGSwerve (@swerv313) · **Branch / PR** main and RNG DUNGEON
 - **Scope** Test real Development combat saves, restart, compare and update documentation. · **Dependencies** Phase 02 version 9.
 - 2026-12-17 04:40 UTC · Planned · WORKLOAD.md · Tests checked branch and Play mode. · Blockers none · Next claim.
+- 2026-12-17 04:40 UTC · In progress · WORKLOAD.md · Tests confirmed Development startup. · Blockers none · Next earn and compare rewards across restarts.
 
 ### swerv313-012 · Phase 02 combat prototype · Done
 - **Owner** RLGSwerve (@swerv313) · **Branch / PR** `main` and RNG DUNGEON

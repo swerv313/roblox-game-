@@ -13,3 +13,7 @@ The [starter](../00_START_HERE.txt) and numbered design files at repository root
 | [Multiplayer](../07_Multiplayer_Trading_and_Social.txt) | Solo and small parties, isolated sessions and individual rewards. Trading stays disabled. |
 | [Presentation](../08_UI_UX_Art_and_Tutorial.txt) | Accessible fantasy UI and original assets. Show only working features. |
 | [Endgame](../09_Endgame_Events_and_Monetisation.txt) | Later challenges and optional cosmetics. No paid random rewards at launch. |
+
+## Area 1 · Forest Entrance
+
+A readable stone trail through four clearings gradually darkens from one of three starting moods. Follow glowing mushrooms into side passages without a minimap. The optional cache locations and guard, enemy groups and rare fleeing carrier vary between visits. The golden trailstone ends the preview. [Review and acceptance](AREA_1.md).

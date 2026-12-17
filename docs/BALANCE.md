@@ -44,3 +44,9 @@ For a validated hit, multiply power by the action multiplier (maximum 10), then 
 | Cinder sentry | 95 / 10 | 21 / 0.85 s | 42 / 18 / 3 | ash 25%, mist 20%, gale 5% |
 
 These are initial tuning values. Loot ignores roll luck. Full bags convert a successful drop to 2 extra Essence. Currency saturates at 1 billion per type.
+
+## Forest Entrance · Easy preview
+
+Target 3–5 minutes for a beginner exploring. Random opening groups of 2–3, 3–4, 3–4 and 4–5. Seals two and four add 2 and 3 reinforcements. Each cleared seal restores up to 25 HP. Slimes have 65 HP and scouts 83 HP. No ordinary courtyard payouts here.
+
+Two of three caves contain loot, one guarded. Each grants 18 Gold, 3 Essence, 8 XP and independently rolls 2% Epic Thornblade (22 power, 1.5 speed, Burst). No pity or luck scaling. Optional carrier has a 15% appearance roll per run, 20 seconds to escape on approach or hit, then on defeat grants 32 Gold, 5 Essence, 14 XP and a 12% Mist Carver roll. The exit grants 40 Gold, 6 Essence and 65 XP. Existing caps apply. Full bags convert equipment drops to 2 Essence. Values are initial playtest targets.

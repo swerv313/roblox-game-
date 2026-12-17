@@ -63,12 +63,13 @@ return function(engine,catalog,canAct,send)
 		char:SetAttribute("WeaponStyle",v.style)
 		char:SetAttribute("CanFight",item~=nil)
 	end
+	local dungeon=require(script.Parent.DungeonService)(engine,canAct,send,refresh,fx,arena,stats)
 	local function living(player)
 		local s=states[player]
 		if not s or s.character~=player.Character or not canAct(player) or not engine.profiles.ready(player.UserId) then return end
 		local root=s.character:FindFirstChild("HumanoidRootPart")
 		local hum=s.character:FindFirstChildOfClass("Humanoid")
-		if not root or not hum or not (hum.Health>0) or not (root.Position.Magnitude<90) then return end
+		if not root or not hum or not (hum.Health>0) or not dungeon.allowed(player,root.Position) then return end
 		return {pos=root.Position,hum=hum,character=s.character,defence=s.defence}
 	end
 	local function defeat(e,now)
@@ -92,9 +93,9 @@ return function(engine,catalog,canAct,send)
 		end
 		e.credit={}
 	end
-	local function targetList(t,aim,move,range)
+	local function targetList(t,aim,move,range,run)
 		local matches={}
-		for _,e in arena.slots do
+		for _,e in (if run then run.slots else arena.slots) do
 			if e.dead or e.state=="Return" then continue end
 			if e.spec.kind~="dummy" and Vector3.new(t.pos.X,0,t.pos.Z).Magnitude<=config.sanctuary then continue end
 			local delta=e.pos-t.pos
@@ -125,7 +126,9 @@ return function(engine,catalog,canAct,send)
 		local move,range=rules.begin(config,s,v,action,now)
 		if not move then return end
 		aim=Vector3.new(aim.X,0,aim.Z).Unit
-		local matches=targetList(t,aim,move,range)
+		local run=dungeon.get(player)
+		local matches=targetList(t,aim,move,range,run)
+		local fx=if run then run.fx else fx
 		local endpoint=if matches[1] then matches[1].enemy.pos else t.pos+aim*range
 		fx:FireAllClients("Swing",player,move.shape,t.pos,endpoint,range,v.cooldown)
 		for i=1,math.min(move.limit,#matches) do
@@ -136,7 +139,9 @@ return function(engine,catalog,canAct,send)
 				if e.spec.kind=="dummy" and not killed then e.untilTime=now+5 end
 				e.display(e.hp,e.state)
 				fx:FireAllClients("Hit",e.pos,hit,critical,if killed then "Defeat" else "Strike")
-				if killed then defeat(e,now) end
+				if killed then
+					if run then dungeon.kill(run,e) else defeat(e,now) end
+				end
 			end
 		end
 	end)
@@ -152,15 +157,17 @@ return function(engine,catalog,canAct,send)
 			if t then
 				if s.previous and (s.previous-t.pos).Magnitude>math.max(12,elapsed*38) then s.blockedUntil=now+0.6 end
 				s.previous=t.pos
-				targets[player]=t
+				if not dungeon.get(player) then targets[player]=t end
 			end
 		end
+		dungeon.step(now,math.min(elapsed,0.25),living)
 		arena.step(targets,now,math.min(elapsed,0.25))
 		table.clear(targets)
 		elapsed=0
 	end)
 	return {refresh=refresh,forget=forget,stop=function()
 		heartbeat:Disconnect()
+		dungeon.stop()
 		attack:Disconnect()
 		for player in states do forget(player) end
 	end}

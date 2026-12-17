@@ -1,0 +1,57 @@
+--!nonstrict
+local catalog = require("../src/server/Catalog")
+local data = require("../src/server/PlayerDataService")
+local currency = require("../src/server/CurrencyService")
+local create = require("../src/server/Equipment")
+local checks = 0
+local function check(ok, label)
+	assert(ok, label)
+	checks += 1
+end
+
+local stats=require("../src/server/StatService")
+local rules=require("../src/server/AbilityService")
+local config=require("../src/server/CombatConfig")
+local i=0
+local store=data.memory()
+local engine=create(catalog,data,currency,store,function() i+=1; return tostring(i) end,function() return 0.2 end)
+local db=engine.profiles
+local def=require("../src/server/DungeonConfig")
+local route=require("../src/server/DungeonRules")
+math.randomseed(37)
+local seen={}
+for seed=1,500 do
+	local plan=route.plan(def,math.random,math.random)
+	local caches={}
+	for j,r in plan do
+		check(#r.wave>=def.rooms[j].min and #r.wave<=def.rooms[j].max,"count")
+		for _,k in r.wave do assert(def.enemies[k]) end
+		if r.cache then
+			assert(def.rooms[j].cave and not caches[r.cache])
+			caches[r.cache]=j
+			seen[j]=true
+		end
+	end
+	assert(caches.guarded and caches.quiet)
+	local j=caches.guarded
+	local r={index=j,slots={{group=j}},paid={},plan=plan}
+	check(not route.canOpen(r,j,4),"locked")
+	r.slots[1].dead=true
+	check(route.canOpen(r,j,4) and not route.canOpen(r,j,15),"nearby")
+	r.paid["chest"..j]=true
+	check(not route.canOpen(r,j,4),"consumed")
+end
+assert(seen[1] and seen[2] and seen[3])
+local chest=def.rewards.chest
+assert(rules.drop(chest,0.019999)=="thorn" and rules.drop(chest,0.02)==nil)
+for luck=1,10 do
+	for _,row in catalog.forLuck(luck).rows do assert(row.id~="thorn") end
+end
+db.open(4)
+assert(engine.reward(4,"test",chest,"thorn"))
+assert(not engine.reward(4,"test",chest,"thorn"))
+db.close(4)
+local p=db.open(4)
+assert(p.gold==18 and p.discovered.thorn and p.items[2].id=="thorn" and #p.items==2)
+assert(stats.calculate(config,1,p.items[2]).ability=="Burst")
+print("Forest checks",checks,"plus drop, receipt, memory reopen and kit")

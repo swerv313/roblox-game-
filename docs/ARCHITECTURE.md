@@ -49,3 +49,9 @@ CombatClient binds mouse, keyboard, gamepad and touch controls. It predicts a sh
 EnemyService ticks five slots at 10 Hz, using direct steering and visibility in the open courtyard. Death seals the slot before payout. Only living, connected contributors within 60 studs who dealt at least 10% of max HP and hit in the last 15 seconds qualify. Death, leaving or completed leash return clears credit. Respawn assigns a new GUID. Equipment.reward checks the receipt and stages all grants together through PlayerDataService.update. The last 64 receipts provide a second replay check. Persistence uses normal autosave and release. An interrupted server before acknowledgment can lose pending progress.
 
 Extend CombatConfig with a catalog ID, kit and action or enemy definition plus spawn. Extend AbilityService for new targeting rules, EncounterModels for new silhouettes and CombatEffects for new shapes. Keep eligibility and damage on the server. Obstacle navigation and larger encounter scaling require further work.
+
+## Forest Entrance preview
+
+CombatService passes its existing enemy factory, one-enemy AI step, stat service, profile engine and HUD sync into DungeonService. DungeonConfig supplies the Easy route. DungeonRules generates waves and chooses two distinct chests. ForestMap creates only run-owned instances at a dedicated X offset. A private slot list, player-bound prompts and an opaque run ID isolate combat and exit. The server selects rewards, validates proximity, current stage and guard state, and removes the run on leave, failure, disconnect or shutdown. Geometry is in the same Workspace and can replicate to other clients. This is logical solo isolation, not a reserved server.
+
+ForestHud layers a timer, objective, personal lighting and an AudioPlayer score over the existing combat controls. Its lobby card and results never grant rewards. See [test scope](AREA_1.md).

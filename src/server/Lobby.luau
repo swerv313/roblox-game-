@@ -1,5 +1,5 @@
 --!strict
--- Reproducible test courtyard. The dungeon gate remains a placeholder.
+-- Reproducible test courtyard. Forest Entrance preview.
 return function()
 	local light = game:GetService("Lighting")
 	light.ClockTime = 16
@@ -24,7 +24,7 @@ return function()
 		local label = Instance.new("TextLabel")
 		label.Size, label.BackgroundColor3, label.BackgroundTransparency = UDim2.fromScale(1,1), Color3.fromHex("112035"), 0.1
 		label.Font, label.TextSize, label.TextColor3 = Enum.Font.GothamBold, 14, Color3.fromHex("FFE0A3")
-		label.Text = title.."\nPLACEHOLDER"
+		label.Text = title.."\nFOREST ENTRANCE"
 		label.Parent = gui
 	end
 	for i=-4,4 do
@@ -49,7 +49,10 @@ return function()
 				part("Pillar",base+v(offset,6,0),v(2,12,3),"39465C",stone)
 				part("Inlay",base+v(offset,6,1.55),v(0.3,10,0.1),"8DE5FF",glow)
 			end
-			sign(part("Lintel",base+v(0,12,0),v(13,2,3),"B78A52",metal),"DUNGEON GATE")
+			sign(part("Lintel",base+v(0,12,0),v(13,2,3),"B78A52",metal),"FORGOTTEN FOREST")
+			local portal=part("ForestPortal",base+v(0,5.7,0),v(8,11,0.6),"37D8B1",glow)
+			portal.Transparency=0.42
+			portal.CanCollide=false
 
 		end
 	end

@@ -91,7 +91,11 @@ local function forLuck(luck: number)
 		r.weight *= luck ^ ((i-1)/(#rarities-1))
 		table.insert(adjusted, r)
 	end
-	return compile(adjusted, items)
+	local pool=compile(adjusted,items)
+	local byId=table.clone(pool.byId)
+	byId.thorn=table.freeze({id="thorn",name="Thornblade",rarity="Epic",color="C4A0FF",
+		power=22,speed=1.5,chance=0,rarityChance=0,upper=0})
+	return {rows=pool.rows,byId=table.freeze(byId)}
 end
 local active = forLuck(1)
 assert(active.byId.reed, "starter must be enabled")

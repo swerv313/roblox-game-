@@ -54,7 +54,7 @@ local function sync(player: Player, action: string)
 		return
 	end
 	-- Explicit projection. Future private fields never hitch a ride on a HUD snapshot.
-	local public={gold=p.gold,essence=p.essence,rolls=p.rolls,items={},equipped=p.equipped,nextRoll=p.nextRoll,
+	local public={exclusive=catalog.active.byId.thorn,gold=p.gold,essence=p.essence,rolls=p.rolls,items={},equipped=p.equipped,nextRoll=p.nextRoll,
 		luck=engine.luck(p),level=p.level,xp=p.xp,xpNeeded=40+20*p.level,
 		stats=stats.calculate(combatConfig,p.level,stats.equipped(p))}
 	for _,item in p.items do

@@ -1,5 +1,9 @@
 # Changes
 
+## Phase 03 · Area 1 playtest · 17 December 2026 · Team Create 15
+
+Added the solo Forest Entrance route, lobby gate, four sealed clearings, optional caves, carrier, Thornblade, run HUD, ambient and combat audio prototype and exit results. Retained Development storage and Phase 02 roll weights. See [verification](AREA_1.md). Later areas on hold.
+
 ## Phase 02 fixes · 17 December 2026 · Team Create 12
 
 Moved portrait controls clear of Roblox touch zones, split the short landscape HUD, added input-specific prompts, improved hit text and balanced combat volumes. Idle enemies skip redundant rendering and dead slots release model references. [Retest](PHASE_02.md#version-12-retest)

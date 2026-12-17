@@ -1,0 +1,231 @@
+-- Solo, server-owned route. A client can only start or leave its own session.
+local Players=game:GetService("Players")
+local Http=game:GetService("HttpService")
+local def=require(script.Parent.DungeonConfig)
+local rules=require(script.Parent.DungeonRules)
+local map=require(script.Parent.ForestMap)
+local drop=require(script.Parent.AbilityService).drop
+local v=Vector3.new
+local function prompt(part,action,title,callback)
+	local p=Instance.new("ProximityPrompt")
+	p.ObjectText,p.ActionText=title,action
+	p.MaxActivationDistance,p.HoldDuration,p.RequiresLineOfSight=8,0.25,false
+	p.Triggered:Connect(callback)
+	p.Parent=part
+	return p
+end
+return function(engine,canAct,send,refresh,fx,arena,stats)
+	local remote=Instance.new("RemoteEvent")
+	remote.Name="DungeonRun"
+	local runs,occupied,rate={},{},{}
+	local rng=Random.new()
+	local function allowed(player,pos)
+		local r=runs[player]
+		if not r then return pos.Magnitude<90 end
+		local q=pos-r.origin
+		local room=def.rooms[r.index]
+		return math.abs(q.X)<73 and math.abs(q.Y)<17 and q.Z<17 and
+			q.Z>=(if r.open then room.z-67 else room.z-44)
+	end
+	local function valid(r,part)
+		local p=r.player
+		local root=r.char:FindFirstChild("HumanoidRootPart")
+		return runs[p]==r and p.Character==r.char and root and r.hum.Health>0 and canAct(p)
+			and allowed(p,root.Position) and (part.Position-root.Position).Magnitude<=9
+	end
+	local function finish(r,outcome)
+		local p=r.player
+		if runs[p]~=r then return end
+		runs[p],occupied[r.slot]=nil,nil
+		r.folder:Destroy()
+		if not outcome then return end
+		if p.Character==r.char and r.hum.Health>0 then r.char:PivotTo(CFrame.new(0,5,4)) end
+		remote:FireClient(p,"Result",outcome,r.total,workspace:GetServerTimeNow()-r.start)
+	end
+	local function grant(r,key,spec)
+		if r.paid[key] or runs[r.player]~=r then return false end
+		local p=r.player
+		local result=engine.reward(p.UserId,r.id..key,spec,r.drops[key])
+		if not result then
+			remote:FireClient(p,"Note","Save unavailable · try again")
+			return false
+		end
+		r.paid[key]=true
+		for _,k in {"gold","xp","essence"} do r.total[k]+=result[k] end
+		if result.item then table.insert(r.total.items,result.item) end
+		refresh(p,engine.profiles.get(p.UserId))
+		send(p,"Progress")
+		fx:FireClient(p,"Reward",result)
+		return true
+	end
+	local function spawn(r,kind,x,z,group)
+		local e=arena.spawn(r.folder,def.enemies[kind],r.origin+v(x,if kind=="slime" then 1.55 else 2.9,z),group)
+		table.insert(r.slots,e)
+		return e
+	end
+	local function wave(r,i)
+		r.index,r.open,r.reinforce=i,false,def.rooms[i].reinforce
+		local room,plan=def.rooms[i],r.plan[i]
+		for j,kind in plan.wave do
+			spawn(r,kind,room.x+(j-(#plan.wave+1)/2)*5+rng:NextNumber(-2,2),room.z+rng:NextNumber(-12,9),"path")
+		end
+		if plan.cache=="guarded" then
+			local e=spawn(r,"scout",room.cave*55,room.z-3,i)
+			e.spec=table.clone(e.spec)
+			e.spec.detect,e.spec.leash=20,24
+		end
+		if plan.carrier then
+			local e=spawn(r,"carrier",room.x,room.z+12,"bonus")
+			e.center=r.origin+v(0,2.9,room.z)
+		end
+	end
+	local function start(r)
+		local p=r.player
+		r.folder.Name="Forest_"..p.UserId
+		r.plan=rules.plan(def,function(a,b) return rng:NextInteger(a,b) end,function() return rng:NextNumber() end)
+		r.theme=def.themes[rng:NextInteger(1,#def.themes)]
+		r.fx={FireAllClients=function(_,...) fx:FireClient(p,...) end}
+		local exit=map(r,def,rng)
+		for i,chest in r.chests do
+			local key="chest"..i
+			r.drops[key]=drop(def.rewards.chest,rng:NextNumber())
+			local button
+			button=prompt(chest,"Open","Hidden cache",function(who)
+				if who~=p or not valid(r,chest) then return end
+				if not rules.canOpen(r,i,(r.char.HumanoidRootPart.Position-chest.Position).Magnitude) then
+					remote:FireClient(p,"Note","Defeat the cave guard first")
+					return
+				end
+				if grant(r,key,def.rewards.chest) then
+					button.Enabled=false
+					chest.Color=Color3.fromHex("344558")
+					r.total.chests+=1
+				end
+			end)
+		end
+		r.drops.carrier=drop(def.rewards.carrier,rng:NextNumber())
+		prompt(exit,"Finish area","Trailstone",function(who)
+			if who==p and valid(r,exit) and r.open and r.index==#def.rooms and grant(r,"exit",def.rewards.exit) then
+				finish(r,"Trail cleared")
+			end
+		end)
+		wave(r,1)
+		r.folder.Parent=workspace
+		r.char:PivotTo(CFrame.new(r.origin+v(0,4,0)))
+		for _,e in arena.slots do e.credit[p]=nil end
+		r.start=workspace:GetServerTimeNow()
+		remote:FireClient(p,"Start",r.id,r.start,r.theme,#def.rooms)
+	end
+	local function enter(p)
+		if runs[p] or not canAct(p) or p.Presence~=Enum.PlayerPresence.Connected then return end
+		local char=p.Character
+		local hum=char and char:FindFirstChildOfClass("Humanoid")
+		local root=char and char:FindFirstChild("HumanoidRootPart")
+		local profile=engine.profiles.get(p.UserId)
+		if not root or not hum or hum.Health<=0 or root.Position.Magnitude>48 or not profile
+			or profile.level<def.level or not stats.equipped(profile) then
+			remote:FireClient(p,"Note","Return to the lobby with a weapon equipped")
+			return
+		end
+		local slot=1
+		while occupied[slot] do slot+=1 end
+		local r={player=p,char=char,hum=hum,slot=slot,origin=v(600+slot*300,0,0),id=Http:GenerateGUID(false),
+			slots={},chests={},gates={},paid={},drops={},folder=Instance.new("Folder"),
+			total={gold=0,xp=0,essence=0,kills=0,chests=0,items={}}}
+		occupied[slot],runs[p]=true,r
+		local ok,err=pcall(start,r)
+		if not ok then
+			warn(err)
+			r.start=workspace:GetServerTimeNow()
+			finish(r,"Entry failed")
+		end
+	end
+	local portal=workspace.Phase01Courtyard.ForestPortal
+	prompt(portal,"Inspect","Forgotten Forest",function(p)
+		local root=p.Character and p.Character:FindFirstChild("HumanoidRootPart")
+		if root and not runs[p] and (root.Position-portal.Position).Magnitude<=10 then remote:FireClient(p,"Preview") end
+	end)
+	remote.OnServerEvent:Connect(function(p,action,id,...)
+		if select("#",...)>0 or os.clock()<(rate[p] or 0) then return end
+		rate[p]=os.clock()+0.45
+		if action=="Enter" and id==def.id then enter(p)
+		elseif action=="Leave" and runs[p] and runs[p].id==id then finish(runs[p],"Left early") end
+	end)
+	remote.Parent=game.ReplicatedStorage
+	local removing=Players.PlayerRemoving:Connect(function(p)
+		if runs[p] then finish(runs[p]) end
+		rate[p]=nil
+	end)
+	local function flee(r,e,t,now,dt)
+		local delta=(e.pos-t.pos)*v(1,0,1)
+		if not e.escape and (delta.Magnitude<23 or e.hp<e.spec.health) then
+			e.escape=now+def.escapeSeconds
+			remote:FireClient(r.player,"Note","Treasure Carrier fleeing!  20 seconds")
+		end
+		if not e.escape then return end
+		if now>=e.escape then
+			e.model:Destroy()
+			e.dead=true
+			remote:FireClient(r.player,"Note","The carrier escaped")
+			return
+		end
+		local d=e.pos-e.center
+		local dir=if d.Magnitude>18 then -d+v(-d.Z,0,d.X)*1.4 else delta
+		if dir.Magnitude>0.01 then
+			e.pos+=dir.Unit*dt*e.spec.speed
+			e.model:PivotTo(CFrame.lookAt(e.pos,e.pos+dir))
+		end
+	end
+	local function step(r,t,now,dt)
+		local p=r.player
+		if not t or p.Character~=r.char or not r.folder.Parent then finish(r,"Run ended") return end
+		local room=def.rooms[r.index]
+		if r.open and r.index<#def.rooms and t.pos.Z<room.z-46 then wave(r,r.index+1) end
+		local fighting=false
+		for _,e in r.slots do
+			if e.dead then continue end
+			if not e.model.Parent or not e.model.PrimaryPart then finish(r,"Encounter interrupted") return end
+			if e.group=="bonus" then flee(r,e,t,now,dt)
+			else
+				arena.stepOne(e,{[p]=t},now,dt,r.fx)
+				if e.state~="Idle" and e.state~="Return" then fighting=true end
+			end
+		end
+		local n=rules.remaining(r.slots,"path")
+		if n==0 and r.reinforce and t.hum.Health>0 then
+			local zone=def.rooms[r.index]
+			for j=1,r.reinforce do
+				local kind=zone.pool[rng:NextInteger(1,#zone.pool)]
+				spawn(r,kind,zone.x+(j-2)*7,zone.z-16+rng:NextNumber(-3,3),"path")
+			end
+			n,r.reinforce=r.reinforce,nil
+			remote:FireClient(p,"Note","Reinforcements at the arch!")
+		end
+		if n==0 and not r.open and t.hum.Health>0 then
+			r.open=true
+			r.gates[r.index]:Destroy()
+			t.hum.Health=math.min(t.hum.MaxHealth,t.hum.Health+25)
+		end
+		if r.lastN~=n or r.fighting~=fighting or r.lastIndex~=r.index then
+			r.lastN,r.fighting,r.lastIndex=n,fighting,r.index
+			remote:FireClient(p,"Progress",r.index,n,fighting)
+		end
+	end
+	return {get=function(p) return runs[p] end,allowed=allowed,
+		kill=function(r,e)
+			e.model:Destroy()
+			r.total.kills+=1
+			if e.group=="bonus" then grant(r,"carrier",def.rewards.carrier) end
+		end,
+		step=function(now,dt,living)
+			for p,r in runs do
+				local ok,err=pcall(step,r,living(p),now,dt)
+				if not ok then warn(err) finish(r,"Encounter interrupted") end
+			end
+		end,
+		stop=function()
+			removing:Disconnect()
+			remote:Destroy()
+			for _,r in runs do finish(r) end
+		end}
+end

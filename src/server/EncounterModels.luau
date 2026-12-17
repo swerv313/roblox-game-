@@ -35,6 +35,23 @@ local function create(folder,spec,position)
 			piece("Eye",vec(s*0.62,0.16,-1.87),vec(0.38,0.69,0.24),"142D46",ball)
 			piece("Glint",vec(s*0.62,0.3,-1.98),vec(0.12,0.15,0.1),"FFFFFF",ball,neon)
 		end
+	elseif spec.kind=="carrier" or spec.kind=="scout" then
+		local carrier=spec.kind=="carrier"
+		piece("Tunic",vec(0,-0.5,0),vec(2.3,2.2,1.6),"783E33")
+		piece("Head",vec(0,1.2,0),vec(2.7,2,2),"86BB54",ball)
+		piece("Hood",vec(0,1.95,0.2),vec(3,1.5,2.6),if carrier then "FFBB32" else "41512D",ball)
+		for _,s in {-1,1} do
+			piece("Ear",vec(s*1.4,1.5,0),vec(1.2,0.48,0.55),"A2D563").Orientation=vec(0,0,s*30)
+			piece("Eye",vec(s*0.48,1.3,-0.94),vec(0.42,0.2,0.22),"FFE078",ball,neon)
+			piece("Foot",vec(s*0.66,-2,0),vec(0.8,1.65,1),"3B2941")
+			piece("Arm",vec(s*1.44,-0.55,0),vec(0.6,1.6,0.7),"8DB855")
+		end
+		if carrier then
+			piece("Sack",vec(0,0.4,1.5),vec(3.8,4,3.5),"C38036",ball)
+			piece("Coins",vec(0,2.4,1.5),vec(2.5,1.4,2),"FFDC57",ball,neon)
+		else
+			piece("Knife",vec(1.44,-1,-1.3),vec(0.25,0.5,2.3),"CBEBEE")
+		end
 	else
 		piece("Body",vec(0,0,0),vec(3.5,3.3,2.5),"443852",nil,Enum.Material.Slate)
 		piece("Helm",vec(0,2.1,0),vec(2.7,1.8,2.4),"675572")

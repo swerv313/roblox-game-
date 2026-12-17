@@ -5,7 +5,7 @@ local function kit(style: string, reach: number, crit: number, ability: string)
 end
 return {
 	weapons={
-		reed=kit("Sabre",9,0.12,"Spark"), flint=kit("Sabre",10,0.16,"Spark"),
+		thorn=kit("Sabre",11,0.21,"Burst"), reed=kit("Sabre",9,0.12,"Spark"), flint=kit("Sabre",10,0.16,"Spark"),
 		ash=kit("Cleave",12,0.09,"Burst"), vale=kit("Fang",7,0.25,"Spark"),
 		rain=kit("Focus",40,0.14,"Burst"), mist=kit("Fang",8,0.27,"Spark"),
 		tide=kit("Cleave",13,0.1,"Burst"), veil=kit("Fang",8,0.30,"Spark"),

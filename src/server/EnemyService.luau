@@ -8,9 +8,9 @@ function EnemyService.new(config,fx,stats,guid,clear)
 	folder.Name="CourtyardEncounters"
 	folder.Parent=workspace
 	local slots={}
-	local function spawn(slot)
+	local function spawn(slot,parent)
 		local spec=slot.spec
-		local model,display=create(folder,spec,slot.home)
+		local model,display=create(parent or folder,spec,slot.home)
 		slot.pos,slot.model,slot.display=slot.home,model,display
 		slot.dead,slot.hp,slot.credit,slot.id=false,spec.health,{},guid()
 		slot.state,slot.untilTime,slot.target="Idle",0,nil
@@ -26,7 +26,8 @@ function EnemyService.new(config,fx,stats,guid,clear)
 		spawn(slot)
 		table.insert(slots,slot)
 	end
-	local function step(e,targets,now,dt)
+	local function step(e,targets,now,dt,privateFX)
+		local fx=privateFX or fx
 		local spec=e.spec
 		if e.dead then
 			if now>=e.untilTime then spawn(e) end
@@ -100,7 +101,11 @@ function EnemyService.new(config,fx,stats,guid,clear)
 			e.model:SetAttribute("State",e.state)
 		end
 	end
-	return {slots=slots,folder=folder,step=function(targets,now,dt)
+	return {spawn=function(folder,spec,pos,group)
+		local slot={home=pos,spec=spec,group=group}
+		spawn(slot,folder)
+		return slot
+	end,stepOne=step,slots=slots,folder=folder,step=function(targets,now,dt)
 		for _,slot in slots do step(slot,targets,now,dt) end
 	end}
 end

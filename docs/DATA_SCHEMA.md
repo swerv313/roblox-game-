@@ -31,3 +31,7 @@ Copies recursively preserve plain nested strings, finite numbers, booleans, arra
 For armour, accessories, dungeons, crafting, mastery, quests, achievements, mutations or upgrades, add a versioned migration with neutral defaults, validators, bounded storage, ownership rules and old-profile fixtures. Keep legacy definitions resolvable. Revise the starter-first and roll-count assumptions before adding salvage, trades or new grant sources. Test compatibility before deployment. Never discard legitimate gear on migration failure.
 
 [Persistence reference](../02_Player_Data_Persistence_and_Security.txt)
+
+## Area 1 compatibility
+
+No schema or namespace change. Forest cache, carrier and trailstone transactions use v3 receipts (server GUID plus source), dropCount, discovered, items, Gold, Essence, level and XP. Thornblade is resolvable by ID at every luck setting but excluded from free rolls. Existing autosave and release commit the draft. A crash before a confirmed save can lose pending changes. No active run, seed, full dungeon completion, materials or unlock record is persisted in this area test.

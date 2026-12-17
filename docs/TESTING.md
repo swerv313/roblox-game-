@@ -1,3 +1,7 @@
+# Phase 03 · Area 1 only
+
+[Forest Entrance implementation report and manual checklist](AREA_1.md). Cross-server simultaneous multiplayer profile conflicts remain outstanding.
+
 # Phase 02 · Manual acceptance checklist
 
 Use Play in RNG DUNGEON for permanent Development testing. Use the [Memory build](../releases/phase-02/DungeonRNG-Phase02.rbxlx) for destructive, repeated or malformed-input tests. Keep Production disabled. Record the build, device, number of clients, expected and actual results, and Output errors. Keep private keys and identifiers out of screenshots.

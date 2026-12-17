@@ -82,6 +82,7 @@ return function(remote)
 
 	local input = game:GetService("UserInputService")
 	local fight, layoutCombat = require(script.Parent.CombatClient)(gui,top,bar)
+	local forestLayout
 	local function resize()
 		local size = gui.AbsoluteSize
 		if size.X<1 or size.Y<1 then return end
@@ -110,9 +111,11 @@ return function(remote)
 		local admin=gui:FindFirstChild("ServerTuning")
 		bar.Visible = not window.Visible and not (admin and admin.Visible)
 		if admin and admin.Visible then top.Visible=false end
+		if forestLayout then forestLayout(size,compact,scale,bottom) end
 	end
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(resize)
 	input:GetPropertyChangedSignal("TouchEnabled"):Connect(resize)
+	forestLayout=require(script.Parent.ForestHud)(gui,top,bar,window,resize,panel,label,button)
 	resize()
 
 	local state, rows, config, selected, adminUpdate
@@ -133,7 +136,7 @@ return function(remote)
 		local row = if mode=="bag" then ownedRow(selected) else selected
 		tier.Text, tier.TextColor3, title.Text = string.upper(row.rarity),color(row.color),row.name
 		numbers.Text = string.format("Power     %d\nSpeed     %.1f\nSlot         Weapon",row.power,row.speed)
-		rate.Text = string.format("Item     %.6f%%\nRarity   %.6f%%\nPer free roll",row.chance*100,row.rarityChance*100)
+		rate.Text = if row.chance==0 then "Forest Entrance\n2% per secret chest" else string.format("Item     %.6f%%\nRarity   %.6f%%\nPer free roll",row.chance*100,row.rarityChance*100)
 		equip.Visible = mode=="bag"
 		equip.Text = if selected.uid==state.equipped then "Unequip" else "Equip"
 		note.Text = if mode=="bag" then "Equip to use in the courtyard" else "Active pool · rounded to 6 decimals"
@@ -249,6 +252,7 @@ return function(remote)
 		end
 		if action=="Sync" or action=="Tuned" then
 			rows, config = definitions, settings
+			lookup[data.exclusive.id]=data.exclusive
 			for _, row in rows do lookup[row.id] = row end
 			if owner and not adminUpdate then
 				local tuning = game:GetService("ReplicatedStorage"):WaitForChild("DungeonTuning",5)

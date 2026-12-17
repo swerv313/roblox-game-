@@ -25,10 +25,11 @@ Say “done for the day” to save your own handoff. Your next project chat star
 
 ## Tasks
 
-### swerv313-018 · Area 1 revision · Planned
+### swerv313-018 · Area 1 revision · In progress
 - **Owner** RLGSwerve (@swerv313) · **Branch / PR** main and RNG DUNGEON
 - **Scope** Area 1 playtest revision, forest environment, difficulty, secrets, ambient sound, camera, lobby access, tests and docs. · **Dependencies** Owner v15 playtest feedback.
 - 2026-12-17 11:03 UTC · Planned · Area 1 only. Owner completed v15 in 1:17. Tests pending. Next verify shared baseline.
+- 2026-12-17 11:03 UTC · In progress · Rework route, encounters, secrets, audio, lighting, entry, HUD overlap and camera. Tests pending. Next Studio validation after current playtest.
 
 ### swerv313-017 · Phase 03 Forgotten Forest · Done
 - **Owner** RLGSwerve (@swerv313) · **Branch / PR** main and RNG DUNGEON

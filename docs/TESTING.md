@@ -1,3 +1,36 @@
+# Phase 02 · Manual acceptance checklist
+
+Use Play in RNG DUNGEON for permanent Development testing. Use the [Memory build](../releases/phase-02/DungeonRNG-Phase02.rbxlx) for destructive, repeated or malformed-input tests. Keep Production disabled. Record the build, device, number of clients, expected and actual results, and Output errors. Keep private keys and identifiers out of screenshots.
+
+## Startup and equipment
+
+- [ ] 1. Start Play with Output open. Confirm one client and server readiness message, correct storage mode, loaded profile, previous wallet, gear, roll count and equipped item. Check both teammate kits remain intact.
+- [ ] 2. Open Odds, roll, inspect Inventory, equip and unequip. Confirm cooldown, bag count and displayed odds. Clicking UI must not attack. Check owner admin settings and non-owner denial.
+- [ ] 3. Equip Reed Sabre at level 1. Look for 100 HP, 8 damage, 0.71 s, 9 range and 12% crit. Walk toward the practice post in the center lane. Aim at it and left-click. A normal strike leaves 192 HP. A critical leaves 186. Check arm motion, blade arc, impact sound and floating numbers.
+- [ ] 4. Click rapidly. Check the countdown and server damage rate. Turn away or move past 9 studs. Misses should deal zero. After five quiet seconds the post heals. Destroy it and expect a replacement in two seconds with no loot.
+- [ ] 5. Aim from roughly 20 studs and press Q. Spark should flash blue, hit once and cool down for four seconds. Beyond 36 studs it should miss. Try both posts, including the one on the right dais.
+- [ ] 6. Compare a Fang, Cleave and Focus as available. Check the [tuning table](BALANCE.md), including narrower strikes, multi-target arcs, a ranged basic and the circular Burst. Swap weapons during cooldown. The previous timer must still apply.
+- [ ] 7. Test R2 and X on gamepad and both on-screen buttons on touch while facing a target. Verify chat, inventory and admin controls block unintended attacks. Check phone and desktop readability.
+
+## Enemy lifecycle and rewards
+
+- [ ] 8. Leave the nine-stud spawn sanctuary toward either slime at X ±24, Z 10. Check detection within 18 studs, pursuit, red windup, dodge by stepping out, damage when standing still and recovery between hits. Retreat to spawn and confirm return and full health.
+- [ ] 9. Fight the sentry behind spawn at Z 35. Confirm its longer warning and stronger hit. Let it kill you. Verify respawn at safe HP with the same equipped weapon, inventory and progression. Attack again.
+- [ ] 10. Kill an enemy during windup. Verify no post-death damage, one reward toast and one wallet change. Continue hitting the empty spot. Slime returns after 7 seconds and sentry after 10.
+- [ ] 11. From level 1 and zero XP, defeat three slimes. Expect level 2, 6 XP, +24 Gold, +3 Essence before overflow, +5 max HP and +2 power. A random drop adds a distinct item without consuming a roll. Equip it and verify recalculation.
+- [ ] 12. In Memory, set capacity to current bag size. Repeat kills until a drop converts to two extra Essence. Confirm no lost item, extra roll or overfill. Restore settings.
+- [ ] 13. Repeat at least 20 spawn cycles. Check at most five active models, one per slot, no stale warnings, abandoned UI, growing connections or persistent effects. Watch Output and memory after cooldown.
+
+## Authority and permanent saves
+
+- [ ] 14. In Memory use Studio client tests to send malformed actions, extra arguments, invalid directions and rapid repeats. Try unequipped, dead, beyond reach and behind a collidable wall. Check server HP and wallet. No invalid hit or reward should apply.
+- [ ] 15. Start Server & Clients with two players in Memory. Both hit one enemy. Award once each to living contributors with at least 10% damage, a hit within 15 seconds and distance within 60 studs. Repeat with one idle, under threshold or dead. Only eligible players should gain. Check no friendly damage or private inventory, receipt or wallet leakage.
+- [ ] 16. **Real Development reward restart pending.** With a willing tester, record starting values, earn XP, currency and a drop, equip it, wait for Saved, stop and rejoin. Compare level, XP, wallet, bag, item stats, equipped item and rolls. Repeat with an immediate exit after a kill. Check no duplicate starter, replay or rollback.
+- [ ] 17. **Simultaneous multiplayer session conflict testing outstanding.** In authorized Development test sessions contend for the same test profile while its first lease is active. Verify the second load is refused, with no attacks, grants or writes. Release the first, rejoin and confirm exactly one history. Two different user IDs do not test same-key contention. Never edit tokens or live keys.
+- [ ] 18. Record pass/fail and any repro steps in the workload. Leave Phase 03 on hold for explicit owner approval.
+
+---
+
 # Phase 01.5 · Private development test
 
 **Shared Studio verification passed.** [Results and repeat steps](DEV_VERIFICATION.md). The following guide is for a separate isolated test or independent reproduction. Do not repeat the disabled-access test in the shared experience.
@@ -23,7 +56,7 @@ Use the same signed-in account and universe for every restart. Use single-player
 | 1 | Start with an unused account in the private test universe. | Exactly one equipped Reed Sabre, 0 rolls and 1/30 items. Gold and essence start at zero. |
 | 2 | Roll three times with cooldowns. Inspect and equip an item. Record its stats, rarity, bag size and roll count. | 3 rolls, 4 items and the selected item marked equipped. Pending save appears after a successful mutation. |
 | 3 | Stay connected through one autosave interval plus network time. | Saving may flash briefly. **Saved** appears only after a confirmed operation. Never treat delayed or unavailable as success. |
-| 4 | In Creator Hub for the private test, open Data Stores Manager if permitted. Inspect `DungeonRNG_Dev_Profiles`, key `User_<your numeric UserId>`. Read only. | Envelope contains profile version 2, matching item UIDs, equipped UID, stats, rarity, rolls, balances, settings, discoveries, starterClaimed and luck. Keep personal identifiers private. |
+| 4 | In Creator Hub for the private test, open Data Stores Manager if permitted. Inspect `DungeonRNG_Dev_Profiles`, key `User_<your numeric UserId>`. Read only. | Envelope contains profile version 3, matching item UIDs, equipped UID, stats, rarity, rolls, balances, settings, discoveries, starterClaimed and luck. Keep personal identifiers private. |
 | 5 | Stop Play, close the session, then reopen and press Play. | Same items and equipped UID, stats and roll count. No second starter. Compare with the recorded evidence. |
 | 6 | Unequip, roll once, then leave before the next periodic save. Rejoin. | New item and count persist. No weapon equipped. A fresh server is required to prove permanent storage. |
 | 7 | Repeat Stop and Play three times without rolling. | Item count and UIDs remain unchanged. A clean release clears the session token. A new claim changes only session metadata. |

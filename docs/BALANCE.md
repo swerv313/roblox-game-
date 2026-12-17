@@ -22,4 +22,25 @@ Power and speed are preview values. They have no combat effect. Gold and essence
 
 ## Personal progression
 
-Profile v2 stores a permanent multiplier and named factors. Multiply these with the server base, capped at 10×. The HUD and server draw use the same effective pool. Fresh profiles have a neutral multiplier and no modifiers. The tuning panel changes only the temporary server base.
+Profile v3 stores a permanent multiplier and named factors. Multiply these with the server base, capped at 10×. The HUD and server draw use the same effective pool. Fresh profiles have a neutral multiplier and no modifiers. The tuning panel changes only the temporary server base.
+
+## Phase 02 combat
+
+[CombatConfig](../src/server/CombatConfig.luau) maps permanent IDs to actions. [StatService](../src/server/StatService.luau) reads saved equipment power and speed. Set B = level − 1. HP is 100 + 5B. Defence is min(40, 2B). Round power + 2B to 1–10,000. Clamp attacks per second to 0.4–3, then invert for seconds between attacks. Clamp reach to 2–60 studs and crit chance to 0–50% after adding B × 0.1 percentage points. Unarmed damage is zero.
+
+For a validated hit, multiply power by the action multiplier (maximum 10), then by 1.75 on a server crit, then by 100 / (100 + defence capped at 1,000). Round and clamp to 1–100,000. Reject nonfinite inputs and nonpositive damage. Only actual remaining enemy HP counts toward contribution.
+
+| Style | Basic | Skill |
+| --- | --- | --- |
+| Sabre | 9–11 studs, two targets | Spark, 36 studs, 1.65×, 4 s |
+| Fang | 7–8 studs, one target, high crit | Spark |
+| Cleave | 12–14 studs, up to three targets | Burst, 15 studs around player, up to four targets, 1.4×, 5 s |
+| Focus | Bolt, 40–50 studs, one target | Burst |
+
+| Enemy | HP / defence | Damage / windup | XP / gold / essence | One optional item per eligible player |
+| --- | --- | --- | --- | --- |
+| Practice post | 200 / 0 | None | None | None |
+| Dewdrop slime | 42 / 0 | 12 / 0.65 s | 22 / 8 / 1 | rain 25%, vale 15% |
+| Cinder sentry | 95 / 10 | 21 / 0.85 s | 42 / 18 / 3 | ash 25%, mist 20%, gale 5% |
+
+These are initial tuning values. Loot ignores roll luck. Full bags convert a successful drop to 2 extra Essence. Currency saturates at 1 billion per type.

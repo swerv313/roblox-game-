@@ -191,6 +191,7 @@ local function new(adapter,validate,fresh,migrate)
 	local function close(id) return flush(id,true) end
 	return {
 		open=open, update=update, close=close, tick=tick,
+		ready=function(id) return accessible(sessions[id]) end,
 		onStatus=function(fn) listener=fn end,
 		status=function(id) return if sessions[id] then sessions[id].status else "Data unavailable" end,
 		get=function(id)

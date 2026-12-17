@@ -1,5 +1,5 @@
 --!strict
--- Reproducible test courtyard. The two marked bays are scenery.
+-- Reproducible test courtyard. The dungeon gate remains a placeholder.
 return function()
 	local light = game:GetService("Lighting")
 	light.ClockTime = 16
@@ -50,10 +50,7 @@ return function()
 				part("Inlay",base+v(offset,6,1.55),v(0.3,10,0.1),"8DE5FF",glow)
 			end
 			sign(part("Lintel",base+v(0,12,0),v(13,2,3),"B78A52",metal),"DUNGEON GATE")
-		else
-			part("Stand",base+v(0,3,0),v(1,6,1),"855337",Enum.Material.Wood)
-			part("Crossbar",base+v(0,4,0),v(6,1,1),"AC7445",Enum.Material.Wood)
-			sign(part("Target",base+v(0,6,0),v(2,2,2),"DFB465",Enum.Material.Wood),"TRAINING DUMMY")
+
 		end
 	end
 	scene.Parent = workspace

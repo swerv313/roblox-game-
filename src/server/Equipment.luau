@@ -44,7 +44,15 @@ local function create(catalog, data, currency, adapter, nextId, sample)
 			p.starterClaimed=true
 			p.version=2
 		end
-		assert(p.version==2,"Unsupported version")
+		if p.version==2 then
+			assert(#p.items==p.rolls+1,"Invalid v2 roll count")
+			if p.level==nil then p.level=1 end
+			if p.xp==nil then p.xp=0 end
+			if p.dropCount==nil then p.dropCount=0 end
+			if p.receipts==nil then p.receipts={} end
+			p.version=3
+		end
+		assert(p.version==3,"Unsupported version")
 	end
 	local function insert(p, id)
 		local uid = nextId()
@@ -55,13 +63,13 @@ local function create(catalog, data, currency, adapter, nextId, sample)
 		return uid
 	end
 	local function fresh(owner)
-		local p = {version=2, starterClaimed=true, luck={multiplier=1,modifiers={}}, owner=owner, gold=0, essence=0, rolls=0, items={},
+		local p = {version=3, level=1, xp=0, dropCount=0, receipts={}, starterClaimed=true, luck={multiplier=1,modifiers={}}, owner=owner, gold=0, essence=0, rolls=0, items={},
 			discovered={}, settings={compact=false}, nextRoll=0}
 		p.equipped = insert(p, settings.starter)
 		return p
 	end
 	local function validate(p, owner)
-		assert(p.version==2 and p.starterClaimed==true and p.owner==owner, "unsupported schema or owner")
+		assert(p.version==3 and p.starterClaimed==true and p.owner==owner, "unsupported schema or owner")
 		assert(type(p.luck.multiplier)=="number" and p.luck.multiplier>=1 and p.luck.multiplier<=10)
 		for key,value in p.luck.modifiers do
 			assert(type(key)=="string" and #key>0 and type(value)=="number" and value>=1 and value<=10)
@@ -69,7 +77,13 @@ local function create(catalog, data, currency, adapter, nextId, sample)
 		assert(currency.valid(p.gold) and currency.valid(p.essence) and currency.valid(p.rolls))
 		assert(type(p.settings.compact)=="boolean" and type(p.nextRoll)=="number"
 			and p.nextRoll>=0 and p.nextRoll<math.huge)
-		assert(#p.items==1+p.rolls and #p.items<=200 and p.items[1].id==settings.starter)
+		assert(currency.valid(p.level) and p.level>=1 and p.level<=100 and currency.valid(p.xp))
+		assert(p.xp<40+20*p.level and currency.valid(p.dropCount))
+		assert(type(p.receipts)=="table" and #p.receipts<=64)
+		for i,receipt in p.receipts do
+			assert(type(i)=="number" and type(receipt)=="string" and #receipt<=64)
+		end
+		assert(#p.items==1+p.rolls+p.dropCount and #p.items<=200 and p.items[1].id==settings.starter)
 		if p.lastRoll~=nil then
 			assert(type(p.lastRoll)=="number" and p.lastRoll>=0 and p.lastRoll<math.huge)
 		end
@@ -118,12 +132,56 @@ local function create(catalog, data, currency, adapter, nextId, sample)
 			return nil
 		end)
 	end
+	-- Internal only. The live encounter seals its death before invoking this transaction.
+	local function reward(owner,receipt,spec,dropId)
+		local result={}
+		local saved,reason=profiles.update(owner,function(p)
+			if table.find(p.receipts,receipt) then return "Already rewarded" end
+			assert(type(receipt)=="string" and #receipt>0 and spec.kind~="dummy")
+			assert(currency.valid(spec.xp) and spec.xp>0)
+			local function grant(key,amount)
+				assert(currency.valid(amount))
+				local delta=math.min(amount,1000000000-p[key])
+				if delta>0 then assert(currency.grant(p,key,delta)) end
+				result[key]=delta
+			end
+			grant("gold",spec.gold)
+			grant("essence",spec.essence+((dropId and #p.items>=settings.capacity) and 2 or 0))
+			local level=p.level
+			local remaining=spec.xp
+			result.xp=0
+			while remaining>0 and p.level<100 do
+				local need=40+20*p.level
+				local add=math.min(remaining,need-p.xp)
+				p.xp+=add
+				result.xp+=add
+				remaining-=add
+				if p.xp==need then p.level+=1; p.xp=0 end
+			end
+			if p.level>level then result.level=p.level end
+			if dropId then
+				assert(pool.byId[dropId])
+				if #p.items<settings.capacity then
+					insert(p,dropId)
+					p.dropCount+=1
+					result.item=pool.byId[dropId].name
+				else
+					result.full=true
+				end
+			end
+			if #p.receipts==64 then table.remove(p.receipts,1) end
+			table.insert(p.receipts,receipt)
+			return nil
+		end)
+		if not saved then return nil,reason end
+		return result
+	end
 	local function snapshot(owner)
 		local p = profiles.get(owner)
 		if p then p.nextRoll = deadline(p) end
 		return p
 	end
-	return {profiles=profiles, request=request, settings=settings, tune=tune, snapshot=snapshot,
+	return {profiles=profiles, reward=reward, request=request, settings=settings, tune=tune, snapshot=snapshot,
 		rows=function(p) return if p then personal(p).rows else pool.rows end,
 		luck=effectiveLuck}
 end

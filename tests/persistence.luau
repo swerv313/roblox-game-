@@ -71,7 +71,7 @@ local db=e.profiles
 local seen={}
 db.onStatus(function(_,s) seen[s]=true end)
 local p=db.open(5)
-check(p.version==2 and p.starterClaimed and #p.items==1,"genuine new profile")
+check(p.version==3 and p.starterClaimed and #p.items==1,"genuine new profile")
 local starter=p.items[1].uid
 check(seen["Loading profile"] and seen["Data loaded"] and not seen.Saved,"initial statuses")
 check(not make().profiles.open(5) and writes==1,"lock conflict")
@@ -125,7 +125,7 @@ legacy.luck=nil
 for _,entry in legacy.items do entry.power=nil; entry.rarity=nil; entry.speed=nil end
 records[6]=legacy
 local migrated=db.open(6)
-check(migrated.version==2 and migrated.starterClaimed and migrated.gold==111 and migrated.future.level==6,"migration")
+check(migrated.version==3 and migrated.starterClaimed and migrated.gold==111 and migrated.future.level==6,"migration")
 check(migrated.items[2].power==catalog.active.byId[nextItem.id].power and migrated.equipped==nextItem.uid,"derive missing stats only")
 db.close(6)
 for _,damage in {
@@ -211,4 +211,26 @@ check(final.profiles.pending(),"failed final remains pending")
 tick(final.profiles,9)
 for _,id in {21,22,23} do check(not records[id].token and records[id].profile.rolls==1,"shutdown save") end
 check(not final.profiles.pending(),"shutdown drained")
+local combat=make()
+local enemy=require("../src/server/CombatConfig").enemies.warden
+local old=assert(combat.profiles.open(41))
+assert(combat.profiles.close(41))
+local v2=records[41].profile
+v2.version=2
+v2.level,v2.xp,v2.dropCount,v2.receipts=nil,nil,nil,nil
+local upgraded=assert(combat.profiles.open(41))
+check(upgraded.version==3 and upgraded.equipped==old.equipped and upgraded.xp==0,"persistent v2 migration")
+assert(combat.reward(41,"one",enemy,"ash"))
+ackLost=1
+tick(combat.profiles,61)
+check(records[41].profile.gold==18 and records[41].profile.dropCount==1,"reward saved once after lost ack")
+check(not make().profiles.open(41),"competing combat session")
+assert(combat.reward(41,"two",enemy,nil))
+assert(combat.profiles.close(41))
+local rejoin=make()
+local restored=assert(rejoin.profiles.open(41))
+check(restored.level==2 and restored.xp==24 and restored.gold==36 and restored.essence==6,"reward reload")
+check(restored.items[2].id=="ash" and restored.rolls==0 and restored.dropCount==1,"permanent loot")
+check(not rejoin.reward(41,"one",enemy,"ash") and not rejoin.reward(41,"two",enemy,nil),"persistent dedup")
+assert(rejoin.profiles.close(41))
 print("PASS simulated persistence",checks,"checks")

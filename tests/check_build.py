@@ -78,10 +78,11 @@ function Instance.new(kind)
         rawset(t,key,value)
     end})
 end
-local script = {Parent={Lobby=function() end, Appearance=function() end}}
+local script = {Parent={Lobby=function() end, Appearance=function() end,
+    CombatService=function() return {forget=function() end,stop=function() end} end}}
 local function require(module) return module end
 """
-for name in ("Protocol", "PlayerDataService", "Catalog", "CurrencyService", "Equipment", "StorageConfig", "SessionStore", "RobloxStore"):
+for name in ("Protocol", "PlayerDataService", "Catalog", "CurrencyService", "Equipment", "CombatConfig", "StatService", "StorageConfig", "SessionStore", "RobloxStore"):
     parent = "storage.DungeonShared" if name == "Protocol" else "script.Parent"
     fixture += f"{parent}.{name} = (function()\n{sources[name+'.luau']}\nend)()\n"
 fixture += sources["Bootstrap.server.luau"] + """

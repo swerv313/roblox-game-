@@ -1,0 +1,73 @@
+--!nonstrict
+local vec=Vector3.new
+local function create(folder,spec,position)
+	local model=Instance.new("Model")
+	model.Name=spec.name
+	local function piece(name,offset,size,hex,shape,material)
+		local p=Instance.new("Part")
+		p.Name,p.Anchored,p.CanCollide,p.CanTouch=name,true,false,false
+		p.Color,p.Size,p.Position=Color3.fromHex(hex),size,position+offset
+		p.Material=material or Enum.Material.SmoothPlastic
+		p.Shape=shape or Enum.PartType.Block
+		p.TopSurface,p.BottomSurface=Enum.SurfaceType.Smooth,Enum.SurfaceType.Smooth
+		p.Parent=model
+		return p
+	end
+	local ball,neon=Enum.PartType.Ball,Enum.Material.Neon
+	local root=piece("Center",vec(0,0,0),vec(0.2,0.2,0.2),"FFFFFF")
+	root.Transparency=1
+	root.CanQuery=false
+	model.PrimaryPart=root
+	if spec.kind=="dummy" then
+		piece("Post",vec(0,-0.3,0),vec(0.7,4.9,0.7),"75442C")
+		piece("Arms",vec(0,0.3,0),vec(5.4,0.55,0.55),"AD7442")
+		piece("Mask",vec(0,1.9,0),vec(1.65,1.4,1.5),"DFB06C")
+		piece("Band",vec(0,2.3,0),vec(1.8,0.35,1.6),"C94F3E")
+		for i,hue in {"F4CA81","C44E39","FFE0A3","BD3927"} do
+			local width=3.1-i*0.63
+			local disc=piece("Target",vec(0,-0.1,-0.6-i*0.1),vec(0.16,width,width),hue,Enum.PartType.Cylinder)
+			disc.Orientation=vec(0,90,0)
+		end
+	elseif spec.kind=="slime" then
+		piece("Jelly",vec(0,0,0),vec(4.5,3,4),"41B7A8",ball)
+		piece("Crown",vec(0,1.48,0),vec(1,1.4,1),"93FADC",nil,neon).Orientation=vec(25,45,30)
+		for _,s in {-1,1} do
+			piece("Eye",vec(s*0.62,0.16,-1.87),vec(0.38,0.69,0.24),"142D46",ball)
+			piece("Glint",vec(s*0.62,0.3,-1.98),vec(0.12,0.15,0.1),"FFFFFF",ball,neon)
+		end
+	else
+		piece("Body",vec(0,0,0),vec(3.5,3.3,2.5),"443852",nil,Enum.Material.Slate)
+		piece("Helm",vec(0,2.1,0),vec(2.7,1.8,2.4),"675572")
+		piece("Visor",vec(0,2.1,-1.24),vec(2.1,0.26,0.2),"FF8C40",nil,neon)
+		piece("Ember",vec(0,0,-1.3),vec(0.88,0.88,0.28),"FFAA4B",nil,neon).Orientation=vec(0,0,45)
+		for _,s in {-1,1} do
+			piece("Boot",vec(s,-2,0),vec(1.4,1.75,1.8),"342B41")
+			piece("Fist",vec(s*2.55,-0.1,0),vec(1.45,2.8,2.3),"80647A")
+			piece("Bracer",vec(s*2.55,-0.7,0),vec(1.55,0.32,2.42),"FF8948",nil,neon)
+			piece("Horn",vec(s*1.18,3,0),vec(0.46,1.6,0.54),"E6A862").Orientation=vec(0,0,-s*25)
+		end
+	end
+	local tag=Instance.new("BillboardGui")
+	tag.Name,tag.Size,tag.MaxDistance="Vitals",UDim2.fromOffset(162,46),65
+	tag.StudsOffsetWorldSpace=vec(0,if spec.kind=="slime" then 3.4 else 5,0)
+	tag.Parent=root
+	local function box(class,parent,pos,size,color)
+		local obj=Instance.new(class)
+		obj.Position,obj.Size,obj.BackgroundColor3=pos,size,Color3.fromHex(color)
+		obj.BorderSizePixel=0
+		obj.Parent=parent
+		return obj
+	end
+	local name=box("TextLabel",tag,UDim2.new(),UDim2.fromOffset(162,26),"131A2B")
+	name.Font,name.TextSize,name.TextColor3=Enum.Font.GothamBold,13,Color3.fromHex("FFF1CA")
+	local back=box("Frame",tag,UDim2.fromOffset(0,26),UDim2.fromOffset(162,6),"222034")
+	local fill=box("Frame",back,UDim2.new(),UDim2.fromScale(1,1),if spec.kind=="dummy" then "F4BE67" else "EB5770")
+	fill.Name="Health"
+	model.Parent=folder
+	return model,function(hp,state)
+		name.Text=if state=="Windup" then "DODGE!" else spec.name.."  "..hp
+		name.BackgroundColor3=Color3.fromHex(if state=="Windup" then "C33437" else "131A2B")
+		fill.Size=UDim2.fromScale(hp/spec.health,1)
+	end
+end
+return create

@@ -1,5 +1,9 @@
 # Changes
 
+## Phase 02 · Combat prototype · 2026-12-17
+
+Shared RNG DUNGEON version 9 adds melee and magic, equipped stats, a health and XP display, timed abilities, hit feedback, practice posts, two slimes and a sentry. Profile v3 integrates enemy drops, levels, currency and bounded reward receipts with PlayerDataService. Existing development and production stores retain their original separation. [Report](PHASE_02.md) · [Acceptance checklist](TESTING.md)
+
 ## Shared development storage · 2026-12-17
 
 RNG DUNGEON version 8 now uses Development. Verified a real autosave and pending exit save across three restarts. [Evidence](DEV_VERIFICATION.md). No production access or public publishing.

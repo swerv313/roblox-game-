@@ -78,7 +78,7 @@ engine = create(catalog,data,currency,store,nextId,draw)
 local db, request = engine.profiles, engine.request
 check(not request(21,"Roll",nil,nil,100),"load gate")
 local first = db.open(21)
-check(first.version==2 and first.starterClaimed and first.gold==0 and first.essence==0 and first.rolls==0,"new profile")
+check(first.version==3 and first.starterClaimed and first.gold==0 and first.essence==0 and first.rolls==0,"new profile")
 check(#first.items==1 and first.items[1].id=="reed" and first.equipped==first.items[1].uid,"starter")
 check(not db.open(21),"duplicate session")
 local other = db.open(22)
@@ -111,7 +111,7 @@ local function failWrite() writes+=1; error("offline") end
 for _, read in {
 	function() error("load failed") end,
 	function() return {version=7} end,
-	function() local x=store.read(21); x.version=3; return x end,
+	function() local x=store.read(21); x.version=4; return x end,
 	function() return store.read(22) end,
 } do
 	local bad = create(catalog,data,currency,{read=read,write=failWrite},nextId,draw)

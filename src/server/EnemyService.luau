@@ -1,0 +1,101 @@
+--!nonstrict
+-- Fixed-size spawn slots, one bounded update pass for the open test courtyard.
+local create=require(script.Parent.EncounterModels)
+local EnemyService={}
+local function horizontal(v) return Vector3.new(v.X,0,v.Z) end
+function EnemyService.new(config,fx,stats,guid,clear)
+	local folder=Instance.new("Folder")
+	folder.Name="CourtyardEncounters"
+	folder.Parent=workspace
+	local slots={}
+	local function spawn(slot)
+		local spec=slot.spec
+		local model,display=create(folder,spec,slot.home)
+		slot.pos,slot.model,slot.display=slot.home,model,display
+		slot.dead,slot.hp,slot.credit,slot.id=false,spec.health,{},guid()
+		slot.state,slot.untilTime,slot.target="Idle",0,nil
+		slot.look=Vector3.zAxis
+		model:PivotTo(CFrame.lookAt(slot.home,slot.home+slot.look))
+		display(slot.hp,slot.state)
+	end
+	for _,v in config.spawns do
+		local spec=config.enemies[v[1]]
+		local height=if spec.kind=="slime" then 1.55 elseif spec.kind=="dummy" and v[2]==19 then 3.2 else 2.9
+		local slot={spec=spec,home=Vector3.new(v[2],height,v[3])}
+		spawn(slot)
+		table.insert(slots,slot)
+	end
+	local function step(e,targets,now,dt)
+		local spec=e.spec
+		if e.dead then
+			if now>=e.untilTime then spawn(e) end
+			return
+		end
+		if spec.kind=="dummy" then
+			if now>=e.untilTime and e.hp<spec.health then
+				e.hp=spec.health
+				e.display(e.hp,"Idle")
+			end
+			return
+		end
+		local target=targets[e.target]
+		local function valid(t)
+			return t and t.hum.Health>0 and horizontal(t.pos).Magnitude>config.sanctuary
+				and (t.pos-e.home).Magnitude<=spec.leash and math.abs(t.pos.Y-e.pos.Y)<config.maxHeight
+				and clear(e.pos,t.pos,t.character)
+		end
+		if not valid(target) then
+			if e.target then e.state="Return" end
+			e.target,target=nil,nil
+		end
+		if e.state=="Idle" then
+			local best=spec.detect
+			for player,t in targets do
+				local dist=(t.pos-e.pos).Magnitude
+				if dist<best and valid(t) then
+					e.target,target,best=player,t,dist
+				end
+			end
+			if target then e.state="Pursue" end
+		end
+		if e.state=="Return" then
+			local delta=e.home-e.pos
+			if delta.Magnitude<0.35 then
+				e.hp,e.credit,e.state,e.pos=spec.health,{},"Idle",e.home
+			else
+				e.look=delta.Unit
+				e.pos+=e.look*math.min(delta.Magnitude,spec.speed*1.5*dt)
+			end
+		elseif target then
+			local delta=horizontal(target.pos-e.pos)
+			local dist=(target.pos-e.pos).Magnitude
+			if delta.Magnitude>0.01 then e.look=delta.Unit end
+			if e.state=="Pursue" then
+				if dist<=spec.reach-0.4 then
+					e.state,e.untilTime="Windup",now+spec.windup
+					fx:FireAllClients("Warn",e.pos,spec.reach,spec.windup)
+				else
+					e.pos+=e.look*math.min(delta.Magnitude,spec.speed*dt)
+				end
+			elseif e.state=="Windup" and now>=e.untilTime then
+				if dist<=spec.reach and not target.character:FindFirstChildOfClass("ForceField") then
+					local amount=stats.damage(spec.damage,1,target.defence,0,1)
+					target.hum:TakeDamage(amount)
+					fx:FireAllClients("Hit",target.pos,amount,false,"Incoming")
+				end
+				e.state,e.untilTime="Recover",now+spec.recover
+			elseif e.state=="Recover" and now>=e.untilTime then
+				e.state="Pursue"
+			end
+		end
+		local bob=if e.state=="Pursue" then math.abs(math.sin(now*6))*0.42 else 0
+		local pos=e.pos+Vector3.yAxis*bob
+		e.model:PivotTo(CFrame.lookAt(pos,pos+e.look))
+		e.display(e.hp,e.state)
+		e.model:SetAttribute("State",e.state)
+	end
+	return {slots=slots,folder=folder,step=function(targets,now,dt)
+		for _,slot in slots do step(slot,targets,now,dt) end
+	end}
+end
+return EnemyService

@@ -80,6 +80,7 @@ return function(remote)
 	note.TextWrapped, note.TextTruncate = true, Enum.TextTruncate.None
 	local equip = button(details,"Equip",14,269,216,47,mint,navy)
 
+	local fight = require(script.Parent.CombatClient)(gui,top,bar,window)
 	local function resize()
 		local size = gui.AbsoluteSize
 		local scale = math.min(1,(size.X-24)/462,size.Y/390)
@@ -112,7 +113,7 @@ return function(remote)
 		rate.Text = string.format("Item     %.6f%%\nRarity   %.6f%%\nPer free roll",row.chance*100,row.rarityChance*100)
 		equip.Visible = mode=="bag"
 		equip.Text = if selected.uid==state.equipped then "Unequip" else "Equip"
-		note.Text = if mode=="bag" then "Display gear · no combat yet" else "Active pool · rounded to 6 decimals"
+		note.Text = if mode=="bag" then "Equip to use in the courtyard" else "Active pool · rounded to 6 decimals"
 	end
 	local function rebuild()
 		for _, child in list:GetChildren() do child:Destroy() end
@@ -208,6 +209,7 @@ return function(remote)
 				state,blocked,loading,busy = nil,true,false,false
 				wallet.Text, stats.Text = "Profile locked","Leave and rejoin to retry"
 				equipped.Text = ""
+				fight(nil)
 				message("Data unavailable · leave and rejoin",gold)
 				window.Visible=false
 				resize()
@@ -215,7 +217,7 @@ return function(remote)
 			refreshRoll(revision)
 			return
 		end
-		if action~="Tuned" then busy = false end
+		if action~="Tuned" and action~="Progress" then busy = false end
 		if action=="Unavailable" or action=="Error" then
 			loading=false
 			message(data,gold)
@@ -244,6 +246,7 @@ return function(remote)
 			end
 		end
 		state = data
+		fight(data)
 		loading, blocked = false,false
 		wallet.Text = string.format("%d Gold     /     %d Essence",state.gold,state.essence)
 		stats.Text = string.format("Luck  %.2fx      Rolls  %d      Bag  %d/%d",state.luck or config.baseLuck,state.rolls,#state.items,config.capacity)

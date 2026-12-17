@@ -1,4 +1,4 @@
-# Phase 01.5 · Profile ownership
+# Phase 02 · Profile ownership and combat
 
 Rojo maps shared Protocol into ReplicatedStorage.DungeonShared, server modules into ServerScriptService.DungeonServer and HUD modules into StarterPlayerScripts.DungeonClient. Only public data and each player's own UI projection replicate. DungeonReady means the server bootstrap is running. It does not authorize progression.
 
@@ -41,3 +41,11 @@ A returned reason, thrown error, invalid schema or unserializable draft rejects 
 DungeonSession handles Sync, Roll, Equip and Unequip. Roblox supplies identity. The server validates ownership, slot, limits and timing. Sync and Tuned deliver only the requesting player's projected items, equipped UID, wallet, counters, effective luck, cooldown, odds rows and settings. Status carries a storage mode and status string. Error never grants anything. DungeonTuning checks creator identity and settings bounds. No remote can select a persistence mode, supply profile data, release locks or trigger a datastore write directly.
 
 [Roblox DataStore guidance](https://create.roblox.com/docs/cloud-services/data-stores) · [Internal technical reference](../01_Technical_Architecture_and_Code_Standards.txt)
+
+## Combat boundary
+
+CombatClient binds mouse, keyboard, gamepad and touch controls. It predicts a shoulder movement and timers. DungeonCombat accepts exactly Basic or Skill and a near-unit horizontal Vector3. CombatService checks request spacing, subscription, profile lease, character, movement, equipped UID and independent cooldowns with a shared 0.2 s lock. It selects living enemies by shape, distance, vertical separation, collidable line of sight and target cap. Other players cannot be targets. The client supplies no damage, enemy ID, reward, timestamp or receipt. Swing, Warn and Hit are public visuals. Reward and the Progress projection are private.
+
+EnemyService ticks five slots at 10 Hz, using direct steering and visibility in the open courtyard. Death seals the slot before payout. Only living, connected contributors within 60 studs who dealt at least 10% of max HP and hit in the last 15 seconds qualify. Death, leaving or completed leash return clears credit. Respawn assigns a new GUID. Equipment.reward checks the receipt and stages all grants together through PlayerDataService.update. The last 64 receipts provide a second replay check. Persistence uses normal autosave and release. An interrupted server before acknowledgment can lose pending progress.
+
+Extend CombatConfig with a catalog ID, kit and action or enemy definition plus spawn. Extend AbilityService for new targeting rules, EncounterModels for new silhouettes and CombatEffects for new shapes. Keep eligibility and damage on the server. Obstacle navigation and larger encounter scaling require further work.

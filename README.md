@@ -1,12 +1,12 @@
-# Dungeon RNG · Phase 01.5
+# Dungeon RNG · Phase 02 · Combat prototype
 
-**Shared development** uses RNG DUNGEON in Team Create, place ID 138463859862025. Keep existing scene objects and teammates' work. Team Create version 8 uses **Development** with real saves in Studio. [Shared configuration](config/shared/StorageConfig.luau) replaces the standalone StorageConfig in this place only. [Verification results](docs/DEV_VERIFICATION.md). The standalone Rojo project and test file use Memory by default.
+**Shared development** uses RNG DUNGEON in Team Create, place ID 138463859862025. Keep existing scene objects and teammates' work. Team Create version 9 uses **Development** with real saves in Studio. [Shared configuration](config/shared/StorageConfig.luau) replaces the standalone StorageConfig in this place only. [Verification results](docs/DEV_VERIFICATION.md). The standalone Rojo project and test file use Memory by default.
 
-**Owner testing** — [Download the isolated test build](https://raw.githubusercontent.com/swerv313/roblox-game-/main/releases/phase-015/DungeonRNG-Phase015.rbxlx), then follow [private experience setup and acceptance tests](docs/TESTING.md). For independent testing use a separate private universe. Never connect this Rojo test map to the shared scene.
+**Owner testing** — [Download the isolated test build](https://raw.githubusercontent.com/swerv313/roblox-game-/main/releases/phase-02/DungeonRNG-Phase02.rbxlx), then follow [combat acceptance checklist](docs/TESTING.md). For independent testing use a separate private universe. Never connect this Rojo test map to the shared scene.
 
-[Implementation report](docs/PHASE_015.md) · [Data schema](docs/DATA_SCHEMA.md) · [Architecture](docs/ARCHITECTURE.md) · [Admin controls](docs/ADMIN.md) · [Design](docs/GAME_DESIGN.md) · [Balance](docs/BALANCE.md) · [Roadmap](docs/DEVELOPMENT_ROADMAP.md) · [Changes](docs/CHANGELOG.md)
+[Implementation report](docs/PHASE_02.md) · [Data schema](docs/DATA_SCHEMA.md) · [Architecture](docs/ARCHITECTURE.md) · [Admin controls](docs/ADMIN.md) · [Design](docs/GAME_DESIGN.md) · [Balance](docs/BALANCE.md) · [Roadmap](docs/DEVELOPMENT_ROADMAP.md) · [Changes](docs/CHANGELOG.md)
 
-Read [AGENTS.md](AGENTS.md) and the [shared workload](WORKLOAD.md) before edits. Phase 02 is blocked until the owner verifies permanent saving and approves combat.
+Read [AGENTS.md](AGENTS.md) and the [shared workload](WORKLOAD.md) before edits. Aim at a practice post and click for a basic attack or press Q for a skill. Phase 03 awaits owner approval. Simultaneous session conflict testing remains open.
 
 ## Reproduce on Windows
 
@@ -16,20 +16,21 @@ Install Git and Roblox Studio. Download the Windows x86_64 ZIPs for [Rojo 7.8.0]
 git clone https://github.com/swerv313/roblox-game-.git
 Set-Location roblox-game-
 rojo --version
-rojo build default.project.json -o DungeonRNG-Phase015.rbxlx
+rojo build default.project.json -o DungeonRNG-Phase02.rbxlx
 rojo sourcemap default.project.json -o sourcemap.json
 luau-analyze src/shared/Protocol.luau tests/protocol.luau
 luau-analyze src/server/Catalog.luau src/server/CurrencyService.luau src/server/Equipment.luau src/server/PlayerDataService.luau tests/phase01.luau
 luau-analyze src/server/SessionStore.luau src/server/StorageConfig.luau tests/persistence.luau
 luau tests/persistence.luau
 luau tests/tuning.luau
+luau tests/combat.luau
 luau tests/phase01.luau
-python tests/check_build.py DungeonRNG-Phase015.rbxlx
+python tests/check_build.py DungeonRNG-Phase02.rbxlx
 luau tests/protocol.luau
 Get-ChildItem src,tests -Recurse -Filter *.luau | ForEach-Object { luau-compile --null $_.FullName }
 ```
 
-Open DungeonRNG-Phase015.rbxlx with Studio's Open from File command. The build works without a plugin. Open Output and Explorer, then use Play (F5), not Run, to test the client. Follow [the manual checks](docs/TESTING.md).
+Open DungeonRNG-Phase02.rbxlx with Studio's Open from File command. The build works without a plugin. Open Output and Explorer, then use Play (F5), not Run, to test the client. Follow [the manual checks](docs/TESTING.md).
 
 ## Optional live sync for local development
 

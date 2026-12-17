@@ -1,6 +1,6 @@
 # Dungeon RNG
 
-The [starter](../00_START_HERE.txt) and numbered design files at repository root define the long-term game. Phase 01 covers an isolated courtyard, free equipment rolls, inspection and cosmetic equip. Each player starts with one equipped Reed Sabre. Gear stats are previews until the combat milestone. Read the table as design intent.
+The [starter](../00_START_HERE.txt) and numbered design files at repository root define the long-term game. Phase 01 covers an isolated courtyard, free equipment rolls, inspection and cosmetic equip. Each player starts with one equipped Reed Sabre. Phase 02 activates weapon stats, practice posts, enemy fights and rewards in this courtyard. See [combat](PHASE_02.md). Read the table as design intent.
 
 | Design source | Intended experience |
 | --- | --- |

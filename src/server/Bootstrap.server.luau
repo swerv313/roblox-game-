@@ -45,6 +45,8 @@ profiles.onStatus(function(id: number, value: string)
 	local player=owners[id]
 	if player and subscribed[player] then status(player,value) end
 end)
+local stats=require(server.StatService)
+local combatConfig=require(server.CombatConfig)
 local function sync(player: Player, action: string)
 	local p=engine.snapshot(player.UserId)
 	if not p then
@@ -53,7 +55,8 @@ local function sync(player: Player, action: string)
 	end
 	-- Explicit projection. Future private fields never hitch a ride on a HUD snapshot.
 	local public={gold=p.gold,essence=p.essence,rolls=p.rolls,items={},equipped=p.equipped,nextRoll=p.nextRoll,
-		luck=engine.luck(p)}
+		luck=engine.luck(p),level=p.level,xp=p.xp,xpNeeded=40+20*p.level,
+		stats=stats.calculate(combatConfig,p.level,stats.equipped(p))}
 	for _,item in p.items do
 		table.insert(public.items,{id=item.id,uid=item.uid,power=item.power,speed=item.speed,rarity=item.rarity})
 	end
@@ -63,6 +66,9 @@ local function sync(player: Player, action: string)
 		remote:FireClient(player,action,public)
 	end
 end
+local combat=require(server.CombatService)(engine,catalog,function(player: Player)
+	return not stopping and owners[player.UserId]==player and subscribed[player]==true
+end,sync)
 local show = require(server.Appearance)
 local function render(player: Player)
 	local p = profiles.get(player.UserId)
@@ -71,10 +77,12 @@ local function render(player: Player)
 	for _, entry in p.items do
 		if entry.uid==p.equipped then
 			item=table.clone(catalog.active.byId[entry.id])
+			item.style=combatConfig.weapons[entry.id].style
 			item.power, item.speed = math.min(entry.power,60), math.clamp(entry.speed,0.5,4)
 			for _, row in catalog.active.rows do if row.rarity==entry.rarity then item.color=row.color; break end end
 		end
 	end
+	combat.refresh(player,p)
 	show(player.Character, item)
 end
 
@@ -91,6 +99,10 @@ local function join(player: Player)
 	end
 	appearances[player] = player.CharacterAdded:Connect(function(character)
 		character:WaitForChild("HumanoidRootPart", 10)
+		local humanoid=character:WaitForChild("Humanoid",10)
+		if humanoid and humanoid:IsA("Humanoid") then
+			character:WaitForChild(if humanoid.RigType==Enum.HumanoidRigType.R15 then "RightHand" else "Right Arm",5)
+		end
 		if player.Character==character and owners[id]==player then render(player) end
 	end)
 	render(player)
@@ -100,6 +112,7 @@ local function leave(player: Player)
 	if owners[player.UserId]~=player then return end
 	if appearances[player] then appearances[player]:Disconnect() end
 	appearances[player], last[player], owners[player.UserId] = nil, nil, nil
+	combat.forget(player)
 	subscribed[player]=nil
 	profiles.close(player.UserId)
 end
@@ -116,6 +129,7 @@ if adapter.acquire then
 end
 game:BindToClose(function()
 	stopping=true
+	combat.stop()
 	local deadline=os.clock()+26
 	profiles.shutdown(task.spawn)
 	while profiles.pending() and os.clock()<deadline do

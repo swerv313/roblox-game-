@@ -29,6 +29,7 @@ Say “done for the day” to save your own handoff. Your next project chat star
 - **Owner** RLGSwerve (@swerv313) · main and RNG DUNGEON · ForestMap, DungeonService, DungeonRules, CombatService, tests, docs and Memory release · Depends on version 31
 - 2026-12-18 18:42 UTC · Planned · Allow climbing, close high escape routes and keep the session alive without teleporting on invalid positions.
 - 2026-12-18 18:42 UTC · In progress · Inspect position checks and gate geometry. Preserve legitimate death, leave and completion paths, clear rewards and save separation.
+- 2026-12-18 18:43 UTC · In progress · Updated DungeonRules, DungeonService, ForestMap, tests/forest.luau and tests/forest_geometry.studio.lua. Local build, compilation, exploration heights, gate checks and regressions passed. Next Studio perimeter and live session checks.
 
 ### swerv313-022 · Forest solids and clear loot · Done
 - **Owner** RLGSwerve (@swerv313) · main and RNG DUNGEON · ForestMap, ForestHud, DungeonService/Config, inventory, tests, docs and AGENTS · Depends on version 30

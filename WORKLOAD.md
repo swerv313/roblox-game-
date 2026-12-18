@@ -25,12 +25,13 @@ Say “done for the day” to save your own handoff. Your next project chat star
 
 ## Tasks
 
-### swerv313-021 · Area 1 polish · In progress
+### swerv313-021 · Area 1 polish · Done
 - **Owner** RLGSwerve (@swerv313) · main and RNG DUNGEON · collision, caves, placement, Blender and creature visuals · Depends on version 27
 - 2026-12-18 18:21 UTC · Planned · Address walk-through scenery, lingering cave rock, lamps and loose walls. Preserve Sentinel balance and saves.
 - 2026-12-18 18:21 UTC · In progress · ForestMap, DungeonService, Blender kit and renderer, EncounterModels and motion, tests, docs and Memory build. Next verify routes and animations.
 - 2026-12-18 18:24 UTC · In progress · ForestMap and DungeonService cave clearance, rising briars, solid scenery and lamps. forest_kit.py, forest_render.lua and ForestArt rebuilt in Blender. EncounterModels and EnemyService posing. All local suites, Rojo and build checks passed. Next Studio probes. Shared editor reports v28, target sources match GitHub.
 - 2026-12-18 18:26 UTC · In progress · Saved and verified Team Create 30 · Development. Six Studio layouts passed gate, cave, lamp and creature pose probes. Live entry and cloned briar lift passed. No full Sentinel replay. Next docs, Studio regression test and standalone Memory release on GitHub.
+- 2026-12-18 18:26 UTC · Done · Verified all 12 files on main e76d083, including README, docs/AREA_1.md, docs/CHANGELOG.md, tests/forest_geometry.studio.lua and releases/phase-03 Memory build. Six-seed Studio regression passed. Next owner run through live runes, collision edges and Sentinel. No public publish or Area 2.
 
 ### swerv313-020 · Area 1 playtest fixes · Done
 - **Owner** RLGSwerve (@swerv313) · main and RNG DUNGEON · Area 1 camera, scenery, slime, cache diagnosis and Sentinel · Depends on version 26

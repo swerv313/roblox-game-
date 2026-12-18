@@ -8,10 +8,10 @@ A record uses `User_<UserId>` in the selected universe. Development uses `Dungeo
 | gold, essence | Integers 0 through 1,000,000,000 |
 | rolls | Count of successful rolls. Loot never increments rolls. |
 | level, xp | Integer level 1–100 and XP toward the next level, below 40 + 20 × level. XP grants stop at 100. |
-| dropCount | Equipment added from kills. Inventory length equals 1 + rolls + dropCount. |
+| dropCount | Rows added from kills and dungeon payouts. Extra copies in a Clear stack do not create rows. Inventory length equals 1 + rolls + dropCount. |
 | receipts | Up to 64 recent enemy spawn GUIDs per profile. Private, oldest first. |
 | starterClaimed | Must be true. A stored profile missing its starter is rejected, never re-granted. |
-| items | Ordered array of 1–200 entries. uid is unique within the profile. id is a permanent definition ID. power, speed and rarity are stored individually. |
+| items | Ordered array of up to 200 ordinary entries plus at most one overflow stack per clear weapon ID. Optional clearCopies is a positive integer for those stacks only. Existing entries need no migration. uid is unique within the profile. id is a permanent definition ID. power, speed and rarity are stored individually. |
 | equipped | Owned UID or absent. Unequipped stays unequipped. |
 | discovered | String ID to true. All current items must be represented. Prior discoveries are retained. |
 | settings | Includes compact as a boolean. Additional serializable settings survive updates. |

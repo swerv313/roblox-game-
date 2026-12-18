@@ -1,5 +1,9 @@
 # Changes
 
+## 18 December 2026 · Team Create 31
+
+Solid tree roots, larger rock collision, cave backing and Sentinel body contact. The camera moves closer around solid objects. The golden trailstone now grants one weapon every successful clear, including when the bag is full. See [test notes](AREA_1.md).
+
 ## 18 December 2026 · Forest collision and animation · Team Create 30
 
 Added server collision for the main forest scenery and bridge rails. Cleared the cave approaches, animated the briars, moved lamps and removed stray masonry. Refined the Blender kit and added creature poses tied to existing combat timers. No progression or balance changes. [Retest](AREA_1.md).

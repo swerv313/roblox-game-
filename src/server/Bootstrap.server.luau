@@ -58,7 +58,7 @@ local function sync(player: Player, action: string)
 		luck=engine.luck(p),level=p.level,xp=p.xp,xpNeeded=40+20*p.level,
 		stats=stats.calculate(combatConfig,p.level,stats.equipped(p))}
 	for _,item in p.items do
-		table.insert(public.items,{id=item.id,uid=item.uid,power=item.power,speed=item.speed,rarity=item.rarity})
+		table.insert(public.items,{id=item.id,uid=item.uid,power=item.power,speed=item.speed,rarity=item.rarity,clearCopies=item.clearCopies})
 	end
 	if action=="Sync" or action=="Tuned" then
 		remote:FireClient(player,action,public,engine.rows(p),engine.settings,isOwner(player))

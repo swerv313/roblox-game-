@@ -43,14 +43,14 @@ For a validated hit, multiply power by the action multiplier (maximum 10), then 
 | Dewdrop slime | 42 / 0 | 12 / 0.65 s | 22 / 8 / 1 | rain 25%, vale 15% |
 | Cinder sentry | 95 / 10 | 21 / 0.85 s | 42 / 18 / 3 | ash 25%, mist 20%, gale 5% |
 
-These are initial tuning values. Loot ignores roll luck. Full bags convert a successful drop to 2 extra Essence. Currency saturates at 1 billion per type.
+These are initial tuning values. Loot ignores roll luck. Full bags convert a successful optional drop to 2 extra Essence. Currency saturates at 1 billion per type.
 
 ## Forest Entrance · Easy preview
 
 The original owner clear took 1:17 without caches. Target 3–5 minutes exploring. Six clearings have 3–4, 3–4, 3–4, 4–5, 4–5 and one Sentinel respectively. Two more enemies join the second and fifth. Seals restore 12 HP. A single Scout can replace a normal enemy in clearings 2–5 with 18% probability per run. The carrier is a separate roll. Slimes have 92 HP and deal 11 base damage. Spore Blooms have 88 HP and warn for 1.15 seconds before hitting a six-stud circle for 14. The 860 HP Sentinel deals 26 base damage, moves at 12 studs/s, and alternates a 14-stud slam with targeted strikes when in range. Base windup is 1.22s and recovery 1.05s. At or below 50% HP it winds up 14% faster and recovers 26% faster. Targeted strikes cover three zones with a single damage check, followed by a fresh 0.94s warning locked to the player's position. Move again to avoid the second strike. No ordinary courtyard payouts here.
 
-Two of three caves contain loot, one guarded. Each grants 18 Gold, 3 Essence, 8 XP and independently rolls 2% Epic Thornblade (22 power, 1.5 speed, Burst). No pity or luck scaling. Optional carrier has a 15% appearance roll per run, 20 seconds to escape on approach or hit, then on defeat grants 32 Gold, 5 Essence, 14 XP and a 12% Mist Carver roll. The exit grants 40 Gold, 6 Essence and 65 XP. Existing caps apply. Full bags convert equipment drops to 2 Essence. Values are initial playtest targets.
+Two of three caves contain loot, one guarded. Each grants 18 Gold, 3 Essence, 8 XP and independently rolls 2% Epic Thornblade (22 power, 1.5 speed, Burst). No pity or luck scaling. Optional carrier has a 15% appearance roll per run, 20 seconds to escape on approach or hit, then on defeat grants 32 Gold, 5 Essence, 14 XP and a 12% Mist Carver roll. The exit grants 40 Gold, 6 Essence and 65 XP. Existing caps apply. Full bags convert optional drops to 2 Essence. Values are initial playtest targets.
 
 ## Progression calibration
 
-The art pass retains the existing economy. Area 1 exits pay resources only. Record run time, side routes discovered, damage taken and optional loot separately. Future boss rewards, weapon XP, evolution and awakening require the simulations in the [roadmap](DEVELOPMENT_ROADMAP.md). No chest pity or new drop guarantee is active.
+The Area 1 trailstone also grants one weapon per clear. Initial odds are Ash Longblade 50%, Vale Thorn 25%, Rainsteel 20%, Tidebreaker 5%. A full inventory keeps the weapon in an equippable Clear stack. Record run time, side routes discovered, damage taken and optional loot separately. Future boss rewards, weapon XP, evolution and awakening require the simulations in the [roadmap](DEVELOPMENT_ROADMAP.md). Chest pity remains disabled.

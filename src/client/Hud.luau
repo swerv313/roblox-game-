@@ -151,7 +151,7 @@ return function(remote)
 			local row = if inventory then ownedRow(entry) else entry
 			local b = button(list,"",0,(i-1)*64,264,58,surface,pale)
 			b.Name = row.id
-			label(b,row.name,12,4,240,26,16,pale)
+			label(b,row.name..(if entry.clearCopies then "  ×"..entry.clearCopies.." · Clear" else ""),12,4,240,26,16,pale)
 			local suffix = if inventory then (if entry.uid==state.equipped then "   ·   Equipped" else "   ·   #"..i)
 				else string.format("   ·   %.6f%%",row.chance*100)
 			label(b,row.rarity..suffix,12,29,247,23,14,color(row.color))

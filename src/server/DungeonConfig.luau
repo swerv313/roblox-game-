@@ -22,6 +22,7 @@ return {
 	rewards={
 		chest={kind="cache",gold=18,essence=3,xp=8,drops={{id="thorn",chance=0.02}}},
 		carrier={kind="bonus",gold=32,essence=5,xp=14,drops={{id="mist",chance=0.12}}},
-		exit={kind="area",gold=40,essence=6,xp=65},
+		exit={kind="area",gold=40,essence=6,xp=65,guaranteed=true,
+			drops={{id="ash",chance=.50},{id="vale",chance=.25},{id="rain",chance=.20},{id="tide",chance=.05}}},
 	},
 }

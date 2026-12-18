@@ -8,6 +8,10 @@ Deliver every approved game change to the shared **RNG DUNGEON** Team Create pla
 
 Save and verify the shared edit, keep source changes on GitHub and record the Studio version, tests and any Studio-only changes in WORKLOAD.md. If the place is unavailable, record integration as pending. A local build alone does not complete delivery. Public publishing requires separate owner approval.
 
+## Scenery and collision
+
+Make new physical scenery solid by default in RNG DUNGEON. Match server collision to visible trunks, roots, rocks, walls, pillars, props and rails, including client-rendered meshes. Back modular walls with continuous solids and keep routes and interaction points accessible. Move the camera forward when obstructed. Never hide a whole obstacle to clear the view. Keep purely decorative effects and soft ground cover passable. Verify contact, gaps, camera visibility and intended openings in Studio before handoff.
+
 ## Before every change
 
 1. Fetch the latest remote state or read it directly on GitHub. Read the full log on `main` and pending workload updates in open PRs and other branches. Repeat before **each** edit, commit, push or merge, including log edits.

@@ -27,10 +27,10 @@ return function(engine,catalog,canAct,send)
 	local states={}
 	local rng=Random.new()
 	local arena
-	local function clear(from,to,character)
+	local function clear(from,to,character,targetModel)
 		local params=RaycastParams.new()
 		params.FilterType=Enum.RaycastFilterType.Exclude
-		params.FilterDescendantsInstances={arena.folder,character}
+		params.FilterDescendantsInstances={arena.folder,character,targetModel}
 		params.RespectCanCollide=true
 		return not workspace:Raycast(from,to-from,params)
 	end
@@ -103,7 +103,7 @@ return function(engine,catalog,canAct,send)
 			local dot=if flat.Magnitude<0.1 then 1 else flat.Unit:Dot(aim)
 			local dist=delta.Magnitude
 			if dist<=range and rules.allowed(move,range,dist,dot,math.abs(delta.Y),config.maxHeight,
-				clear(t.pos,e.pos,t.character)) then
+				clear(t.pos,e.pos,t.character,e.model)) then
 				table.insert(matches,{enemy=e,score=if move.shape=="bolt" then (1-dot)*120+dist*0.04 else dist})
 			end
 		end

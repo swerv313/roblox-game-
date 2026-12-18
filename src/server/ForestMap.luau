@@ -260,12 +260,13 @@ local function build(run,def,rng)
 		part("Grotto",at(53,-0.95,0),v(36,2,27),"354450",stone,true)
 		wall(at(70,14,0),v(1,32,29))
 		for _,sign in {-1,1} do
-			wall(at(53,14,13*sign),v(34,32,1))
+			-- Overlap the perimeter and back wall. No daylight between rock meshes.
+			part("Cave lining",at(50,7,12*sign),v(44,21,6),"31344D",stone,true)
 			for x=34,69,7 do
 				part("Basalt",at(x,5,14*sign),v(10,22,10),"41445C",stone,false,angle(x,sign*9))
 			end
 		end
-		part("Vault",at(53,15,0),v(39,6,33),"293444",stone,true)
+		part("Vault",at(53,15,0),v(48,6,33),"293444",stone,true)
 		part("Root arch",at(34,15,0),v(6,7,28),"384254",stone,true)
 		part("Alcove",at(72,8,0),v(8,22,28),"373D59")
 		for x=10,65,5 do
@@ -504,7 +505,7 @@ local function build(run,def,rng)
 		end
 	end
 	-- Authoritative shapes are independent of the client's mesh budget.
-	local solids={Rampart=true,Crag=true,Cliff=true,Ruin=true,Parapet=true,Coping=true,
+	local solids={Backdrop=true,Horizon=true,Voussoir=true,Moss=true,Standard=true,Rampart=true,Crag=true,Cliff=true,Parapet=true,Coping=true,
 		Cache=true,Lid=true,Runestone=true,Cornice=true,Alcove=true}
 	local function hull(a,size,offset,shape)
 		local frame=a.CFrame*offset
@@ -517,15 +518,26 @@ local function build(run,def,rng)
 		if solids[n] then
 			a.CanCollide,a.CanQuery=true,true
 		elseif n=="Rootstock" then
-			hull(a,v(14,5.6,5.6)*k,cf(0,6*k,0)*angle(0,90),Enum.PartType.Cylinder)
+			hull(a,v(24,8,8)*k,cf(0,10*k,0)*angle(0,90),Enum.PartType.Cylinder)
+			-- Match the seven splayed Blender roots, including the low tips.
+			for j=0,6 do
+				local yaw=j*math.pi*2/7
+				local rot=CFrame.Angles(0,yaw,0)
+				hull(a,v(4,2.95,2.45)*k,rot*cf(4*k,.92*k,0))
+				hull(a,v(3.4,1.32,1.6)*k,rot*cf(7*k,.34*k,-.64*k))
+			end
 		elseif n=="Geode" or n=="Basalt" or n=="Bank" then
-			hull(a,a.Size*v(.80,.85,.78),CFrame.identity)
+			hull(a,a.Size,CFrame.identity)
+		elseif n=="Ruin" and a.Size.Y==6 then
+			hull(a,v(4.2,16,4.4),cf(0,5,0))
+		elseif n=="Ruin" then
+			a.CanCollide,a.CanQuery=true,true
 		elseif n=="Plinth" then
-			hull(a,v(1.94,4.2,1.94),cf(0,1.1,0))
+			hull(a,v(2.25,4.4,2.25),cf(0,1.1,0))
 		elseif n=="Moonwell" then
 			a.CanCollide,a.CanQuery=true,true
 		elseif a:GetAttribute("Kind")=="Arcade" then
-			hull(a,v(3.7,14,3.9)*k,cf(0,7*k,0))
+			hull(a,v(4.35,14,4.25)*k,cf(0,7*k,0))
 		end
 	end
 	local finish=gem(v(prevX,3,prevZ-6),"FFDD75",2)

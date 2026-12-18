@@ -58,6 +58,9 @@ local function create(folder,spec,position)
 		end
 		piece("Spore",vec(0,1.4,0),vec(2,2,2),"FF9477",ball,neon)
 	elseif spec.kind=="sentinel" then
+		local body=piece("Sentinel body",vec(0,.6,0),vec(7,5.4,5.4),"FFFFFF",Enum.PartType.Cylinder)
+		body.Orientation=vec(0,0,90)
+		body.CanCollide,body.Transparency,body.CastShadow=true,1,false
 		piece("Heartwood",vec(0,1,0),vec(5.6,5,3.8),"413049",ball,Enum.Material.Wood)
 		piece("Heart",vec(0,1,-1.8),vec(1.6,1.6,0.6),"FF6591",nil,neon).Orientation=vec(0,0,45)
 		piece("Mask",vec(0,4,-0.7),vec(3.5,2.8,2.3),"684862",ball)
@@ -117,7 +120,7 @@ local function create(folder,spec,position)
 	if kind=="slime" or kind=="sentinel" or kind=="spore" or kind=="scout" or kind=="carrier" then
 		local rest={}
 		for _,p in model:GetChildren() do
-			if p~=root then rest[p]=root.CFrame:ToObjectSpace(p.CFrame) end
+			if p~=root and p.Name~="Sentinel body" then rest[p]=root.CFrame:ToObjectSpace(p.CFrame) end
 		end
 		local arm={Arm=true,Claw=true,Knife=true,Guard=true}
 		pose=function(state,progress,now)

@@ -46,7 +46,7 @@ function EnemyService.new(config,fx,stats,guid,clear)
 		local function valid(t)
 			return t and t.hum.Health>0 and horizontal(t.pos).Magnitude>config.sanctuary
 				and (t.pos-e.home).Magnitude<=spec.leash and math.abs(t.pos.Y-e.pos.Y)<config.maxHeight
-				and clear(e.pos,t.pos,t.character)
+				and clear(e.pos,t.pos,t.character,e.model)
 		end
 		if not valid(target) then
 			if e.target then e.state="Return" end

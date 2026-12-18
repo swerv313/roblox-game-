@@ -65,3 +65,22 @@ local p=db.open(4)
 assert(p.gold==18 and p.discovered.thorn and p.items[2].id=="thorn" and #p.items==2)
 assert(stats.calculate(config,1,p.items[2]).ability=="Burst")
 print("Forest checks",checks,"plus drop, receipt, memory reopen and kit")
+
+local exit=def.rewards.exit
+assert(exit.guaranteed and rules.drop(exit,0)=="ash" and rules.drop(exit,.5)=="vale")
+assert(rules.drop(exit,.75)=="rain" and rules.drop(exit,.95)=="tide")
+for j=0,9999 do assert(catalog.active.byId[rules.drop(exit,j/10000)]) end
+assert(not engine.reward(4,"missing",exit,nil))
+assert(engine.reward(4,"clear",exit,"ash").item=="Ash Longblade")
+assert(not engine.reward(4,"clear",exit,"rain"))
+assert(engine.tune(3,1,1))
+for j=1,3 do
+	local result=engine.reward(4,"full"..j,exit,"tide")
+	assert(result.item=="Tidebreaker" and result.essence==6)
+end
+assert(not engine.reward(4,"full3",exit,"tide"))
+db.close(4)
+local saved=db.open(4)
+assert(#saved.items==4 and saved.items[4].clearCopies==3 and saved.items[3].id=="ash")
+assert(saved.gold==178 and saved.essence==27)
+print("PASS guaranteed clear pool, retries and full-bag stack reopen")

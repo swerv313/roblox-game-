@@ -1,6 +1,17 @@
 # Forest Entrance · Six-clearing test
 
-[Download the standalone Memory build](../releases/phase-03/DungeonRNG-Phase03.rbxlx). RNG DUNGEON · Team Create save 30 · Development. Owner retest pending.
+[Download the standalone Memory build](../releases/phase-03/DungeonRNG-Phase03.rbxlx). RNG DUNGEON · Team Create save 31 · Development. Owner retest pending.
+
+## Version 31 playtest
+
+Finish at the golden trailstone for one weapon in addition to the previous resources. Initial odds are Ash Longblade 50%, Vale Thorn 25%, Rainsteel 20%, Tidebreaker 5%. The optional chest keeps its separate 2% Thornblade chance.
+
+- Push against trunks and roots, rocks, piers and bridge rails. Rotate the camera behind the obstacle and check it stays visible. Small foliage remains passable.
+- Test both sides of the three caves before and after touching each rune. Look for daylight through seams and walk along the inside edge. Only the centre passage should open.
+- Move into the Sentinel from different angles and check that its body blocks movement while melee hits and casts still connect.
+- Finish with an open slot and a full bag. Check the item name on the results panel, equip it, rejoin and check the count. A repeated full-bag reward of the same type increments the Clear stack. Leaving early or dying pays no clear item.
+
+Six isolated layouts passed tree and rock checks, 1,368 cave side casts, gate and lamp clearance checks, and pose checks. Live Studio entry showed six cave walls and no hidden meshes among 216 sampled Twistwood and Bluff0 instances. Local tests covered 10,000 clear samples, duplicate receipts and full-bag Memory reopen. A player-controlled clear, full-bag Development restart and camera sweep still need testing.
 
 ## Version 30 retest
 
@@ -58,7 +69,7 @@ Rojo, Luau compilation, source parity and all existing local regression suites p
 4. Dodge slimes and Spore Blooms. The latter should warn at the original target location. Check reinforcements in clearings two and five. Goblin Scouts and carriers can both be absent.
 5. Find three side paths. Touch the blue entrance rune and verify the curtain opens. Try a guarded chest before and after the guard dies. Check exactly two caches and one payout per chest. A 2% drop is optional.
 6. Clear stage three and awaken the blue Moonwell. Verify the gate stays shut beforehand. Defeat the Sentinel, check the attack change at 50%, then use the trailstone.
-7. Confirm 40 Gold, 6 Essence and 65 XP plus any optional rewards. There is no guaranteed weapon on exit. Verify camera, lighting and sound restore. Try leaving, dying and retrying.
+7. Confirm 40 Gold, 6 Essence and 65 XP plus any optional rewards. Verify one guaranteed clear weapon. Verify camera, lighting and sound restore. Try leaving, dying and retrying.
 8. In Development after installation, verify rewards survive restart. Test real devices, multiplayer isolation and independent-server contention separately. Keep Area 2 on hold.
 
 ## Historical four-clearing report

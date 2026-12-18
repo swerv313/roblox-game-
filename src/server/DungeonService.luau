@@ -148,6 +148,8 @@ return function(engine,canAct,send,refresh,fx,arena,stats)
 			end)
 		end
 		r.drops.carrier=drop(def.rewards.carrier,rng:NextNumber())
+		-- Roll once per instance. Retry the same item if the transaction fails.
+		r.drops.exit=assert(drop(def.rewards.exit,rng:NextNumber()) or def.rewards.exit.drops[#def.rewards.exit.drops].id)
 		prompt(exit,"Finish area","Trailstone",function(who)
 			if who==p and valid(r,exit) and r.open and r.index==#def.rooms and grant(r,"exit",def.rewards.exit) then
 				finish(r,"Trail cleared")

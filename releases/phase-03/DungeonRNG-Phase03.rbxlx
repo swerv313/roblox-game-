@@ -202,7 +202,7 @@ local function sync(player: Player, action: string)
 		luck=engine.luck(p),level=p.level,xp=p.xp,xpNeeded=40+20*p.level,
 		stats=stats.calculate(combatConfig,p.level,stats.equipped(p))}
 	for _,item in p.items do
-		table.insert(public.items,{id=item.id,uid=item.uid,power=item.power,speed=item.speed,rarity=item.rarity})
+		table.insert(public.items,{id=item.id,uid=item.uid,power=item.power,speed=item.speed,rarity=item.rarity,clearCopies=item.clearCopies})
 	end
 	if action=="Sync" or action=="Tuned" then
 		remote:FireClient(player,action,public,engine.rows(p),engine.settings,isOwner(player))
@@ -510,10 +510,10 @@ return function(engine,catalog,canAct,send)
 	local states={}
 	local rng=Random.new()
 	local arena
-	local function clear(from,to,character)
+	local function clear(from,to,character,targetModel)
 		local params=RaycastParams.new()
 		params.FilterType=Enum.RaycastFilterType.Exclude
-		params.FilterDescendantsInstances={arena.folder,character}
+		params.FilterDescendantsInstances={arena.folder,character,targetModel}
 		params.RespectCanCollide=true
 		return not workspace:Raycast(from,to-from,params)
 	end
@@ -586,7 +586,7 @@ return function(engine,catalog,canAct,send)
 			local dot=if flat.Magnitude<0.1 then 1 else flat.Unit:Dot(aim)
 			local dist=delta.Magnitude
 			if dist<=range and rules.allowed(move,range,dist,dot,math.abs(delta.Y),config.maxHeight,
-				clear(t.pos,e.pos,t.character)) then
+				clear(t.pos,e.pos,t.character,e.model)) then
 				table.insert(matches,{enemy=e,score=if move.shape=="bolt" then (1-dot)*120+dist*0.04 else dist})
 			end
 		end
@@ -713,7 +713,8 @@ return {
 	rewards={
 		chest={kind="cache",gold=18,essence=3,xp=8,drops={{id="thorn",chance=0.02}}},
 		carrier={kind="bonus",gold=32,essence=5,xp=14,drops={{id="mist",chance=0.12}}},
-		exit={kind="area",gold=40,essence=6,xp=65},
+		exit={kind="area",gold=40,essence=6,xp=65,guaranteed=true,
+			drops={{id="ash",chance=.50},{id="vale",chance=.25},{id="rain",chance=.20},{id="tide",chance=.05}}},
 	},
 }
 ]]></string>
@@ -927,6 +928,8 @@ return function(engine,canAct,send,refresh,fx,arena,stats)
 			end)
 		end
 		r.drops.carrier=drop(def.rewards.carrier,rng:NextNumber())
+		-- Roll once per instance. Retry the same item if the transaction fails.
+		r.drops.exit=assert(drop(def.rewards.exit,rng:NextNumber()) or def.rewards.exit.drops[#def.rewards.exit.drops].id)
 		prompt(exit,"Finish area","Trailstone",function(who)
 			if who==p and valid(r,exit) and r.open and r.index==#def.rooms and grant(r,"exit",def.rewards.exit) then
 				finish(r,"Trail cleared")
@@ -1120,6 +1123,9 @@ local function create(folder,spec,position)
 		end
 		piece("Spore",vec(0,1.4,0),vec(2,2,2),"FF9477",ball,neon)
 	elseif spec.kind=="sentinel" then
+		local body=piece("Sentinel body",vec(0,.6,0),vec(7,5.4,5.4),"FFFFFF",Enum.PartType.Cylinder)
+		body.Orientation=vec(0,0,90)
+		body.CanCollide,body.Transparency,body.CastShadow=true,1,false
 		piece("Heartwood",vec(0,1,0),vec(5.6,5,3.8),"413049",ball,Enum.Material.Wood)
 		piece("Heart",vec(0,1,-1.8),vec(1.6,1.6,0.6),"FF6591",nil,neon).Orientation=vec(0,0,45)
 		piece("Mask",vec(0,4,-0.7),vec(3.5,2.8,2.3),"684862",ball)
@@ -1179,7 +1185,7 @@ local function create(folder,spec,position)
 	if kind=="slime" or kind=="sentinel" or kind=="spore" or kind=="scout" or kind=="carrier" then
 		local rest={}
 		for _,p in model:GetChildren() do
-			if p~=root then rest[p]=root.CFrame:ToObjectSpace(p.CFrame) end
+			if p~=root and p.Name~="Sentinel body" then rest[p]=root.CFrame:ToObjectSpace(p.CFrame) end
 		end
 		local arm={Arm=true,Claw=true,Knife=true,Guard=true}
 		pose=function(state,progress,now)
@@ -1283,7 +1289,7 @@ function EnemyService.new(config,fx,stats,guid,clear)
 		local function valid(t)
 			return t and t.hum.Health>0 and horizontal(t.pos).Magnitude>config.sanctuary
 				and (t.pos-e.home).Magnitude<=spec.leash and math.abs(t.pos.Y-e.pos.Y)<config.maxHeight
-				and clear(e.pos,t.pos,t.character)
+				and clear(e.pos,t.pos,t.character,e.model)
 		end
 		if not valid(target) then
 			if e.target then e.state="Return" end
@@ -1485,16 +1491,22 @@ local function create(catalog, data, currency, adapter, nextId, sample)
 		for i,receipt in p.receipts do
 			assert(type(i)=="number" and type(receipt)=="string" and #receipt<=64)
 		end
-		assert(#p.items==1+p.rolls+p.dropCount and #p.items<=200 and p.items[1].id==settings.starter)
+		assert(#p.items==1+p.rolls+p.dropCount and p.items[1].id==settings.starter)
 		if p.lastRoll~=nil then
 			assert(type(p.lastRoll)=="number" and p.lastRoll>=0 and p.lastRoll<math.huge)
 		end
 		local owned = {}
+		local overflow,extra={},0
 		local count=0
 		for index, entry in p.items do
 			assert(type(index)=="number" and index%1==0 and index>=1 and index<=#p.items)
 			assert(type(entry.uid)=="string" and #entry.uid>0 and #entry.uid<=64 and not owned[entry.uid])
 			assert(pool.byId[entry.id] and p.discovered[entry.id]==true)
+			if entry.clearCopies~=nil then
+				assert(currency.valid(entry.clearCopies) and entry.clearCopies>=1 and not overflow[entry.id])
+				overflow[entry.id]=true
+				extra+=1
+			end
 			assert(type(entry.power)=="number" and entry.power>0 and entry.power<=1000000)
 			assert(type(entry.speed)=="number" and entry.speed>0 and entry.speed<=1000)
 			local known=false
@@ -1503,7 +1515,7 @@ local function create(catalog, data, currency, adapter, nextId, sample)
 			count+=1
 			owned[entry.uid] = true
 		end
-		assert(count==#p.items)
+		assert(count==#p.items and count-extra<=200)
 		for id, flag in p.discovered do assert(type(id)=='string' and #id>0 and flag==true) end
 		assert(p.equipped==nil or owned[p.equipped])
 	end
@@ -1536,6 +1548,7 @@ local function create(catalog, data, currency, adapter, nextId, sample)
 	end
 	-- Internal only. The live encounter seals its death before invoking this transaction.
 	local function reward(owner,receipt,spec,dropId)
+		if spec.guaranteed and not pool.byId[dropId] then return nil,"Missing clear gear" end
 		local result={}
 		local saved,reason=profiles.update(owner,function(p)
 			if table.find(p.receipts,receipt) then return "Already rewarded" end
@@ -1548,7 +1561,7 @@ local function create(catalog, data, currency, adapter, nextId, sample)
 				result[key]=delta
 			end
 			grant("gold",spec.gold)
-			grant("essence",spec.essence+((dropId and #p.items>=settings.capacity) and 2 or 0))
+			grant("essence",spec.essence+((dropId and not spec.guaranteed and #p.items>=settings.capacity) and 2 or 0))
 			local level=p.level
 			local remaining=spec.xp
 			result.xp=0
@@ -1563,9 +1576,22 @@ local function create(catalog, data, currency, adapter, nextId, sample)
 			if p.level>level then result.level=p.level end
 			if dropId then
 				assert(pool.byId[dropId])
-				if #p.items<settings.capacity then
-					insert(p,dropId)
-					p.dropCount+=1
+				if spec.guaranteed or #p.items<settings.capacity then
+					-- One equippable overflow stack per weapon, independent of normal rolls.
+					local stack
+					if spec.guaranteed then
+						for _,entry in p.items do
+							if entry.id==dropId and entry.clearCopies then stack=entry break end
+						end
+					end
+					if stack then
+						stack.clearCopies+=1
+					else
+						local overflow=spec.guaranteed and #p.items>=settings.capacity
+						insert(p,dropId)
+						p.dropCount+=1
+						if overflow then p.items[#p.items].clearCopies=1 end
+					end
 					result.item=pool.byId[dropId].name
 				else
 					result.full=true
@@ -1856,12 +1882,13 @@ local function build(run,def,rng)
 		part("Grotto",at(53,-0.95,0),v(36,2,27),"354450",stone,true)
 		wall(at(70,14,0),v(1,32,29))
 		for _,sign in {-1,1} do
-			wall(at(53,14,13*sign),v(34,32,1))
+			-- Overlap the perimeter and back wall. No daylight between rock meshes.
+			part("Cave lining",at(50,7,12*sign),v(44,21,6),"31344D",stone,true)
 			for x=34,69,7 do
 				part("Basalt",at(x,5,14*sign),v(10,22,10),"41445C",stone,false,angle(x,sign*9))
 			end
 		end
-		part("Vault",at(53,15,0),v(39,6,33),"293444",stone,true)
+		part("Vault",at(53,15,0),v(48,6,33),"293444",stone,true)
 		part("Root arch",at(34,15,0),v(6,7,28),"384254",stone,true)
 		part("Alcove",at(72,8,0),v(8,22,28),"373D59")
 		for x=10,65,5 do
@@ -2100,7 +2127,7 @@ local function build(run,def,rng)
 		end
 	end
 	-- Authoritative shapes are independent of the client's mesh budget.
-	local solids={Rampart=true,Crag=true,Cliff=true,Ruin=true,Parapet=true,Coping=true,
+	local solids={Backdrop=true,Horizon=true,Voussoir=true,Moss=true,Standard=true,Rampart=true,Crag=true,Cliff=true,Parapet=true,Coping=true,
 		Cache=true,Lid=true,Runestone=true,Cornice=true,Alcove=true}
 	local function hull(a,size,offset,shape)
 		local frame=a.CFrame*offset
@@ -2113,15 +2140,26 @@ local function build(run,def,rng)
 		if solids[n] then
 			a.CanCollide,a.CanQuery=true,true
 		elseif n=="Rootstock" then
-			hull(a,v(14,5.6,5.6)*k,cf(0,6*k,0)*angle(0,90),Enum.PartType.Cylinder)
+			hull(a,v(24,8,8)*k,cf(0,10*k,0)*angle(0,90),Enum.PartType.Cylinder)
+			-- Match the seven splayed Blender roots, including the low tips.
+			for j=0,6 do
+				local yaw=j*math.pi*2/7
+				local rot=CFrame.Angles(0,yaw,0)
+				hull(a,v(4,2.95,2.45)*k,rot*cf(4*k,.92*k,0))
+				hull(a,v(3.4,1.32,1.6)*k,rot*cf(7*k,.34*k,-.64*k))
+			end
 		elseif n=="Geode" or n=="Basalt" or n=="Bank" then
-			hull(a,a.Size*v(.80,.85,.78),CFrame.identity)
+			hull(a,a.Size,CFrame.identity)
+		elseif n=="Ruin" and a.Size.Y==6 then
+			hull(a,v(4.2,16,4.4),cf(0,5,0))
+		elseif n=="Ruin" then
+			a.CanCollide,a.CanQuery=true,true
 		elseif n=="Plinth" then
-			hull(a,v(1.94,4.2,1.94),cf(0,1.1,0))
+			hull(a,v(2.25,4.4,2.25),cf(0,1.1,0))
 		elseif n=="Moonwell" then
 			a.CanCollide,a.CanQuery=true,true
 		elseif a:GetAttribute("Kind")=="Arcade" then
-			hull(a,v(3.7,14,3.9)*k,cf(0,7*k,0))
+			hull(a,v(4.35,14,4.25)*k,cf(0,7*k,0))
 		end
 	end
 	local finish=gem(v(prevX,3,prevZ-6),"FFDD75",2)
@@ -3292,74 +3330,27 @@ local light=game:GetService("Lighting")
 local remote=game.ReplicatedStorage:WaitForChild("DungeonRun")
 local rgb=Color3.fromHex
 local mint,gold,pale,ink=rgb("8AF5C7"),rgb("FFD584"),rgb("F1F7EA"),rgb("112C30")
--- Decorative meshes have CanQuery off. Test the view segment against nearby
--- oriented bounds without making scenery intercept attacks or aiming rays.
+-- Keep the scenery visible and bring the camera inside the nearest solid.
 local function cameraClearance(folder,player)
-	local names={Crown0=true,Drape=true,Arcade=true,Bluff0=true,Moonleaf=true,
-		Bough=true,Ivy=true,Geode=true,Twistwood=true,Ruin=true}
-	local buckets,hidden={},{}
-	local function register(a)
-		if not names[a.Name] or not a:IsA("BasePart") then return end
-		local z=math.floor(a.Position.Z/32)
-		buckets[z]=buckets[z] or {}
-		buckets[z][a]=true
-	end
-	local added=folder.DescendantAdded:Connect(register)
-	for _,a in folder:GetDescendants() do register(a) end
-	local function obscures(a,eye,delta)
-		local frame=a.CFrame
-		local size=a.Size*.5+Vector3.one*.72
-		if a.Name=="Twistwood" then
-			frame*=CFrame.new(0,a.Size.Y*.43,0)
-			size=Vector3.new(4.8,a.Size.Y*.5,4.8)
-		end
-		local o,d=frame:PointToObjectSpace(eye),frame:VectorToObjectSpace(delta)
-		local lo,hi=0,1
-		for _,key in {"X","Y","Z"} do
-			if math.abs(d[key])<.001 then
-				if math.abs(o[key])>size[key] then return false end
-			else
-				local u,w=(-size[key]-o[key])/d[key],(size[key]-o[key])/d[key]
-				lo,hi=math.max(lo,math.min(u,w)),math.min(hi,math.max(u,w))
-				if lo>hi then return false end
-			end
-		end
-		return true
-	end
 	local run=game:GetService("RunService")
-	local function restore(a)
-		if a.Parent and a.LocalTransparencyModifier==1 and not a:GetAttribute("ArtPlaced")
-			and not (a.Name=="Bough" and a.Parent:FindFirstChild("Twistwood")) then
-			a.LocalTransparencyModifier=hidden[a]
-		end
-		hidden[a]=nil
-	end
+	local params=RaycastParams.new()
+	params.FilterType=Enum.RaycastFilterType.Include
+	params.FilterDescendantsInstances={folder}
+	params.RespectCanCollide=true
 	run:BindToRenderStep("ForestClearance",Enum.RenderPriority.Camera.Value+1,function()
 		local cam=workspace.CurrentCamera
-		local head=player.Character and player.Character:FindFirstChild("Head")
-		if not cam or not head then return end
-		local eye=cam.CFrame.Position
-		local delta=head.Position-eye
-		for a in hidden do
-			if not a.Parent or not obscures(a,eye,delta) then restore(a) end
-		end
-		local z=math.floor(eye.Z/32)
-		for j=z-2,z+2 do
-			if not buckets[j] then continue end
-			for a in buckets[j] do
-				if not a.Parent then buckets[j][a]=nil
-				elseif a.LocalTransparencyModifier<1 and (a.Position-eye).Magnitude<48 and obscures(a,eye,delta) then
-					hidden[a]=a.LocalTransparencyModifier
-					a.LocalTransparencyModifier=1
-				end
-			end
+		if not cam or not folder.Parent or not player.Character or
+			cam.CameraSubject~=player.Character:FindFirstChildOfClass("Humanoid") or
+			cam.CameraType~=Enum.CameraType.Custom or game:GetService("VRService").VREnabled then return end
+		local focus=cam.Focus.Position
+		local delta=cam.CFrame.Position-focus
+		if delta.Magnitude<.55 then return end
+		local hit=workspace:Spherecast(focus,.42,delta,params)
+		if hit then
+			cam.CFrame=CFrame.new(focus+delta.Unit*math.max(.1,hit.Distance-.08))*cam.CFrame.Rotation
 		end
 	end)
-	return function()
-		run:UnbindFromRenderStep("ForestClearance")
-		added:Disconnect()
-		for a in hidden do restore(a) end
-	end
+	return function() run:UnbindFromRenderStep("ForestClearance") end
 end
 local function timeText(t)
 	return ("%02d:%02d"):format(math.floor(t/60),math.floor(t%60))
@@ -3672,7 +3663,7 @@ return function(remote)
 			local row = if inventory then ownedRow(entry) else entry
 			local b = button(list,"",0,(i-1)*64,264,58,surface,pale)
 			b.Name = row.id
-			label(b,row.name,12,4,240,26,16,pale)
+			label(b,row.name..(if entry.clearCopies then "  ×"..entry.clearCopies.." · Clear" else ""),12,4,240,26,16,pale)
 			local suffix = if inventory then (if entry.uid==state.equipped then "   ·   Equipped" else "   ·   #"..i)
 				else string.format("   ·   %.6f%%",row.chance*100)
 			label(b,row.rarity..suffix,12,29,247,23,14,color(row.color))

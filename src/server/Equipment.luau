@@ -83,16 +83,22 @@ local function create(catalog, data, currency, adapter, nextId, sample)
 		for i,receipt in p.receipts do
 			assert(type(i)=="number" and type(receipt)=="string" and #receipt<=64)
 		end
-		assert(#p.items==1+p.rolls+p.dropCount and #p.items<=200 and p.items[1].id==settings.starter)
+		assert(#p.items==1+p.rolls+p.dropCount and p.items[1].id==settings.starter)
 		if p.lastRoll~=nil then
 			assert(type(p.lastRoll)=="number" and p.lastRoll>=0 and p.lastRoll<math.huge)
 		end
 		local owned = {}
+		local overflow,extra={},0
 		local count=0
 		for index, entry in p.items do
 			assert(type(index)=="number" and index%1==0 and index>=1 and index<=#p.items)
 			assert(type(entry.uid)=="string" and #entry.uid>0 and #entry.uid<=64 and not owned[entry.uid])
 			assert(pool.byId[entry.id] and p.discovered[entry.id]==true)
+			if entry.clearCopies~=nil then
+				assert(currency.valid(entry.clearCopies) and entry.clearCopies>=1 and not overflow[entry.id])
+				overflow[entry.id]=true
+				extra+=1
+			end
 			assert(type(entry.power)=="number" and entry.power>0 and entry.power<=1000000)
 			assert(type(entry.speed)=="number" and entry.speed>0 and entry.speed<=1000)
 			local known=false
@@ -101,7 +107,7 @@ local function create(catalog, data, currency, adapter, nextId, sample)
 			count+=1
 			owned[entry.uid] = true
 		end
-		assert(count==#p.items)
+		assert(count==#p.items and count-extra<=200)
 		for id, flag in p.discovered do assert(type(id)=='string' and #id>0 and flag==true) end
 		assert(p.equipped==nil or owned[p.equipped])
 	end
@@ -134,6 +140,7 @@ local function create(catalog, data, currency, adapter, nextId, sample)
 	end
 	-- Internal only. The live encounter seals its death before invoking this transaction.
 	local function reward(owner,receipt,spec,dropId)
+		if spec.guaranteed and not pool.byId[dropId] then return nil,"Missing clear gear" end
 		local result={}
 		local saved,reason=profiles.update(owner,function(p)
 			if table.find(p.receipts,receipt) then return "Already rewarded" end
@@ -146,7 +153,7 @@ local function create(catalog, data, currency, adapter, nextId, sample)
 				result[key]=delta
 			end
 			grant("gold",spec.gold)
-			grant("essence",spec.essence+((dropId and #p.items>=settings.capacity) and 2 or 0))
+			grant("essence",spec.essence+((dropId and not spec.guaranteed and #p.items>=settings.capacity) and 2 or 0))
 			local level=p.level
 			local remaining=spec.xp
 			result.xp=0
@@ -161,9 +168,22 @@ local function create(catalog, data, currency, adapter, nextId, sample)
 			if p.level>level then result.level=p.level end
 			if dropId then
 				assert(pool.byId[dropId])
-				if #p.items<settings.capacity then
-					insert(p,dropId)
-					p.dropCount+=1
+				if spec.guaranteed or #p.items<settings.capacity then
+					-- One equippable overflow stack per weapon, independent of normal rolls.
+					local stack
+					if spec.guaranteed then
+						for _,entry in p.items do
+							if entry.id==dropId and entry.clearCopies then stack=entry break end
+						end
+					end
+					if stack then
+						stack.clearCopies+=1
+					else
+						local overflow=spec.guaranteed and #p.items>=settings.capacity
+						insert(p,dropId)
+						p.dropCount+=1
+						if overflow then p.items[#p.items].clearCopies=1 end
+					end
 					result.item=pool.byId[dropId].name
 				else
 					result.full=true

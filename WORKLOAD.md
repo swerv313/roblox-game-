@@ -29,6 +29,7 @@ Say “done for the day” to save your own handoff. Your next project chat star
 - **Owner** RLGSwerve (@swerv313) · main and RNG DUNGEON · collision, caves, placement, Blender and creature visuals · Depends on version 27
 - 2026-12-18 18:21 UTC · Planned · Address walk-through scenery, lingering cave rock, lamps and loose walls. Preserve Sentinel balance and saves.
 - 2026-12-18 18:21 UTC · In progress · ForestMap, DungeonService, Blender kit and renderer, EncounterModels and motion, tests, docs and Memory build. Next verify routes and animations.
+- 2026-12-18 18:24 UTC · In progress · ForestMap and DungeonService cave clearance, rising briars, solid scenery and lamps. forest_kit.py, forest_render.lua and ForestArt rebuilt in Blender. EncounterModels and EnemyService posing. All local suites, Rojo and build checks passed. Next Studio probes. Shared editor reports v28, target sources match GitHub.
 
 ### swerv313-020 · Area 1 playtest fixes · Done
 - **Owner** RLGSwerve (@swerv313) · main and RNG DUNGEON · Area 1 camera, scenery, slime, cache diagnosis and Sentinel · Depends on version 26

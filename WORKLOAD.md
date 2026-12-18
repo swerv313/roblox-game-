@@ -25,13 +25,14 @@ Say “done for the day” to save your own handoff. Your next project chat star
 
 ## Tasks
 
-### swerv313-022 · Forest solids and clear loot · In progress
+### swerv313-022 · Forest solids and clear loot · Done
 - **Owner** RLGSwerve (@swerv313) · main and RNG DUNGEON · ForestMap, ForestHud, DungeonService/Config, inventory, tests, docs and AGENTS · Depends on version 30
 - 2026-12-18 18:32 UTC · Planned · Seal scenery and cave gaps, remove camera disappearance, guarantee clear gear, require solid future scenery.
 - 2026-12-18 18:32 UTC · In progress · Inspect live v30 geometry and reward transaction, then test Studio and Memory build. Preserve profiles and optional drops.
 - 2026-12-18 18:32 UTC · In progress · Include Bootstrap.server, Hud and Equipment for full-bag clear stacks, CombatService and EncounterModels for Sentinel contact. Found camera hide loop and undersized trunk and rock shapes. Next replace fade with camera clearance, test receipt and stack reopen.
 - 2026-12-18 18:34 UTC · In progress · Updated ForestMap, ForestHud, EncounterModels, CombatService and EnemyService, DungeonConfig/Service, Equipment, Bootstrap.server, Hud and tests/forest.luau. Local suites, 10k clear rolls, stacked overflow reopen, duplicate claim and build passed. Next shared Studio checks.
 - 2026-12-18 18:36 UTC · In progress · Saved Team Create 31 and verified target sources. Six-seed Studio regression, 1,368 cave side casts and live Development entry passed. Updated forest_geometry.studio.lua, AGENTS, README, docs/AREA_1, BALANCE, CHANGELOG and DATA_SCHEMA. Next verify main and Memory release. Full live clear and full bag restart pending.
+- 2026-12-18 18:37 UTC · Done · Read back all 19 files on main d861307, including Memory build. Local regression suite passed. Next player retest camera and physical contact, golden trailstone clear and full-bag Development rejoin. No public publish.
 
 ### swerv313-021 · Area 1 polish · Done
 - **Owner** RLGSwerve (@swerv313) · main and RNG DUNGEON · collision, caves, placement, Blender and creature visuals · Depends on version 27

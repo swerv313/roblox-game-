@@ -57,3 +57,9 @@ CombatService passes its existing enemy factory, one-enemy AI step, stat service
 ForestHud layers a timer, objective, personal lighting and a local zoom cap and ambient AudioPlayer loops over the existing combat controls. Its lobby card and results never grant rewards. See [test scope](AREA_1.md).
 
 DungeonRules.center defines the winding corridor shared by geometry and server bounds. ForestMap creates physical perimeter walls, sealed cave doors, the Moonwell and moving wisps. DungeonService handles player-bound interactions and objective changes. Spore Bloom and Sentinel windups store server-selected circles, sent to the player before a horizontal distance check on impact. Overlapping circles from one attack apply damage once. ForestHud restores previous zoom, atmosphere, fog and time on a result.
+
+## Forest rendering
+
+ForestMap owns the server floor, stones, boundaries and objective seals. ForestHud applies player-local lighting and restores it on exit. Twistwood creates a reusable client mesh from Blender ring data. The server supplies native branches that remain visible if creation fails. Geometry has no authority over collision, rewards or profiles.
+
+Run `blender --background --factory-startup --python twistwood.py -- ../../outputs` from the repository root. Inspect Twistwood.blend and compare the two lines of rings.txt to strips and points in src/client/Twistwood.luau. The format uses 12 vertices per ring and hundredths of a stud in Y-up coordinates. Test client access and memory fallback before distribution.

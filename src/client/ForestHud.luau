@@ -48,7 +48,7 @@ return function(gui,top,bar,bag,resize,panel,label,button)
 	toast.AnchorPoint,toast.Position=Vector2.new(0.5,0),UDim2.fromScale(0.5,0.25)
 	local note=label(toast,"",6,0,328,42,14,gold,true)
 	local player=game.Players.LocalPlayer
-	local skyFog
+	local previousAmbient,skyFog,outdoor,bloom
 	local zoom,oldFog,oldStart,oldColor
 	local id,start,theme,count,tint,music,stop,oldTime
 	local serial=0
@@ -74,13 +74,26 @@ return function(gui,top,bar,bag,resize,panel,label,button)
 		elseif action=="Start" then
 			id,start,theme,count=a,b,c,d
 			card.Visible,hud.Visible,bag.Visible=false,true,false
+			task.spawn(function()
+				local folder=workspace:WaitForChild("Forest_"..player.UserId,5)
+				if id==a then require(script.Parent.Twistwood)(folder) end
+			end)
 			oldTime=light.ClockTime
+			previousAmbient=light.Ambient
+			outdoor=light.OutdoorAmbient
+			light.Ambient,light.OutdoorAmbient=rgb("969CA6"),rgb("ABBCC8")
+			bloom=Instance.new("BloomEffect")
+			bloom.Intensity,bloom.Size,bloom.Threshold,bloom.Parent=0.11,18,1.45,light
 			zoom=player.CameraMaxZoomDistance
 			player.CameraMaxZoomDistance=math.min(zoom,15)
+			local camera=workspace.CurrentCamera
+			if camera and player.Character and camera.CameraSubject==player.Character:FindFirstChildOfClass("Humanoid") and not game:GetService("VRService").VREnabled then
+				camera.CFrame=CFrame.lookAt(camera.CFrame.Position,camera.CFrame.Position+Vector3.new(-0.51,-0.21,-1))
+			end
 			skyFog=light:FindFirstChildOfClass("Atmosphere")
 			if skyFog then skyFog.Parent=nil end
 			oldFog,oldStart,oldColor=light.FogEnd,light.FogStart,light.FogColor
-			light.FogStart,light.FogEnd,light.FogColor=24,112,rgb("536398")
+			light.FogStart,light.FogEnd,light.FogColor=22,174,rgb("7AB9DE")
 			tint=Instance.new("ColorCorrectionEffect",light)
 			music,stop=score(gui)
 			resize()
@@ -94,7 +107,7 @@ return function(gui,top,bar,bag,resize,panel,label,button)
 			header.Text=("FOREST ENTRANCE    /    %d OF %d"):format(a,count)
 			objective.Text=if d then "Awaken the blue Moonwell" elseif a==count and b>0 then "Defeat the Briar Sentinel" elseif b>0 then "Break the seal  ·  "..b..(if b==1 then " enemy" else " enemies") elseif a<count then "Gate open  ·  follow the path" else "Use the golden trailstone"
 			local t=(a-1)/math.max(1,count-1)
-			light.ClockTime=({Sunlit=16.1,Mystical=17.1,Twilight=17.6})[theme]+t*0.6
+			light.ClockTime=({Sunlit=13.2,Mystical=14.6,Twilight=16.2})[theme]+t*0.6
 			tint.TintColor=rgb(({Sunlit="FFF4D8",Mystical="C7EEFF",Twilight="F4DEFF"})[theme]):Lerp(rgb("EFBDFF"),t*0.68)
 			tint.Contrast=0.06+t*0.07
 			music(c)
@@ -103,6 +116,8 @@ return function(gui,top,bar,bag,resize,panel,label,button)
 				tint:Destroy()
 				stop()
 				light.ClockTime=oldTime
+				light.Ambient,light.OutdoorAmbient=previousAmbient,outdoor
+				bloom:Destroy()
 				player.CameraMaxZoomDistance=zoom
 				if skyFog then skyFog.Parent=light end
 				light.FogStart,light.FogEnd,light.FogColor=oldStart,oldFog,oldColor

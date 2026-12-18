@@ -1,22 +1,28 @@
 # Forest Entrance · Six-clearing test
 
-[Download the standalone Memory build](../releases/phase-03/DungeonRNG-Phase03.rbxlx). This revision is staged for RNG DUNGEON. Team Create 15 was still in use during testing.
+[Download the standalone Memory build](../releases/phase-03/DungeonRNG-Phase03.rbxlx). RNG DUNGEON · Team Create save 22 · Development. Owner retest pending.
 
 ## Playtest feedback and changes
 
 The owner finished the four-clearing build in 1:17 without opening a cache. The run paid 65 XP, 40 Gold and 6 Essence and the Development HUD confirmed Saved. Admin covered the Forest button at the exact same coordinates. The new design separates the buttons and replaces the portal with an expedition table.
 
-The trail now spans 933 studs of forward travel with alternating bends and six gates. Turquoise and violet tree crowns, lantern blossoms, drifting winged lights, crystals and fog frame the trail. Zoom is limited to 15 studs inside. Wind and water textures replace the percussion and chime loop. Follow blue lights to an entrance rune, then explore beyond the roots. Two of three caves contain loot, one guarded. A Moonwell requires interaction after clearing the third group. A Briar Sentinel ends the area. It is separate from the future Ancient Forest Guardian. See [balance](BALANCE.md) for mechanics and odds.
+The trail now spans 933 studs of forward travel with alternating bends and six gates. The trail opens between roots with a lantern bridge, spring, cascade and spray. Ivy, drifting wisps, blue mushrooms, violet seals and banners mark bends as the light shifts toward corruption. Zoom is limited to 15 studs inside. Wind and water textures replace the percussion and chime loop. Follow blue lights to an entrance rune, then explore beyond the roots. Two of three caves contain loot, one guarded. A Moonwell requires interaction after clearing the third group. A Briar Sentinel ends the area. It is separate from the future Ancient Forest Guardian. See [balance](BALANCE.md) for mechanics and odds.
+
+## Shared Studio check · 18 December 2026
+
+The save operation returned version 22. The editor's loaded PlaceVersion still read 18. Verified all 28 script sources in the open editor with the shared Development override. No public publish. The isolated build retains Memory.
+
+The Studio test entered from the lobby via the normal remote with a weapon equipped. Admin and Forest had separate desktop bounds. Zoom changed from 128 to 15. The character walked to the far bank. Leaving restored ambient light and zoom and removed the run folder. Fixed a double translation that detached branches from trunks and reduced lantern glare. The final Play check used native trees because the Mesh & Image API was disabled. The custom Blender file reopened with 996 vertices and 1,936 triangles. A temporary Studio Edit test created the mesh. Verify visual placement in Play with API access before relying on it. No settings changed by Codex.
 
 ## Tests and limits
 
-Rojo, Luau compilation, source parity and all existing local regression suites passed. The forest suite ran 4,500 counted checks across 500 plans plus route continuity, Scout boundary, drop and persistence assertions. A detached Studio server harness built the map and exercised six stages, reinforcements, shrine, three rune doors, guard locks, repeat claims, exit and cleanup using simulated kills, interactions and rewards. It did not change the live playtest or save data. Actual player traversal, timing, visuals, mix, camera and performance still need live verification. Independent-server profile contention remains outstanding. No changes to class systems, base character art, vault or full dungeon progression.
+Rojo, Luau compilation, source parity and all existing local regression suites passed. The forest suite ran 4,500 counted checks across 500 plans plus route continuity, Scout boundary, drop and persistence assertions. A detached Studio server harness built the map and exercised six stages, reinforcements, shrine, three rune doors, guard locks, repeat claims, exit and cleanup using simulated kills, interactions and rewards. It did not change the live playtest or save data. Full traversal, timing, all lighting variants, audio mix, camera clearance and device performance need owner verification. Independent-server profile contention remains outstanding. No changes to class systems, base character art, vault or full dungeon progression.
 
 ## Studio checklist
 
-1. Open the Memory build and press F5. Verify no errors. On a creator account in the shared place, check that Admin and Forest sit beside each other at desktop and compact sizes.
+1. Press F5 in shared RNG DUNGEON for Development, or use the Memory build for isolated testing. Verify no errors. On a creator account in the shared place, check that Admin and Forest sit beside each other at desktop and compact sizes.
 2. Equip a weapon. Open Forest from the button and again from the map table. Enter once and try zooming all the way out. Inspect the horizon from the start, bends, caves and last arch.
-3. Time a blind run and record weapon, level, duration and damage. Check trees, fairy movement, ambient audio, visibility of danger circles and natural route cues. Confirm simply holding forward cannot reach the end.
+3. Check the opening camera, waterfall, bridge stairs, roots and path at normal zoom. Time a blind run and record weapon, level, duration and damage. Check trees, fairy movement, ambient audio, visibility of danger circles and natural route cues. Confirm simply holding forward cannot reach the end.
 4. Dodge slimes and Spore Blooms. The latter should warn at the original target location. Check reinforcements in clearings two and five. Goblin Scouts and carriers can both be absent.
 5. Find three side paths. Touch the blue entrance rune and verify the curtain opens. Try a guarded chest before and after the guard dies. Check exactly two caches and one payout per chest. A 2% drop is optional.
 6. Clear stage three and awaken the blue Moonwell. Verify the gate stays shut beforehand. Defeat the Sentinel, check the attack change under 45%, then use the trailstone.

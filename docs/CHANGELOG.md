@@ -1,5 +1,9 @@
 # Changes
 
+## 18 December 2026 · Forest Entrance · Team Create save 22
+
+Installed the six-clearings build and refined the opening crossing, falling water, tree placement, amber lamps, violet gate seals, light transition, camera and Sentinel silhouette. Included an optional Blender tree with native fallback. Updated the [progression roadmap](DEVELOPMENT_ROADMAP.md). [Checks and open items](AREA_1.md). No reward, storage or schema changes.
+
 ## Area 1 revision · standalone test
 
 Replaced the portal with a map table and separated Admin and Forest. Added winding terrain, a 15-stud camera limit, hanging blooms, drifting wisps, ambient audio, interactive caves, a Moonwell and a closing mini-boss. Reduced Scout frequency and recovery healing. Dungeon economy, profiles and later areas remain unchanged.

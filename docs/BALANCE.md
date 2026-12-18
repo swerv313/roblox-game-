@@ -50,3 +50,7 @@ These are initial tuning values. Loot ignores roll luck. Full bags convert a suc
 The original owner clear took 1:17 without caches. Target 3–5 minutes exploring. Six clearings have 3–4, 3–4, 3–4, 4–5, 4–5 and one Sentinel respectively. Two more enemies join the second and fifth. Seals restore 12 HP. A single Scout can replace a normal enemy in clearings 2–5 with 18% probability per run. The carrier is a separate roll. Slimes have 92 HP and deal 11 base damage. Spore Blooms have 88 HP and warn for 1.15 seconds before hitting a six-stud circle for 14. The 560 HP Sentinel alternates slams with ranged strikes and adds multiple zones at 45% health. No ordinary courtyard payouts here.
 
 Two of three caves contain loot, one guarded. Each grants 18 Gold, 3 Essence, 8 XP and independently rolls 2% Epic Thornblade (22 power, 1.5 speed, Burst). No pity or luck scaling. Optional carrier has a 15% appearance roll per run, 20 seconds to escape on approach or hit, then on defeat grants 32 Gold, 5 Essence, 14 XP and a 12% Mist Carver roll. The exit grants 40 Gold, 6 Essence and 65 XP. Existing caps apply. Full bags convert equipment drops to 2 Essence. Values are initial playtest targets.
+
+## Progression calibration
+
+The art pass retains the existing economy. Area 1 exits pay resources only. Record run time, side routes discovered, damage taken and optional loot separately. Future boss rewards, weapon XP, evolution and awakening require the simulations in the [roadmap](DEVELOPMENT_ROADMAP.md). No chest pity or new drop guarantee is active.

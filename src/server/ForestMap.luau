@@ -45,32 +45,41 @@ local function build(run,def,rng)
 	end
 	local ball=Enum.PartType.Ball
 	local function branch(a,b,w,h,m)
-		return part("Bough",(a+b)/2,v(w,w,(b-a).Magnitude+w*0.54),h,m,false,CFrame.lookAt(a,b),ball)
+		return part("Bough",(a+b)/2,v(w,w,(b-a).Magnitude+w*0.54),h,m,false,CFrame.lookAt(a,b).Rotation,ball)
 	end
 	local function tree(x,z,k,dark)
 		local p=v(x,0,z)
 		local s=if x>center(def,z) then -1 else 1
 		local function at(dx,dy,dz) return p+v(dx*s,dy,dz)*k end
-		local bark=if dark then "392139" else "38294A"
-		local tip=if dark then "FF7DAF" else "75FADC"
-		branch(at(-2,-6,0),at(2,16,0),7*k,bark,wood)
-		branch(at(2,10,0),at(-3,29,2),5*k,bark,wood)
+		local bark=if dark then "643A58" else "563930"
+		local tip=if dark then "BB5782" else "729344"
+		local anchor=part("Rootstock",p,v(k,k,k),bark,wood,false,angle(if s==1 then 0 else 180,0))
+		anchor.Transparency=1
+		branch(at(-2,-6,0),at(2,16,0),7*k,bark,wood).Parent=anchor
+		branch(at(2,10,0),at(-3,29,2),5*k,bark,wood).Parent=anchor
 		for _,j in {-1,1} do
-			branch(at(0,5,0),at(7,0,j*6),2.8*k,bark,wood)
-			branch(at(0,11,0),at(10,17,j*5),3.6*k,bark,wood)
-			branch(at(9,16,j*5),at(14,25,j*6),2.5*k,bark,wood)
-			branch(at(2,4,1*j),at(5,1,j*4),0.28*k,tip,glow)
+			branch(at(0,5,0),at(7,0,j*6),2.8*k,bark,wood).Parent=anchor
+			branch(at(0,11,0),at(10,17,j*5),3.6*k,bark,wood).Parent=anchor
+			branch(at(9,16,j*5),at(14,25,j*6),2.5*k,bark,wood).Parent=anchor
+			branch(at(2,4,1*j),at(5,1,j*4),0.28*k,tip,grass)
 		end
-		local colors=if dark then {"302447","583063","943C77","D95791"} else {"142D4C","275174","287D88","75CEC1"}
+		for j=1,3 do
+			local endX=3+math.sin(j*2)
+			branch(at(3,1,j-2),at(endX,8,j-2),0.16*k,tip,grass)
+			branch(at(endX,8,j-2),at(6,14,j*1.4-2.8),0.12*k,tip,grass)
+		end
+		local colors=if dark then {"302447","583063","943C77","D95791"} else {"133B36","205743","32734B","659344"}
 		for i=1,4 do
 			local dx=if i==4 then -2 else 12+4*math.sin(i*4)
 			part("Moonleaf",at(dx,20+i*2,(i-2)*6),v(27,10,24)*k,colors[i],grass,false,angle(z+i*38,6*i-12),ball)
 		end
-		for i=1,5 do
-			local t=11+i*1.5
+		for i=1,3 do
+			local t=rng:NextNumber(8,15)+i*0.8
 			local low=rng:NextNumber(9,18)
-			branch(at(t,23,i-4),at(t,low,i-4),0.28*k,colors[3],grass)
-			part("Lantern blossom",at(t,low,i-4),v(0.6,1.5,0.6)*k,tip,glow,false,nil,ball)
+			branch(at(t,23,i-4),at(t,low,i-4),0.48*k,colors[3],grass)
+			for j=-1,1 do
+				part("Ivy",at(t+j*0.39,low+math.abs(j)*1.4,i-4),v(0.91,2.15,0.41)*k,colors[if j==1 then 3 else 4],grass,false,angle(i*37,-36*j),ball)
+			end
 		end
 	end
 	local function fairy(p,h)
@@ -98,6 +107,73 @@ local function build(run,def,rng)
 	local function mushroom(p,h)
 		part("Stem",p+v(0,0.48,0),v(0.32,1,0.32),"FFE1BD",wood)
 		part("Cap",p+v(0,1,0),v(1.48,0.72,1.48),h,glow,false,nil,Enum.PartType.Ball)
+	end
+	local function lamp(p)
+		part("Plinth",p+v(0,1,0),v(1.9,2,1.9),"58616A")
+		part("Lintel",p+v(0,2,0),v(2.25,0.4,2.25),"96947D")
+		for _,y in {2.35,3.94} do part("Iron",p+v(0,y,0),v(1.45,0.22,1.45),"392D31",Enum.Material.Metal) end
+		local flame=part("Amber",p+v(0,3.14,0),v(1,1.45,1),"EE9335",glow)
+		for _,s in {-1,1} do
+			part("Iron corner",p+v(0.55*s,3.14,0.55),v(0.13,1.47,0.13),"352731",wood)
+			part("Iron corner",p+v(0.55*s,3.14,-0.55),v(0.13,1.47,0.13),"352731",wood)
+			part("Lattice",p+v(0,3.14,0.53),v(0.1,1.85,0.1),"472B1B",wood,false,angle(0,35*s))
+		end
+		part("Finial",p+v(0,4.21,0),v(0.61,0.61,0.61),"A56D36",Enum.Material.Metal,false,angle(45,45))
+		local l=Instance.new("PointLight")
+		l.Color,l.Range,l.Brightness,l.Parent=rgb("FFAD56"),12,0.92,flame
+	end
+	local function crossing()
+		local frame=CFrame.lookAt(v(-10,0,-21),v(-21,0,-32))
+		local function at(x,y,z) return frame*v(x,y,z) end
+		local function block(name,x,y,z,size,h,m,solid)
+			return part(name,at(x,y,z),size,h,m,solid,frame.Rotation)
+		end
+		local pool=block("Spring",0,0.08,0,v(46,0.1,17),"138DA6",Enum.Material.Glass)
+		pool.Transparency=0.19
+		for i=-5,5 do
+			local y=2.05-0.071*i*i
+			block("Causeway",0,y-1,2*i,v(13,2,2.04),if i%2==0 then "85867F" else "686E72",Enum.Material.Cobblestone,true)
+			for _,s in {-1,1} do
+				block("Parapet",6*s,y+0.5,2*i,v(1.1,1.45,2),"555E63")
+				block("Coping",6*s,y+1.31,2*i,v(1.45,0.33,1.97),if (i+s)%3==0 then "688349" else "939688")
+			end
+		end
+		for _,s in {-1,1} do
+			for _,j in {-1,1} do
+				lamp(at(6*s,0.3,10*j))
+				for i=1,6 do
+					local p=at(s*(7+i*2.65),0,j*(9+math.sin(i)))
+					part("Bank",p,v(4,2+math.cos(i),3),"43555B",stone,false,angle(i*28,17),ball)
+					if i%3==1 then mushroom(p+v(0,0.78,0),"298BEF") end
+					for k=-1,1 do
+						branch(p+v(0,0,1),p+v(k,2.7-0.5*k*k,1),0.55,"72AD51",grass)
+					end
+				end
+			end
+			for i=1,14 do
+				local p=at(s*(8+i%10),0.16,6*math.sin(i*7))
+				part("Ripple",p,v(1.2,0.04,0.11),"58E3F2",glow,false,frame.Rotation)
+				if i%3==0 then part("Lily",p+v(0,0,0.8),v(0.08,1.35,1.35),"61964E",grass,false,angle(0,90),Enum.PartType.Cylinder) end
+			end
+		end
+		for i=-2,2 do
+			local top=if math.abs(i)==2 then 18 else 13
+			block("Crag",-24,top/2,i*4,v(8,top,4.1),"3B5260")
+			block("Moss",-24,top,i*4,v(8.5,1,4.5),"537E42",grass)
+		end
+		for j=-8,8 do
+			local sheet=block("Falls",-19.6+0.26*math.sin(j),6.7,j*0.68,v(0.52,13.5,0.84),if j%3==0 then "B7F6FF" else "4BB8E4",Enum.Material.Ice)
+			sheet.Transparency=0.23
+			part("Foam",at(-19,0.42,j*0.68),v(3,1.3,2),"B8F7FF",Enum.Material.Ice,false,nil,ball)
+		end
+		local spray=Instance.new("ParticleEmitter")
+		spray.Texture="rbxasset://textures/particles/smoke_main.dds"
+		spray.Rate,spray.Speed,spray.Lifetime=18,NumberRange.new(2,5),NumberRange.new(1,2)
+		spray.Size,spray.Transparency=NumberSequence.new(2,6),NumberSequence.new(0.62,1)
+		spray.Color=ColorSequence.new(rgb("B5EAFF"))
+		spray.Parent=block("Mist",-18,0.32,0,v(2,0.35,12),"A0F7FF",glow)
+		tree(13,-9,1.15,false)
+		tree(-12,7,1.05,false)
 	end
 	local function cave(i,r)
 		local s,z=r.cave,r.z
@@ -142,7 +218,7 @@ local function build(run,def,rng)
 		run.chests[i]=chest
 	end
 	local last=def.rooms[#def.rooms].z-64
-	part("Forest floor",v(0,-1.02,last/2),v(280,2.08,100-last),"204451",grass,true)
+	part("Forest floor",v(0,-1.02,last/2),v(280,2.08,100-last),"497141",grass,true)
 	for _,z in {15,last} do
 		local x=center(def,z)
 		wall(v(x,15,z),v(88,36,1))
@@ -169,12 +245,12 @@ local function build(run,def,rng)
 			if (15-z)%16==0 and not gap then
 				local dark=z< -470
 				local pos=v(a+s*36,3,z)
-				part("Geode",pos,v(19,rng:NextInteger(16,37),25),if dark then "3D3057" else "354365",stone,false,angle(z,13*s),ball)
-				if (15-z)%32==0 then tree(a+s*30,z,rng:NextNumber(0.92,1.3),dark) end
+				part("Geode",pos,v(14,rng:NextInteger(10,21),19),if dark then "3D3057" else "354365",stone,false,angle(z,13*s),ball)
+				if (15-z)%32==0 and z~=-17 then tree(a+s*rng:NextInteger(22,26),z,rng:NextNumber(0.98,1.46),dark) end
 			end
 		end
 	end
-	arch(0,9,"B3BDCC")
+	crossing()
 	local prevX,prevZ=0,8
 	for i,r in def.rooms do
 		local dark=i>=3
@@ -192,8 +268,23 @@ local function build(run,def,rng)
 			end
 		end
 		arch(nx,gate,if dark then "736482" else "BCC4BB")
-		local seal=part("Seal",v(nx,8,gate),v(15,16,0.6),if dark then "D857EE" else "36DAD7",glow,true)
-		seal.Transparency=0.74
+		local seal=part("Seal",v(nx,8,gate),v(15,16,0.6),if dark then "BD378A" else "7431D9",glow,true)
+		seal.Transparency=0.36
+		for _,side in {-1,1} do
+			lamp(v(nx+side*8,0,gate+4))
+			local p=v(nx+side*12,10,gate+5)
+			part("Standard",p,v(3.6,10,0.25),"532454",Enum.Material.Fabric)
+			part("Rod",p+v(0,5,0),v(4.7,0.26,0.4),"B68F50",wood)
+			for j=-1,1 do
+				branch(p+v(0,-2,0.2),p+v(j*1.36,2-math.abs(j),0.2),0.21,"F0BE67",wood)
+				local a=v(nx+side*(5+j),16-j*j,gate+2.4)
+				branch(a,a-v(0,4+2*math.sin(j+i),0),0.87,"497944",grass)
+			end
+			for _,up in {-1,1} do
+				part("Sigil",v(nx+side*1.8,8+up*1.8,gate+0.42),v(0.26,5.18,0.18),"FF91F4",glow,false,angle(0,45*side*up)).Parent=seal
+			end
+		end
+		gem(v(nx,8,gate+0.6),"FFC0EF",1).Parent=seal
 		run.gates[i]=seal
 		for _,s in {-1,1} do
 			local outside=r.x+36*s
@@ -232,17 +323,19 @@ local function build(run,def,rng)
 				local ox=if i>1 then def.rooms[i-1].gate else 0
 				return center(def,at)+ox*(1-t)^4+r.gate*t^4+6*math.sin(t*2*math.pi)
 			end
+			if i==1 and d<=-12 and d>=-28 then continue end
 			local x=trail(d)
 			local slope=(trail(d-1)-trail(d+1))/2
+			part("Worn earth",v(x,-0.47,d),v(14,1.13,10*math.sqrt(1+slope*slope)),if dark then "594358" else "786847",Enum.Material.Ground,false,angle(-math.deg(math.atan(slope)),0),ball)
 			for _,s in {-1,1} do
-				part("Paver",v(x+s*2.4,-0.2,d),v(4.6,0.55,3.9*math.sqrt(1+slope*slope)),if dark then "625971" else "858C7E",stone,false,angle(-math.deg(math.atan(slope))+rng:NextInteger(-5,5),0))
+				part("Paver",v(x+s*rng:NextNumber(1.7,2.9),-0.11,d+rng:NextNumber(-0.55,0.55)),v(rng:NextNumber(5.4,7.1),0.57,5.4*math.sqrt(1+slope*slope)),if dark then "625971" elseif rng:NextInteger(0,1)==1 then "929184" else "747E7A",stone,false,angle(-math.deg(math.atan(slope))+rng:NextInteger(-14,14),0),ball)
 				if rng:NextNumber()<0.42 then continue end
 				local edge=v(x+s*rng:NextInteger(7,15),0,d)
 				for j=-1,1 do
 					part("Fern",edge+v(0.45*j,0.55,0),v(0.62,2.5-math.abs(j)*0.55,0.31),
 						if dark then "528087" elseif j==0 then "94C64F" else "478445",grass,false,angle(d,-42*j),Enum.PartType.Ball)
 				end
-				if rng:NextNumber()<0.3 then mushroom(edge+v(1,0,1),if dark then "FE729A" else "FFAF68") end
+				if rng:NextNumber()<0.3 then mushroom(edge+v(1,0,1),if dark then "FE729A" else "53C9FF") end
 			end
 		end
 		prevX,prevZ=nx,gate-4

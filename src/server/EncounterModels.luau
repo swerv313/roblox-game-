@@ -51,7 +51,9 @@ local function create(folder,spec,position)
 			piece("Arm",vec(s*3.45,0.9,0),vec(2,6,2.4),"47334C",nil,Enum.Material.Wood).Orientation=vec(0,0,19*s)
 			piece("Root",vec(s*1.45,-1.5,0),vec(1.9,3.1,2.4),"37273C")
 			for j=1,4 do
-				piece("Thorn",vec(s*(1+j*0.6),5.7-j*0.44,0),vec(0.74,4,0.8),"905180",ball).Orientation=vec(0,0,-j*14*s)
+				local thorn=piece("Thorn",vec(s*(1+j*0.6),5.7-j*0.44,0),vec(0.74,4,0.8),"B35288")
+				thorn.Orientation=vec(0,0,-j*14*s)
+				Instance.new("SpecialMesh",thorn).MeshType=Enum.MeshType.Sphere
 			end
 		end
 	elseif spec.kind=="carrier" or spec.kind=="scout" then

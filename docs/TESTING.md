@@ -90,3 +90,7 @@ There is no public currency, luck or settings grant command. The automated fixtu
 When production is separately authorized, set its universe ID in server configuration and select Production for that deployment. Never publish that configuration for Studio testing. Studio blocks Production before obtaining any store. Development rejects the configured production ID. Access privacy must be verified in Creator Dashboard. The script cannot enforce the experience's audience.
 
 The [README](../README.md) gives exact automated commands. The distribution and schema checks run offline. The Python harness simulates remotes, and tests/persistence.luau injects fake time, budget, errors and lock conflicts.
+
+## Forest art regression
+
+Check the [Area 1 checklist](AREA_1.md) in shared Studio. Compare native and mesh trees where available. Verify the root silhouettes, entry sightline, fall mist, lamp exposure, walked crossing, seal removal, cave cues and return to normal zoom and lighting. Repeat entry and inspect client memory. Keep device performance, full traversal and owner acceptance open until measured.

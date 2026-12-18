@@ -35,3 +35,7 @@ For armour, accessories, dungeons, crafting, mastery, quests, achievements, muta
 ## Area 1 compatibility
 
 No schema or namespace change. Forest cache, carrier and trailstone transactions use v3 receipts (server GUID plus source), dropCount, discovered, items, Gold, Essence, level and XP. Thornblade is resolvable by ID at every luck setting but excluded from free rolls. Existing autosave and release commit the draft. A crash before a confirmed save can lose pending changes. No active run, seed, full dungeon completion, materials or unlock record is persisted in this area test.
+
+## Migration gate for future inventory
+
+This revision leaves v3 intact. Before fusion, replace the one-item-per-award count invariant with explicit earned and consumed accounting. Preserve identity for equipped and invested items, starter ownership and receipts. Verify round trips from existing profiles, partial failures, overflow recovery and conservation before rollout.

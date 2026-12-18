@@ -1,10 +1,10 @@
 # Dungeon RNG · Phase 03 · Forest Entrance playtest
 
-**Shared development** uses RNG DUNGEON in Team Create, place ID 138463859862025. Keep existing scene objects and teammates' work. Team Create version 15 uses **Development** with real saves in Studio. [Shared configuration](config/shared/StorageConfig.luau) replaces the standalone StorageConfig in this place only. [Verification results](docs/DEV_VERIFICATION.md). The standalone Rojo project and test file use Memory by default.
+**Shared development** uses RNG DUNGEON in Team Create, place ID 138463859862025. Keep existing scene objects and teammates' work. Team Create save 22 uses **Development** with real saves in Studio. [Shared configuration](config/shared/StorageConfig.luau) replaces the standalone StorageConfig in this place only. [Verification results](docs/DEV_VERIFICATION.md). The standalone Rojo project and test file use Memory by default.
 
 **Owner testing** — [Download the isolated test build](https://raw.githubusercontent.com/swerv313/roblox-game-/main/releases/phase-03/DungeonRNG-Phase03.rbxlx), then follow [Forest Entrance checklist](docs/AREA_1.md). For independent testing use a separate private universe. Never connect this Rojo test map to the shared scene.
 
-The six-clearing revision is available in the standalone build. Team Create installation is pending the end of the current playtest. Choose **Forest → Enter forest** or inspect the expedition table with a weapon equipped. The golden trailstone finishes Area 1. Areas 2–4 await owner review. [Area 1 report](docs/AREA_1.md).
+The six-clearing revision is in shared RNG DUNGEON and the standalone build. Press Play in Studio. Choose **Forest → Enter forest** or inspect the expedition table with a weapon equipped. The golden trailstone finishes Area 1. Areas 2–4 await owner review. [Area 1 report](docs/AREA_1.md).
 
 [Phase 02 report](docs/PHASE_02.md) · [Data schema](docs/DATA_SCHEMA.md) · [Architecture](docs/ARCHITECTURE.md) · [Admin controls](docs/ADMIN.md) · [Design](docs/GAME_DESIGN.md) · [Balance](docs/BALANCE.md) · [Roadmap](docs/DEVELOPMENT_ROADMAP.md) · [Changes](docs/CHANGELOG.md)
 

@@ -17,3 +17,7 @@ The [starter](../00_START_HERE.txt) and numbered design files at repository root
 ## Area 1 · Forest Entrance
 
 A readable stone trail around cliffs through six clearings gradually darkens from one of three starting moods. Follow glowing mushrooms into side passages without a minimap. The optional cache locations and guard, enemy groups and rare fleeing carrier vary between visits. Touch a blue rune to part a cave curtain. Awaken the Moonwell in clearing three and defeat the Briar Sentinel in clearing six. The golden trailstone ends the preview. [Review and acceptance](AREA_1.md).
+
+## Art and progression direction
+
+Use warm lights to mark travel, cyan growth to invite exploration and violet seals to show locked exits. Frame the approach with roots, water, broken masonry and canopy silhouettes. Alternate bends with broader combat spaces. Keep danger telegraphs visible. [Future progression](DEVELOPMENT_ROADMAP.md) supports rolling and dungeon play through separate sources and guaranteed paths for required materials.

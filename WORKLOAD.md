@@ -28,6 +28,7 @@ Say “done for the day” to save your own handoff. Your next project chat star
 ### swerv313-022 · Forest solids and clear loot · In progress
 - **Owner** RLGSwerve (@swerv313) · main and RNG DUNGEON · ForestMap, ForestHud, DungeonService/Config, inventory, tests, docs and AGENTS · Depends on version 30
 - 2026-12-18 18:32 UTC · Planned · Seal scenery and cave gaps, remove camera disappearance, guarantee clear gear, require solid future scenery.
+- 2026-12-18 18:32 UTC · In progress · Inspect live v30 geometry and reward transaction, then test Studio and Memory build. Preserve profiles and optional drops.
 
 ### swerv313-021 · Area 1 polish · Done
 - **Owner** RLGSwerve (@swerv313) · main and RNG DUNGEON · collision, caves, placement, Blender and creature visuals · Depends on version 27

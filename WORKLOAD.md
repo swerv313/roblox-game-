@@ -28,6 +28,7 @@ Say “done for the day” to save your own handoff. Your next project chat star
 ### swerv313-021 · Area 1 polish · In progress
 - **Owner** RLGSwerve (@swerv313) · main and RNG DUNGEON · collision, caves, placement, Blender and creature visuals · Depends on version 27
 - 2026-12-18 18:21 UTC · Planned · Address walk-through scenery, lingering cave rock, lamps and loose walls. Preserve Sentinel balance and saves.
+- 2026-12-18 18:21 UTC · In progress · ForestMap, DungeonService, Blender kit and renderer, EncounterModels and motion, tests, docs and Memory build. Next verify routes and animations.
 
 ### swerv313-020 · Area 1 playtest fixes · Done
 - **Owner** RLGSwerve (@swerv313) · main and RNG DUNGEON · Area 1 camera, scenery, slime, cache diagnosis and Sentinel · Depends on version 26

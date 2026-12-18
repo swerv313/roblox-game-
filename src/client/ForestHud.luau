@@ -76,14 +76,17 @@ return function(gui,top,bar,bag,resize,panel,label,button)
 			card.Visible,hud.Visible,bag.Visible=false,true,false
 			task.spawn(function()
 				local folder=workspace:WaitForChild("Forest_"..player.UserId,5)
-				if id==a then require(script.Parent.Twistwood)(folder) end
+				if id==a then
+					task.spawn(require(script.Parent.ForestArt),folder)
+					require(script.Parent.Twistwood)(folder)
+				end
 			end)
 			oldTime=light.ClockTime
 			previousAmbient=light.Ambient
 			outdoor=light.OutdoorAmbient
-			light.Ambient,light.OutdoorAmbient=rgb("969CA6"),rgb("ABBCC8")
+			light.Ambient,light.OutdoorAmbient=rgb("9299A5"),rgb("ABBCC8")
 			bloom=Instance.new("BloomEffect")
-			bloom.Intensity,bloom.Size,bloom.Threshold,bloom.Parent=0.11,18,1.45,light
+			bloom.Intensity,bloom.Size,bloom.Threshold,bloom.Parent=0.09,18,1.6,light
 			zoom=player.CameraMaxZoomDistance
 			player.CameraMaxZoomDistance=math.min(zoom,15)
 			local camera=workspace.CurrentCamera
@@ -93,7 +96,7 @@ return function(gui,top,bar,bag,resize,panel,label,button)
 			skyFog=light:FindFirstChildOfClass("Atmosphere")
 			if skyFog then skyFog.Parent=nil end
 			oldFog,oldStart,oldColor=light.FogEnd,light.FogStart,light.FogColor
-			light.FogStart,light.FogEnd,light.FogColor=22,174,rgb("7AB9DE")
+			light.FogStart,light.FogEnd,light.FogColor=28,191,rgb("76ACD4")
 			tint=Instance.new("ColorCorrectionEffect",light)
 			music,stop=score(gui)
 			resize()

@@ -1,6 +1,6 @@
 # Forest Entrance · Six-clearing test
 
-[Download the standalone Memory build](../releases/phase-03/DungeonRNG-Phase03.rbxlx). RNG DUNGEON · Team Create save 23 · Development. Owner retest pending.
+[Download the standalone Memory build](../releases/phase-03/DungeonRNG-Phase03.rbxlx). RNG DUNGEON · Team Create save 26 · Development. Owner retest pending.
 
 ## Playtest feedback and changes
 
@@ -8,9 +8,17 @@ The owner finished the four-clearing build in 1:17 without opening a cache. The 
 
 The trail now spans 933 studs of forward travel with alternating bends and six gates. The trail opens between roots with a lantern bridge, spring, cascade and spray. Ivy, drifting wisps, blue mushrooms, violet seals and banners mark bends as the light shifts toward corruption. Zoom is limited to 15 studs inside. Wind and water textures replace the percussion and chime loop. Follow blue lights to an entrance rune, then explore beyond the roots. Two of three caves contain loot, one guarded. A Moonwell requires interaction after clearing the third group. A Briar Sentinel ends the area. It is separate from the future Ancient Forest Guardian. See [balance](BALANCE.md) for mechanics and odds.
 
+## Blender scenery · Team Create 26
+
+Follow the flagstones past the lantern bridge and waterfall. The second clearing has a cascade opposite its cave. The Moonwell has a stone ring and tree crest. Broken arcades line the fourth clearing. Look for the cave under a fringe of leaves in the fifth, then the tall arch and paired banners in the Sentinel court. The late forest shifts toward violet and rose. The six gates still open through combat and objectives.
+
+Studio camera inspections covered the six clearings during iteration. These views did not advance a character through the encounters. On the final build a fresh Play loaded all seven scenery meshes and Twistwood. One run contained 3,096 non-colliding, non-queryable, non-touchable mesh instances. Six solid seals had removable trim. Entry, walking across the bridge, leaving, folder cleanup, restoration of ambient light and zoom, and repeat entry passed. All local suites and Rojo parity passed. Save returned version 26 and 29 script sources matched in the open editor with the Development override. The isolated release uses Memory.
+
+Test the route at normal zoom and low graphics, inspect cave and gate clearance after unlocking, check boss telegraphs against the foliage, and measure frame pacing and memory across repeated runs on mobile. A full owner combat run, physical devices and independent-server profile contention remain open. No public publish.
+
 ## Shared Studio check · 18 December 2026
 
-The save operation returned version 22. The editor's loaded PlaceVersion still read 18. Verified all 28 script sources in the open editor with the shared Development override. No public publish. The isolated build retains Memory.
+The earlier save operation returned version 22. The editor's loaded PlaceVersion still read 18. Verified all 28 script sources in the open editor with the shared Development override. No public publish. The isolated build retains Memory.
 
 The Studio test entered from the lobby via the normal remote with a weapon equipped. Admin and Forest had separate desktop bounds. Zoom changed from 128 to 15. The character walked to the far bank. Leaving restored ambient light and zoom and removed the run folder. Fixed a double translation that detached branches from trunks and reduced lantern glare. The version 22 Play check used native trees because the Mesh & Image API was disabled. The custom Blender file reopened with 996 vertices and 1,936 triangles. A temporary Studio Edit test created the mesh. The owner enabled Mesh & Image APIs. Version 23 corrects the root offset and hides late-arriving fallback branches. In a fresh Twilight Studio Play test, all 71 custom trees loaded within 0.01 stud of their anchors. Entrance visuals, walking across the bridge and leaving passed. The full run still awaits owner review.
 

@@ -25,7 +25,7 @@ local function build(run,def,rng)
 		a.Transparency=1
 	end
 	local function gem(p,h,scale)
-		local a=part("Shard",p,v(1,2.7,1)*scale,h,glow,false,angle(45,18))
+		local a=part("Shard",p,v(1,2.7,1)*scale,h,glow,false,angle(45,18),Enum.PartType.Ball)
 		local l=Instance.new("PointLight")
 		l.Color,l.Range,l.Brightness,l.Parent=a.Color,10*scale,1.15,a
 		return a
@@ -33,7 +33,7 @@ local function build(run,def,rng)
 	local function arch(x,z,shade)
 		for _,s in {-1,1} do
 			local p=v(x+s*8,0,z)
-			part("Pier",p+v(0,5,0),v(3,10,4),shade,stone,true)
+			part("Pier",p+v(0,5,0),v(3,10,4),shade,stone,true):SetAttribute("Side",s)
 			for _,y in {1,9} do part("Cornice",p+v(0,y,0),v(4,2,5),"8F999A") end
 			gem(p+v(0,5,2.2),"53FEE0",0.8)
 		end
@@ -71,7 +71,7 @@ local function build(run,def,rng)
 		local colors=if dark then {"302447","583063","943C77","D95791"} else {"133B36","205743","32734B","659344"}
 		for i=1,4 do
 			local dx=if i==4 then -2 else 12+4*math.sin(i*4)
-			part("Moonleaf",at(dx,20+i*2,(i-2)*6),v(27,10,24)*k,colors[i],grass,false,angle(z+i*38,6*i-12),ball)
+			part("Moonleaf",at(dx,23+i*2,(i-2)*6),v(27,10,24)*k,colors[i],grass,false,angle(z+i*38,6*i-12),ball)
 		end
 		for i=1,3 do
 			local t=rng:NextNumber(8,15)+i*0.8
@@ -175,6 +175,86 @@ local function build(run,def,rng)
 		tree(13,-9,1.15,false)
 		tree(-12,7,1.05,false)
 	end
+	-- Non-colliding dressing. These placements never consume encounter randomness.
+	local function relic(kind,p,k,yaw)
+		local a=part("ForestRelic",p,v(k,k,k),"314461",stone,false,angle(yaw or 0,0))
+		a.Transparency=1
+		a:SetAttribute("Kind",kind)
+	end
+	local function cascade(p,side,h)
+		for i=-2,2 do
+			local q=p+v(0,0,i*4)
+			local y=if math.abs(i)==2 then h+4 else h
+			part("Crag",q+v(0,y/2,0),v(8,y,4.1),"465568",stone,false,angle(if side==1 then 180 else 0,0))
+			part("Moss",q+v(0,y,0),v(8.4,.77,4.25),"617938",grass)
+		end
+		local foot=p-v(side*5,0,0)
+		for i=-7,7 do
+			local col=if i%4==0 then "96D7FA" else "449DCB"
+			local sheet=part("Falls",foot+v(side*.41*math.sin(i),h/2,i*.75),v(1.41,h+.6,.84),col,Enum.Material.Ice)
+			sheet.Transparency=.27
+			part("Foam",foot+v(-side,.3,i*.75),v(3.6,1,1.1),"9FEEFF",Enum.Material.Ice,false,nil,ball)
+		end
+		local pool=part("Basin",foot+v(-side*3,.03,0),v(16,.28,23),"1C9CB1",Enum.Material.Glass,false,nil,ball)
+		pool.Transparency=.19
+		local spray=Instance.new("ParticleEmitter")
+		spray.Texture="rbxasset://textures/particles/smoke_main.dds"
+		spray.Size,spray.Transparency=NumberSequence.new(2,8),NumberSequence.new(.65,1)
+		spray.Rate,spray.Lifetime,spray.Speed=10,NumberRange.new(1,2),NumberRange.new(2,4)
+		spray.Parent=pool
+		for _,j in {-1,1} do
+			relic("Brush0",foot+v(-side*6,0,10*j),1.6,35*j)
+			relic("Mycena",foot+v(-side*7,0,8*j),1.4,16*j)
+		end
+	end
+	local function landmarks(i,r)
+		local p=v(r.x,0,r.z)
+		local side=if r.cave then -r.cave elseif i==3 then 1 else -1
+		if i==2 or i==3 or i==5 then cascade(p+v(side*32,0,-5),side,if i==3 then 21 else 14) end
+		for _,j in {-1,1} do
+			for k=-1,1 do
+				relic("Crown0",p+v(j*38,23+3*math.cos(i+k),k*22),22,31*i+17*k)
+				relic("Drape",p+v(j*31,21,k*22),1.56,90*j)
+			end
+		end
+		if r.cave then
+			for _,j in {-1,1} do
+				local q=p+v(r.cave*31,0,j*10)
+				relic("Arcade",q,.86,90*j)
+				relic("Bluff0",q+v(5*r.cave,12,j*2),9,30*j)
+				relic("Brush1",q-v(7*r.cave,0,0),1.52,90)
+				relic("Drape",q+v(2*r.cave,15,-5*j),1.24,90)
+				relic("Brush1",q,.88,90)
+				lamp(q-v(3*r.cave,0,0))
+			end
+			lamp(p+v(57*r.cave,0,7))
+			for j=-2,2 do
+				relic("Drape",p+v(31*r.cave,13,3*j),.71,90)
+				relic("Brush0",p+v((19+j*4)*r.cave,0,6+math.sin(j)),.83,j*36)
+			end
+		end
+		if i==4 or i==6 then
+			for _,s in {-1,1} do
+				for j=-1,1 do
+					local q=p+v(26*s,0,j*17)
+					relic("Arcade",q,1.1+.13*j,if s==1 then 180 else 0)
+					relic("Masonry",q,1,90)
+					relic("Brush1",q-v(s*4,0,0),1.4,90)
+				end
+				lamp(p+v(18*s,0,-17))
+			end
+		end
+		if i==6 then
+			relic("Halo",p+v(0,11,-39),1.52)
+			relic("Crest",p+v(0,20,-38),1.43)
+		end
+		for _,s in {-1,1} do
+			relic("Drape",p+v(r.gate+s*6,17,-40),.79)
+			relic("Brush0",p+v(r.gate+s*11,0,-36),1.4,4)
+			relic("Brush1",p+v(r.gate+s*16,0,-35),1.3,-15)
+			relic("Mycena",p+v(r.gate+s*9,0,-35),1.13,23)
+		end
+	end
 	local function cave(i,r)
 		local s,z=r.cave,r.z
 		local function at(x,y,d) return v(r.x+s*x,y,z+d) end
@@ -218,7 +298,7 @@ local function build(run,def,rng)
 		run.chests[i]=chest
 	end
 	local last=def.rooms[#def.rooms].z-64
-	part("Forest floor",v(0,-1.02,last/2),v(280,2.08,100-last),"497141",grass,true)
+	part("Forest floor",v(0,-1.02,last/2),v(280,2.08,100-last),"578244",grass,true)
 	for _,z in {15,last} do
 		local x=center(def,z)
 		wall(v(x,15,z),v(88,36,1))
@@ -246,11 +326,26 @@ local function build(run,def,rng)
 				local dark=z< -470
 				local pos=v(a+s*36,3,z)
 				part("Geode",pos,v(14,rng:NextInteger(10,21),19),if dark then "3D3057" else "354365",stone,false,angle(z,13*s),ball)
-				if (15-z)%32==0 and z~=-17 then tree(a+s*rng:NextInteger(22,26),z,rng:NextNumber(0.98,1.46),dark) end
+				if (15-z)%32==0 and z~=-17 then
+					local offset=rng:NextInteger(22,26)
+					for index,room in def.rooms do
+						if math.abs(z-room.z+43)<24 then offset=34 end
+						if (index==2 or index==3 or index==5) and s==(if room.cave then -room.cave else 1)
+							and math.abs(z-room.z+5)<16 then offset=42 end
+					end
+					tree(a+s*offset,z,rng:NextNumber(0.98,1.46),dark)
+				end
 			end
 		end
 	end
 	crossing()
+	for _,s in {-1,1} do
+		for j=1,4 do
+			relic("Brush0",v(s*(6+j*.8)-j,0,-j*2),.76+j*.12,33*j)
+		end
+		relic("Mycena",v(6*s,0,-1),1.16,37*s)
+		relic("Arcade",v(-30+s*19,0,-48),1.2,if s==1 then 192 else -12)
+	end
 	local prevX,prevZ=0,8
 	for i,r in def.rooms do
 		local dark=i>=3
@@ -268,12 +363,22 @@ local function build(run,def,rng)
 			end
 		end
 		arch(nx,gate,if dark then "736482" else "BCC4BB")
-		local seal=part("Seal",v(nx,8,gate),v(15,16,0.6),if dark then "BD378A" else "7431D9",glow,true)
-		seal.Transparency=0.36
+		local seal=part("Seal",v(nx,8,gate),v(15,16,0.6),if dark then "771948" else "431989",glow,true)
+		seal.Transparency=if i==6 then 0 else 0.24
+		local aura=Instance.new("PointLight")
+		aura.Brightness,aura.Color,aura.Range,aura.Parent=2,rgb(if i==6 then "FF438A" else "AA5AFF"),19,seal
+		for j=1,2 do
+			local portal=part("VeilLight",v(nx,8,gate-j*1.3),v(12-j,15-j,.12),"7523DF",glow)
+			portal.Transparency=.91
+			portal.Parent=seal
+		end
 		for _,side in {-1,1} do
 			lamp(v(nx+side*8,0,gate+4))
-			local p=v(nx+side*12,10,gate+5)
-			part("Standard",p,v(3.6,10,0.25),"532454",Enum.Material.Fabric)
+			local p=v(nx+side*12,10,gate+7.4)
+			part("Standard",p,v(4.2,10,0.25),"532454",Enum.Material.Fabric)
+			for _,j in {-1,1} do
+				part("Gilt",p+v(2*j,0,.16),v(.11,10,.09),"D1AA58",Enum.Material.Metal)
+			end
 			part("Rod",p+v(0,5,0),v(4.7,0.26,0.4),"B68F50",wood)
 			for j=-1,1 do
 				branch(p+v(0,-2,0.2),p+v(j*1.36,2-math.abs(j),0.2),0.21,"F0BE67",wood)
@@ -281,7 +386,7 @@ local function build(run,def,rng)
 				branch(a,a-v(0,4+2*math.sin(j+i),0),0.87,"497944",grass)
 			end
 			for _,up in {-1,1} do
-				part("Sigil",v(nx+side*1.8,8+up*1.8,gate+0.42),v(0.26,5.18,0.18),"FF91F4",glow,false,angle(0,45*side*up)).Parent=seal
+				part("Sigil",v(nx+side*1.8,8+up*1.8,gate+0.42),v(0.26,5.18,0.18),"FF70BE",glow,false,angle(0,45*side*up)).Parent=seal
 			end
 		end
 		gem(v(nx,8,gate+0.6),"FFC0EF",1).Parent=seal
@@ -311,11 +416,12 @@ local function build(run,def,rng)
 			motes.Parent=air
 			for j=1,3 do
 				local p=v(r.x+s*(20+j),0,z+14+j*5)
-				part("Ruin",p+v(0,j,0),v(3,2*j,3),"8B938A",stone,false,angle(14,j*4))
+				part("Ruin",p+v(0,j,0),v(3,2*j,3),"8B938A",stone,false,angle(14,j*4)):SetAttribute("Side",s)
 				part("Lichen",p+v(0,j*2,0),v(3.3,0.6,3.4),"739453",grass)
 			end
 			gem(v(r.x+s*21,2,z+17),if dark then "EF539C" else "59FDF5",1.3)
 		end
+		landmarks(i,r)
 		if r.cave then cave(i,r) end
 		for d=prevZ,gate,-4 do
 			local function trail(at)
@@ -326,6 +432,12 @@ local function build(run,def,rng)
 			if i==1 and d<=-12 and d>=-28 then continue end
 			local x=trail(d)
 			local slope=(trail(d-1)-trail(d+1))/2
+			if d==prevZ-32 and i>1 then
+				local side=if i%2==0 then -1 else 1
+				lamp(v(x+side*8,0,d))
+				relic("Masonry",v(x+side*14,0,d-2),.8,-math.deg(math.atan(slope)))
+				relic("Arcade",v(x-side*15,0,d),.91,if side==1 then 0 else 180)
+			end
 			part("Worn earth",v(x,-0.47,d),v(14,1.13,10*math.sqrt(1+slope*slope)),if dark then "594358" else "786847",Enum.Material.Ground,false,angle(-math.deg(math.atan(slope)),0),ball)
 			for _,s in {-1,1} do
 				part("Paver",v(x+s*rng:NextNumber(1.7,2.9),-0.11,d+rng:NextNumber(-0.55,0.55)),v(rng:NextNumber(5.4,7.1),0.57,5.4*math.sqrt(1+slope*slope)),if dark then "625971" elseif rng:NextInteger(0,1)==1 then "929184" else "747E7A",stone,false,angle(-math.deg(math.atan(slope))+rng:NextInteger(-14,14),0),ball)

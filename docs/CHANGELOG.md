@@ -1,5 +1,9 @@
 # Changes
 
+## 18 December 2026 · Blender scenery · Team Create 26
+
+Dressed six Forest Entrance clearings with mossy cliffs, broken arcades, waterfall pools, layered canopy, lantern-lit caves, blue fungi, a Moonwell crest and a Sentinel shrine. Added the reproducible Blender kit, client rendering template and shared mesh cache. [Tests and limitations](AREA_1.md).
+
 ## 18 December 2026 · Forest Entrance · Team Create save 22
 
 Installed the six-clearings build and refined the opening crossing, falling water, tree placement, amber lamps, violet gate seals, light transition, camera and Sentinel silhouette. Included an optional Blender tree with native fallback. Updated the [progression roadmap](DEVELOPMENT_ROADMAP.md). [Checks and open items](AREA_1.md). No reward, storage or schema changes.

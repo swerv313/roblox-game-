@@ -28,6 +28,7 @@ Say “done for the day” to save your own handoff. Your next project chat star
 ### swerv313-019 · Forest art · In progress
 - **Owner** RLGSwerve (@swerv313) · main and RNG DUNGEON · Area 1 all six clearings · Depends on version 23 and Blender 5.3.1
 - 2026-12-18 11:03 UTC · Planned · Blender scenery kit, client rendering, forest map and lighting, Memory release and docs. Preserve gameplay and teammates. Next build and inspect in Studio.
+- 2026-12-18 11:03 UTC · In progress · Verified shared baseline and GitHub. Add stones, ruins, foliage, shrine and water details. Tests pending.
 
 ### swerv313-018 · Area 1 revision · Done
 - **Owner** RLGSwerve (@swerv313) · **Branch / PR** main and RNG DUNGEON

@@ -28,6 +28,7 @@ Say “done for the day” to save your own handoff. Your next project chat star
 ### swerv313-020 · Area 1 playtest fixes · In progress
 - **Owner** RLGSwerve (@swerv313) · main and RNG DUNGEON · Area 1 camera, scenery, slime, cache diagnosis and Sentinel · Depends on version 26
 - 2026-12-18 11:21 UTC · Planned · Owner 4:14 Twilight run, 23 defeats and no caches. Check second clearing cache selection, fix clipping and strengthen Sentinel. No save or drop rate changes.
+- 2026-12-18 11:21 UTC · In progress · Reviewing DungeonConfig, DungeonRules, DungeonService, ForestMap, ForestHud, EnemyService, EncounterModels, effects and tests. Next verify in Studio, refresh docs and Memory build.
 
 ### swerv313-019 · Forest art · Done
 - **Owner** RLGSwerve (@swerv313) · main and RNG DUNGEON · Area 1 all six clearings · Depends on version 23 and Blender 5.3.1

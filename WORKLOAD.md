@@ -33,6 +33,7 @@ Say “done for the day” to save your own handoff. Your next project chat star
 - 2026-12-17 11:08 UTC · In progress · Local revision to DungeonConfig, DungeonRules, ForestMap, DungeonService, EnemyService, EncounterModels, Lobby, ForestHud, CombatEffects and tests/forest. Rojo and regression suites passed. Built unparented map in Studio. Shared edit pending active play session. Next isolate encounter checks.
 - 2026-12-17 11:10 UTC · In progress · Area 1 revision on GitHub including Memory release, script changes and revised documentation. Rojo and Luau passed. Detached Studio harness passed gate, cave, shrine, reward replay and cleanup checks. Live Studio install pending current playtest. Next verify main and shared delivery.
 - 2026-12-18 10:46 UTC · Planned · RLGSwerve · Finish existing Area 1 revision with staged ForestMap, ForestHud and EncounterModels refinements, shared Studio test, standalone release and approved roadmap amendments. Dependencies Team Create 18 matches GitHub with Development override. Tests baseline compared. No overlapping PRs. Next install and test.
+- 2026-12-18 10:46 UTC · In progress · Owner approved design plan documentation. Validate the three staged scripts and update README, docs, workload and release. Tests pending. Later areas and gameplay systems remain on hold.
 
 ### swerv313-017 · Phase 03 Forgotten Forest · Done
 - **Owner** RLGSwerve (@swerv313) · **Branch / PR** main and RNG DUNGEON

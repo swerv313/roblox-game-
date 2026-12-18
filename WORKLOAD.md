@@ -25,6 +25,10 @@ Say “done for the day” to save your own handoff. Your next project chat star
 
 ## Tasks
 
+### swerv313-023 · Forest exploration boundaries · In progress
+- **Owner** RLGSwerve (@swerv313) · main and RNG DUNGEON · ForestMap, DungeonService, DungeonRules, CombatService, tests, docs and Memory release · Depends on version 31
+- 2026-12-18 18:42 UTC · Planned · Allow climbing, close high escape routes and keep the session alive without teleporting on invalid positions.
+
 ### swerv313-022 · Forest solids and clear loot · Done
 - **Owner** RLGSwerve (@swerv313) · main and RNG DUNGEON · ForestMap, ForestHud, DungeonService/Config, inventory, tests, docs and AGENTS · Depends on version 30
 - 2026-12-18 18:32 UTC · Planned · Seal scenery and cave gaps, remove camera disappearance, guarantee clear gear, require solid future scenery.

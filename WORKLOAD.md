@@ -25,6 +25,10 @@ Say “done for the day” to save your own handoff. Your next project chat star
 
 ## Tasks
 
+### swerv313-021 · Area 1 polish · In progress
+- **Owner** RLGSwerve (@swerv313) · main and RNG DUNGEON · collision, caves, placement, Blender and creature visuals · Depends on version 27
+- 2026-12-18 18:21 UTC · Planned · Address walk-through scenery, lingering cave rock, lamps and loose walls. Preserve Sentinel balance and saves.
+
 ### swerv313-020 · Area 1 playtest fixes · Done
 - **Owner** RLGSwerve (@swerv313) · main and RNG DUNGEON · Area 1 camera, scenery, slime, cache diagnosis and Sentinel · Depends on version 26
 - 2026-12-18 11:21 UTC · Planned · Owner 4:14 Twilight run, 23 defeats and no caches. Check second clearing cache selection, fix clipping and strengthen Sentinel. No save or drop rate changes.

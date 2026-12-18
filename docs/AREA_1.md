@@ -1,6 +1,6 @@
 # Forest Entrance · Six-clearing test
 
-[Download the standalone Memory build](../releases/phase-03/DungeonRNG-Phase03.rbxlx). RNG DUNGEON · Team Create save 22 · Development. Owner retest pending.
+[Download the standalone Memory build](../releases/phase-03/DungeonRNG-Phase03.rbxlx). RNG DUNGEON · Team Create save 23 · Development. Owner retest pending.
 
 ## Playtest feedback and changes
 
@@ -12,7 +12,7 @@ The trail now spans 933 studs of forward travel with alternating bends and six g
 
 The save operation returned version 22. The editor's loaded PlaceVersion still read 18. Verified all 28 script sources in the open editor with the shared Development override. No public publish. The isolated build retains Memory.
 
-The Studio test entered from the lobby via the normal remote with a weapon equipped. Admin and Forest had separate desktop bounds. Zoom changed from 128 to 15. The character walked to the far bank. Leaving restored ambient light and zoom and removed the run folder. Fixed a double translation that detached branches from trunks and reduced lantern glare. The final Play check used native trees because the Mesh & Image API was disabled. The custom Blender file reopened with 996 vertices and 1,936 triangles. A temporary Studio Edit test created the mesh. Verify visual placement in Play with API access before relying on it. No settings changed by Codex.
+The Studio test entered from the lobby via the normal remote with a weapon equipped. Admin and Forest had separate desktop bounds. Zoom changed from 128 to 15. The character walked to the far bank. Leaving restored ambient light and zoom and removed the run folder. Fixed a double translation that detached branches from trunks and reduced lantern glare. The version 22 Play check used native trees because the Mesh & Image API was disabled. The custom Blender file reopened with 996 vertices and 1,936 triangles. A temporary Studio Edit test created the mesh. The owner enabled Mesh & Image APIs. Version 23 corrects the root offset and hides late-arriving fallback branches. In a fresh Twilight Studio Play test, all 71 custom trees loaded within 0.01 stud of their anchors. Entrance visuals, walking across the bridge and leaving passed. The full run still awaits owner review.
 
 ## Tests and limits
 

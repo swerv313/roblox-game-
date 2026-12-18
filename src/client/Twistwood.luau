@@ -7,10 +7,8 @@ local function prepare()
 	mesh=asset:CreateEditableMesh()
 	assert(mesh,"No client mesh budget")
 	local ids={}
-	local lo,hi=Vector3.one*math.huge,-Vector3.one*math.huge
 	for i=1,#points,3 do
 		local p=Vector3.new(points[i],points[i+1],points[i+2])/100
-		lo,hi=lo:Min(p),hi:Max(p)
 		table.insert(ids,mesh:AddVertex(p))
 	end
 	local function tri(a,b,c) mesh:AddTriangle(ids[a],ids[b],ids[c]) end
@@ -35,7 +33,6 @@ local function prepare()
 	part.Name="Twistwood"
 	part.Anchored,part.CanCollide,part.CanTouch,part.CanQuery=true,false,false,false
 	part.Material=Enum.Material.Wood
-	part:SetAttribute("Center",(lo+hi)/2)
 	proto=part
 end
 
@@ -55,11 +52,14 @@ return function(folder)
 		local tree=proto:Clone()
 		tree.Color=anchor.Color
 		tree.Size=proto.Size*k
-		tree.CFrame=anchor.CFrame*CFrame.new(proto:GetAttribute("Center")*k)
+		-- Blender exported the vertices relative to the base of the trunk.
+		tree.CFrame=anchor.CFrame
 		tree.Parent=anchor
-		for _,b in anchor:GetChildren() do
+		local function hide(b)
 			if b.Name=="Bough" then b.LocalTransparencyModifier=1 end
 		end
+		anchor.ChildAdded:Connect(hide)
+		for _,b in anchor:GetChildren() do hide(b) end
 	end
 	if not folder.Parent then return end
 	folder.ChildAdded:Connect(place)

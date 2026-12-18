@@ -25,11 +25,12 @@ Say “done for the day” to save your own handoff. Your next project chat star
 
 ## Tasks
 
-### swerv313-020 · Area 1 playtest fixes · In progress
+### swerv313-020 · Area 1 playtest fixes · Done
 - **Owner** RLGSwerve (@swerv313) · main and RNG DUNGEON · Area 1 camera, scenery, slime, cache diagnosis and Sentinel · Depends on version 26
 - 2026-12-18 11:21 UTC · Planned · Owner 4:14 Twilight run, 23 defeats and no caches. Check second clearing cache selection, fix clipping and strengthen Sentinel. No save or drop rate changes.
 - 2026-12-18 11:21 UTC · In progress · Reviewing DungeonConfig, DungeonRules, DungeonService, ForestMap, ForestHud, EnemyService, EncounterModels, effects and tests. Next verify in Studio, refresh docs and Memory build.
 - 2026-12-18 11:26 UTC · In progress · Team Create 27 · Updated eight listed modules, tests/area1_retest.luau, README, docs, Memory release. Local suites, Studio camera probe, spacing, all cave types and simulated Sentinel checks passed. Next verify GitHub and owner retest.
+- 2026-12-18 11:26 UTC · Done · Verified all 15 files on [main](https://github.com/swerv313/roblox-game-/commit/4df585e4a7a26c3344782d7ece0e0dccedfd3e3d). Shared save 27, editor PlaceVersion still 18. No reward or persistence changes. Next owner full Sentinel and camera retest. Independent-server contention still open.
 
 ### swerv313-019 · Forest art · Done
 - **Owner** RLGSwerve (@swerv313) · main and RNG DUNGEON · Area 1 all six clearings · Depends on version 23 and Blender 5.3.1

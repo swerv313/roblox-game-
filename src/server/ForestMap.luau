@@ -1,7 +1,11 @@
 -- Each instance owns its geometry, barriers and interaction points.
 local v,cf,rgb=Vector3.new,CFrame.new,Color3.fromHex
 local stone,grass,wood,glow=Enum.Material.Slate,Enum.Material.Grass,Enum.Material.Wood,Enum.Material.Neon
-local center=require(script.Parent.DungeonRules).center
+local rules=require(script.Parent.DungeonRules)
+local center=rules.center
+local top=rules.canopy
+local height=top+6
+local middle=height/2-4
 local function build(run,def,rng)
 	local root=run.folder
 	local function part(name,p,s,h,m,solid,rot,shape)
@@ -23,6 +27,8 @@ local function build(run,def,rng)
 	local function wall(p,s)
 		local a=part("Boundary",p,s,"303746",stone,true)
 		a.Transparency=1
+		a.CastShadow=false
+		return a
 	end
 	local function gem(p,h,scale)
 		local a=part("Shard",p,v(1,2.7,1)*scale,h,glow,false,angle(45,18),Enum.PartType.Ball)
@@ -258,9 +264,12 @@ local function build(run,def,rng)
 		local s,z=r.cave,r.z
 		local function at(x,y,d) return v(r.x+s*x,y,z+d) end
 		part("Grotto",at(53,-0.95,0),v(36,2,27),"354450",stone,true)
-		wall(at(70,14,0),v(1,32,29))
+		wall(at(70,middle,0),v(2,height,32))
+		-- Close the space above the tunnel without blocking its mouth.
+		wall(at(36,(top+14)/2,0),v(2,top-10,38))
 		for _,sign in {-1,1} do
 			-- Overlap the perimeter and back wall. No daylight between rock meshes.
+			wall(at(36,5,15*sign),v(2,18,12))
 			part("Cave lining",at(50,7,12*sign),v(44,21,6),"31344D",stone,true)
 			for x=34,69,7 do
 				part("Basalt",at(x,5,14*sign),v(10,22,10),"41445C",stone,false,angle(x,sign*9))
@@ -311,9 +320,11 @@ local function build(run,def,rng)
 	local sites={}
 	local last=def.rooms[#def.rooms].z-64
 	part("Forest floor",v(0,-1.02,last/2),v(280,2.08,100-last),"578244",grass,true)
+	-- Continuous high perimeter. The roof is far above the tallest trees.
+	wall(v(0,top+1,last/2),v(280,2,100-last))
 	for _,z in {15,last} do
 		local x=center(def,z)
-		wall(v(x,15,z),v(88,36,1))
+		wall(v(x,middle,z),v(90,height,2))
 		part("Backdrop",v(x,23,z+(if z>0 then 12 else -12)),v(210,66,16),"26334F")
 		for j=-3,3 do tree(x+j*14,z,1.15,z<0) end
 	end
@@ -336,7 +347,7 @@ local function build(run,def,rng)
 				return part(name,v((a+b)/2+offset*s,height,z-4),size,color,stone,solid,CFrame.lookAt(Vector3.zero,dir))
 			end
 			if not gap then
-				along("Boundary",36,14,v(1,32,dir.Magnitude+1),"26324A",true).Transparency=1
+				along("Boundary",36,middle,v(2,height,dir.Magnitude+2),"26324A",true).Transparency=1
 			end
 			if not clearMouth then
 				along("Cliff",49,14,v(15,45,dir.Magnitude+22),"253455",false)
@@ -403,11 +414,13 @@ local function build(run,def,rng)
 			end
 		end
 		gem(v(nx,8,gate+0.6),"FFC0EF",1).Parent=seal
+		-- High traversal must still respect the encounter. Remove with the seal.
+		wall(v(r.x,(top+17)/2,gate),v(80,top-13,3)).Parent=seal
 		run.gates[i]=seal
 		for _,s in {-1,1} do
 			local outside=r.x+36*s
 			local inner=nx+8*s
-			wall(v((inner+outside)/2,13,gate),v(math.abs(inner-outside),30,3))
+			wall(v((inner+outside)/2,middle,gate),v(math.abs(inner-outside)+1,height,3))
 			for j=1,3 do
 				local x=inner+(outside-inner)*(j-0.5)/3
 				part("Rampart",v(x,4,gate),v(math.abs(inner-outside)/3+0.5,13+j%2*5,9),"485267",stone,false,angle(0,s*j*4))

@@ -30,6 +30,14 @@ function Rules.center(def,z)
 	end
 	return px
 end
+-- The play volume is enclosed physically. This check only gates gameplay actions.
+Rules.canopy=96
+function Rules.inBounds(def,index,open,q)
+	local room=def.rooms[index]
+	return q.Y>=-6 and q.Y<=Rules.canopy+2 and q.Z<17
+		and q.Z>=(if open then room.z-67 else room.z-44)
+		and math.abs(q.X-Rules.center(def,q.Z))<76
+end
 function Rules.remaining(slots,group)
 	local n=0
 	for _,e in slots do

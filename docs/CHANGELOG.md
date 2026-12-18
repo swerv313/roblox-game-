@@ -1,5 +1,9 @@
 # Changes
 
+## 18 December 2026 · Team Create 32
+
+Climbing above 17 studs no longer ends a Forest run. High perimeter walls, a ceiling at 96 studs and barriers over locked arches contain exploration. A rejected position suspends interaction and progression until the next valid sample without teleporting the player or destroying the run. Death, leaving and completion still work as before.
+
 ## 18 December 2026 · Team Create 31
 
 Solid tree roots, larger rock collision, cave backing and Sentinel body contact. The camera moves closer around solid objects. The golden trailstone now grants one weapon every successful clear, including when the bag is full. See [test notes](AREA_1.md).

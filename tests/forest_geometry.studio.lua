@@ -40,9 +40,29 @@ local function run(seed)
 	 check(a.Position,v(1.6,1.7,1.6),{["Plinth hull"]=true})
 	 end
 	end
+	local rules=require(src.DungeonRules)
+	local perimeter=RaycastParams.new()
+	perimeter.FilterType=Enum.RaycastFilterType.Include
+	local walls={}
+	for _,a in world:GetDescendants() do
+		if a.Name=="Boundary" and a.CanCollide then table.insert(walls,a) end
+	end
+	perimeter.FilterDescendantsInstances=walls
+	for z=12,def.rooms[#def.rooms].z-61,-2 do
+		local q=v(rules.center(def,z),80,z)
+		for _,side in {-1,1} do
+			assert(world:Raycast(q,v(side*45,0,0),perimeter),"High edge gap at "..z)
+		end
+	end
+	assert(world:Raycast(v(0,65,0),v(0,40,0),perimeter))
 	for i,room in def.rooms do
 	 local gate=v(room.x+room.gate,3,room.z-43)
 	 check(gate,v(7,5,15),{Seal=true})
+	 local high=gate+v(0,67,6)
+	 local hit=world:Raycast(high,v(0,0,-12),perimeter)
+	 assert(hit and hit.Instance.Parent==r.gates[i])
+	 r.gates[i]:Destroy()
+	 assert(not world:Raycast(high,v(0,0,-12),perimeter))
 	 if room.cave then
 	 local c=v(room.x+room.cave*39,3,room.z)
 	 assert(r.doors[i].CanCollide)

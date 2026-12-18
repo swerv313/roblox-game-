@@ -1,6 +1,16 @@
 # Forest Entrance · Six-clearing test
 
-[Download the standalone Memory build](../releases/phase-03/DungeonRNG-Phase03.rbxlx). RNG DUNGEON · Team Create save 31 · Development. Owner retest pending.
+[Download the standalone Memory build](../releases/phase-03/DungeonRNG-Phase03.rbxlx). RNG DUNGEON · Team Create save 32 · Development. Owner retest pending.
+
+## Version 32 exploration
+
+The prior playtest confirmed Rainsteel saved in Development despite a full inventory. Earlier attempts ended near tall rocks. The old height check incorrectly treated an invalid movement sample as a lost character.
+
+The new walls extend above the trees to a 96-stud ceiling. Cave mouths remain open below their lintels once unlocked. Locked seals have overhead barriers that disappear with the seal. An out-of-range position cannot trigger combat, prompts or progression and does not end the session or move the player.
+
+Studio verified six layouts with high side rays every two studs, ceiling checks and all six locked and opened gate spans. In a live test, held positions at 22 and 35 studs near the reported rocks, a deliberately invalid 112-stud sample and return to ground retained the same avatar, forest and seal. Physics probes stayed inside the side wall, closed gate and ceiling. Local regression suites passed.
+
+Player retest still needed. Climb the rocks at the first bend, jump toward the perimeter, then drop back to the path. Check the same enemies and health remain. Try a locked gate from above, clear that wave and cross normally. Check rune access, the cave roof and the golden trailstone reward.
 
 ## Version 31 playtest
 

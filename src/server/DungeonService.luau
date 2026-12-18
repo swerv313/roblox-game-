@@ -22,10 +22,7 @@ return function(engine,canAct,send,refresh,fx,arena,stats)
 	local function allowed(player,pos)
 		local r=runs[player]
 		if not r then return pos.Magnitude<90 end
-		local q=pos-r.origin
-		local room=def.rooms[r.index]
-		return math.abs(q.X-rules.center(def,q.Z))<76 and math.abs(q.Y)<17 and q.Z<17 and
-			q.Z>=(if r.open then room.z-67 else room.z-44)
+		return rules.inBounds(def,r.index,r.open,pos-r.origin)
 	end
 	local function valid(r,part)
 		local p=r.player
@@ -225,7 +222,13 @@ return function(engine,canAct,send,refresh,fx,arena,stats)
 	end
 	local function step(r,t,now,dt)
 		local p=r.player
-		if not t or p.Character~=r.char or not r.folder.Parent then finish(r,"Run ended") return end
+		if p.Character~=r.char or not r.folder.Parent or r.hum.Health<=0 then
+			finish(r,"Run ended")
+			return
+		end
+		-- A rejected movement sample is not a death. Keep the same run, pose,
+		-- gates and receipts, and resume on the next valid combat sample.
+		if not t then return end
 		local room=def.rooms[r.index]
 		if r.open and r.index<#def.rooms and t.pos.Z<room.z-46 then wave(r,r.index+1) end
 		local fighting=false

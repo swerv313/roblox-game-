@@ -84,3 +84,16 @@ local saved=db.open(4)
 assert(#saved.items==4 and saved.items[4].clearCopies==3 and saved.items[3].id=="ash")
 assert(saved.gold==178 and saved.essence==27)
 print("PASS guaranteed clear pool, retries and full-bag stack reopen")
+
+for i,room in def.rooms do
+	for _,y in {2,16,17,18,32,58,route.canopy} do
+		local q={X=room.x,Y=y,Z=room.z}
+		assert(route.inBounds(def,i,false,q))
+		q.Z=room.z-48
+		assert(not route.inBounds(def,i,false,q))
+		assert(route.inBounds(def,i,true,q))
+	end
+	assert(not route.inBounds(def,i,true,{X=room.x,Y=route.canopy+10,Z=room.z}))
+	assert(not route.inBounds(def,i,true,{X=room.x+85,Y=3,Z=room.z}))
+end
+print("PASS exploration heights and seal restrictions")

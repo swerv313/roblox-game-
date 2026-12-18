@@ -113,7 +113,19 @@ return function(engine,canAct,send,refresh,fx,arena,stats)
 			wake=prompt(stone,"Touch rune","Whispering stone",function(who)
 				if who~=p or not valid(r,stone) or not r.doors[i].Parent or r.index<i then return end
 				wake.Enabled=false
-				r.doors[i]:Destroy()
+				local gate=r.doors[i]
+				if gate:GetAttribute("Opening") then return end
+				gate:SetAttribute("Opening",true)
+				local tween=game:GetService("TweenService")
+				local info=TweenInfo.new(1.15,Enum.EasingStyle.Quad,Enum.EasingDirection.InOut)
+				local function lift(part)
+					tween:Create(part,info,{CFrame=part.CFrame+Vector3.yAxis*16}):Play()
+				end
+				for _,rib in gate:GetChildren() do lift(rib) end
+				lift(gate)
+				task.delay(info.Time,function()
+					if gate.Parent then gate:Destroy() end
+				end)
 				remote:FireClient(p,"Note",rules.caveHint(r.plan[i].cache))
 			end)
 		end
@@ -206,6 +218,7 @@ return function(engine,canAct,send,refresh,fx,arena,stats)
 		if dir.Magnitude>0.01 then
 			e.pos+=dir.Unit*dt*e.spec.speed
 			e.model:PivotTo(CFrame.lookAt(e.pos,e.pos+dir))
+			if e.pose then e.pose("Pursue",0,now) end
 		end
 	end
 	local function step(r,t,now,dt)

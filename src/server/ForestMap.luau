@@ -225,20 +225,19 @@ local function build(run,def,rng)
 				relic("Brush1",q-v(7*r.cave,0,0),1.52,90)
 				relic("Drape",q+v(2*r.cave,15,-5*j),1.24,90)
 				relic("Brush1",q,.88,90)
-				lamp(q-v(3*r.cave,0,0))
+				lamp(q-v(5*r.cave,0,0))
 			end
-			lamp(p+v(57*r.cave,0,7))
+			lamp(p+v(57*r.cave,0,5))
 			for j=-2,2 do
 				relic("Drape",p+v(31*r.cave,13,3*j),.71,90)
 				relic("Brush0",p+v((19+j*4)*r.cave,0,6+math.sin(j)),.83,j*36)
 			end
 		end
-		if i==4 or i==6 then
+		if i==6 then
 			for _,s in {-1,1} do
 				for j=-1,1 do
 					local q=p+v(26*s,0,j*17)
 					relic("Arcade",q,1.1+.13*j,if s==1 then 180 else 0)
-					relic("Masonry",q,1,90)
 					relic("Brush1",q-v(s*4,0,0),1.4,90)
 				end
 				lamp(p+v(18*s,0,-17))
@@ -267,7 +266,7 @@ local function build(run,def,rng)
 			end
 		end
 		part("Vault",at(53,15,0),v(39,6,33),"293444",stone,true)
-		part("Veil",at(38,5,5),v(7,14,11),"515872",stone,true,angle(0,7))
+		part("Root arch",at(34,15,0),v(6,7,28),"384254",stone,true)
 		part("Alcove",at(72,8,0),v(8,22,28),"373D59")
 		for x=10,65,5 do
 			mushroom(at(x,0,-5+math.sin(x)*2),"69F5F9")
@@ -284,7 +283,16 @@ local function build(run,def,rng)
 		local rune=gem(at(29,2.4,-8),"59EDFF",1.25)
 		part("Runestone",at(30,1,-8),v(3,3,3),"50446C",stone,false,angle(24,10))
 		local roots=part("Briar veil",at(42,6,0),v(2,13,26),"32465A",wood,true)
-		roots.Transparency=0.16
+		roots.Transparency=1
+		for j=-6,6 do
+			local tilt=math.sin(j*2)*9
+			local rib=part("Briar",at(42,6,j*1.92),v(1.6,15,2.15),
+				if j%2==0 then "382D43" else "59415A",wood,false,CFrame.Angles(math.rad(tilt),0,0),ball)
+			rib.Parent=roots
+			local vine=branch(at(41,2,j*1.8-2),at(41,11,j*1.8+2),.7,"426758",grass)
+			vine.Parent=roots
+			part("Rune bud",at(40.8,5+math.cos(j)*1.6,j*1.8),v(.48,1,.48),"6FEADF",glow,false,angle(0,35),ball).Parent=roots
+		end
 		run.keys[i],run.doors[i]=rune,roots
 		if not run.plan[i].cache then
 			gem(at(61,3,0),"8CE5FF",2)
@@ -313,9 +321,14 @@ local function build(run,def,rng)
 		for z=15,last,-8 do
 			local a,b=center(def,z),center(def,z-8)
 
-			local gap=false
+			local gap,clearMouth=false,false
 			for _,r in def.rooms do
-				if r.cave==s and math.abs(z-4-r.z)<13 then gap=true end
+				if r.cave==s then
+					local distance=math.abs(z-4-r.z)
+					if distance<13 then gap=true end
+					-- Cliff segments extend 15 studs either way past their centres.
+					if distance<29 then clearMouth=true end
+				end
 			end
 			local dir=v(b-a,0,-8)
 			local function along(name,offset,height,size,color,solid)
@@ -323,12 +336,15 @@ local function build(run,def,rng)
 			end
 			if not gap then
 				along("Boundary",36,14,v(1,32,dir.Magnitude+1),"26324A",true).Transparency=1
+			end
+			if not clearMouth then
 				along("Cliff",49,14,v(15,45,dir.Magnitude+22),"253455",false)
 			end
 			if (15-z)%16==0 and not gap then
 				local dark=z< -470
 				local pos=v(a+s*36,3,z)
-				part("Geode",pos,v(14,rng:NextInteger(10,21),19),if dark then "3D3057" else "354365",stone,false,angle(z,13*s),ball)
+				local rock=part("Geode",pos,v(14,rng:NextInteger(10,21),19),if dark then "3D3057" else "354365",stone,false,angle(z,13*s),ball)
+				if clearMouth then rock:Destroy() end
 				if (15-z)%32==0 and z< -17 then
 					table.insert(sites,{z=z,side=s,offset=rng:NextInteger(23,27),k=rng:NextNumber(0.98,1.28)})
 				end
@@ -369,7 +385,7 @@ local function build(run,def,rng)
 			portal.Parent=seal
 		end
 		for _,side in {-1,1} do
-			lamp(v(nx+side*8,0,gate+4))
+			lamp(v(nx+side*6.8,0,gate+8))
 			local p=v(nx+side*12,10,gate+7.4)
 			part("Standard",p,v(4.2,10,0.25),"532454",Enum.Material.Fabric)
 			for _,j in {-1,1} do
@@ -431,7 +447,6 @@ local function build(run,def,rng)
 			if d==prevZ-32 and i>1 then
 				local side=if i%2==0 then -1 else 1
 				lamp(v(x+side*8,0,d))
-				relic("Masonry",v(x+side*14,0,d-2),.8,-math.deg(math.atan(slope)))
 				relic("Arcade",v(x-side*15,0,d),.91,if side==1 then 0 else 180)
 			end
 			part("Worn earth",v(x,-0.47,d),v(14,1.13,10*math.sqrt(1+slope*slope)),if dark then "594358" else "786847",Enum.Material.Ground,false,angle(-math.deg(math.atan(slope)),0),ball)
@@ -486,6 +501,31 @@ local function build(run,def,rng)
 			for _,rock in rocks do
 				if rock.Parent and (rock.Position-a.Position).Magnitude<15 then rock:Destroy() end
 			end
+		end
+	end
+	-- Authoritative shapes are independent of the client's mesh budget.
+	local solids={Rampart=true,Crag=true,Cliff=true,Ruin=true,Parapet=true,Coping=true,
+		Cache=true,Lid=true,Runestone=true,Cornice=true,Alcove=true}
+	local function hull(a,size,offset,shape)
+		local frame=a.CFrame*offset
+		local body=part(a.Name.." hull",frame.Position-run.origin,size,"303746",stone,true,frame.Rotation,shape)
+		body.Transparency=1
+		body.CastShadow=false
+	end
+	for _,a in root:GetChildren() do
+		local n,k=a.Name,a.Size.X
+		if solids[n] then
+			a.CanCollide,a.CanQuery=true,true
+		elseif n=="Rootstock" then
+			hull(a,v(14,5.6,5.6)*k,cf(0,6*k,0)*angle(0,90),Enum.PartType.Cylinder)
+		elseif n=="Geode" or n=="Basalt" or n=="Bank" then
+			hull(a,a.Size*v(.80,.85,.78),CFrame.identity)
+		elseif n=="Plinth" then
+			hull(a,v(1.94,4.2,1.94),cf(0,1.1,0))
+		elseif n=="Moonwell" then
+			a.CanCollide,a.CanQuery=true,true
+		elseif a:GetAttribute("Kind")=="Arcade" then
+			hull(a,v(3.7,14,3.9)*k,cf(0,7*k,0))
 		end
 	end
 	local finish=gem(v(prevX,3,prevZ-6),"FFDD75",2)

@@ -93,6 +93,9 @@ for i in range(2):
     for j in range(5):
         a=tau*j/5
         lump((.32*cos(a),.31*sin(a),.33),(.23,.24,R(.22,.34)),pick(moss),pick(moss),6)
+    for j in range(4):
+        a=tau*j/4+i
+        lump((.36*cos(a),.36*sin(a),-.15),(.17,.15,.54),stone[j],moss[j],5)
     save("Bluff"+str(i))
 for i in range(2):
     for j in range(12):
@@ -111,6 +114,12 @@ for i in range(2):
     for j in range(4):
         x,y=R(-3,3),R(-1,1)
         lump((x,y,.24),(.63,.55,.62),"3F5255",pick(moss),6)
+    # Paired leaflets following the curve of each fern.
+    for s in [-1,1]:
+        for j in range(1,8):
+            t=j/8
+            for side in [-1,1]:
+                blade((s*t*1.6,0,2.4*t-t*t),(.48*s,side*(.72-.55*t),.23),.13,moss[j%4])
     save("Brush"+str(i))
 for j in range(5):
     x=R(-1.6,1.6)
@@ -126,6 +135,11 @@ for j in range(7):
 for j in range(4):
     a=(j+.5)*.245
     block((7-7*cos(a),0,14+7*sin(a)),(1.87,3.6,2.96),pick(stone),pick(moss),pi/2-a)
+for side in [-1,1]:
+    for j in range(4):
+        block((1.48*side,-1.89,1.2+j*3.7),(.62,.54,2.2),stone[j],moss[j],.04*side)
+    for j in range(9):
+        blade((side*1.6,-2,14-j*.46),((-.44 if j%2 else .44),-.34,-.78),.29,moss[j%4])
 save("Arcade")
 for j in range(5):
     for i in range(3):

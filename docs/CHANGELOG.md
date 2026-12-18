@@ -1,5 +1,9 @@
 # Changes
 
+## 18 December 2026 · Forest collision and animation · Team Create 30
+
+Added server collision for the main forest scenery and bridge rails. Cleared the cave approaches, animated the briars, moved lamps and removed stray masonry. Refined the Blender kit and added creature poses tied to existing combat timers. No progression or balance changes. [Retest](AREA_1.md).
+
 ## 18 December 2026 · Area 1 owner retest · Team Create 27
 
 Adjusted tree clearance and camera occlusion, corrected slime proportions, lifted attack warnings above the path, strengthened the Sentinel and added cave-specific rune feedback, warm chest lighting and Studio layout diagnostics. [Results and retest](AREA_1.md).

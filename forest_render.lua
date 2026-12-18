@@ -100,9 +100,8 @@ local function dress(a)
 	elseif n=="Geode" or n=="Bank" or n=="Basalt" then
 		add("Bluff"..suffix,p,s,true)
 		if n=="Geode" then add("Drape",p*cf(0,s.Y*.44,s.Z*.39),1.55) end
-	elseif n=="Veil" then
-		add("Bluff0",p,v(8,16,12))
-		add("Drape",p*cf(0,7,-6),1.13)
+	elseif n=="Root arch" then
+		for j=-2,2 do add("Drape",p*cf(-3,1,j*4)*turn(1.57),.65) end
 	elseif n=="Moonleaf" then
 		add("Crown"..suffix,p,s,true)
 	elseif n=="Rootstock" then

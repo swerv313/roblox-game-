@@ -1,6 +1,16 @@
 # Forest Entrance · Six-clearing test
 
-[Download the standalone Memory build](../releases/phase-03/DungeonRNG-Phase03.rbxlx). RNG DUNGEON · Team Create save 27 · Development. Owner retest pending.
+[Download the standalone Memory build](../releases/phase-03/DungeonRNG-Phase03.rbxlx). RNG DUNGEON · Team Create save 30 · Development. Owner retest pending.
+
+## Version 30 retest
+
+Studio probes on seeds 1, 2, 7, 47, 92 and 115 checked six gate approaches, three cave corridors, 32 lanterns and five creature poses per layout. Live Development entry succeeded. A clone of a closed gate rose 7.27 studs by 0.55 seconds and disappeared with its 39 children. The live rune prompt and a complete run still need player testing. The Rojo build, compilation, local suites and build checks passed.
+
+1. Walk into the bridge rails, trunks, large rocks, lamps, ruins and gate wings. Check both sides of bends. Small plants and decorative roots should yield. Try to bypass a closed gate.
+2. Inspect both gate lamps, the bridge lamps and each cave mouth. Look for embedded lights or detached walls. Check again with meshes unavailable.
+3. In clearings 2, 4 and 5 touch the rune. Watch the whole barrier lift over 1.15 seconds. Walk through the centre and back. Expect one quiet chest, one guarded chest and one crystal chamber in random order.
+4. Dodge a slime lunge and bloom cast. If present, watch the scout strike and carrier run. Check that the Sentinel raises its arms, recovers and warns before each follow-up below half health. Verify 860 starting HP.
+5. Finish, return to the lobby and enter again. Confirm closed barriers reset and rewards do not repeat for the same chest.
 
 ## Playtest feedback and changes
 

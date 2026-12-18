@@ -10,7 +10,8 @@ function EnemyService.new(config,fx,stats,guid,clear)
 	local slots={}
 	local function spawn(slot,parent)
 		local spec=slot.spec
-		local model,display=create(parent or folder,spec,slot.home)
+		local model,display,pose=create(parent or folder,spec,slot.home)
+		slot.pose=pose
 		slot.pos,slot.model,slot.display=slot.home,model,display
 		slot.dead,slot.hp,slot.credit,slot.id=false,spec.health,{},guid()
 		slot.state,slot.untilTime,slot.target="Idle",0,nil
@@ -83,6 +84,7 @@ function EnemyService.new(config,fx,stats,guid,clear)
 				local range=if boss and not pulse then spec.castRange else spec.reach
 				if dist<=range-0.4 then
 					local duration=spec.windup*(if angry then spec.haste else 1)
+					e.duration=duration
 					e.state,e.untilTime="Windup",now+duration
 					e.cycle=(e.cycle or 0)+1
 					e.zones=nil
@@ -122,11 +124,13 @@ function EnemyService.new(config,fx,stats,guid,clear)
 					e.echo=false
 					e.zones={target.pos}
 					e.radius=spec.radius
+					e.duration=spec.followWindup
 					e.untilTime=now+spec.followWindup
 					fx:FireAllClients("Warn",target.pos,e.radius,spec.followWindup)
 				else
 					local enraged=spec.kind=="sentinel" and e.hp<=spec.health*spec.enrage
-					e.state,e.untilTime="Recover",now+spec.recover*(if enraged then spec.restScale else 1)
+					e.duration=spec.recover*(if enraged then spec.restScale else 1)
+					e.state,e.untilTime="Recover",now+e.duration
 				end
 			elseif e.state=="Recover" and now>=e.untilTime then
 				e.state="Pursue"
@@ -135,6 +139,10 @@ function EnemyService.new(config,fx,stats,guid,clear)
 		local bob=if e.state=="Pursue" then math.abs(math.sin(now*6))*0.42 else 0
 		local pos=e.pos+Vector3.yAxis*bob
 		e.model:PivotTo(CFrame.lookAt(pos,pos+e.look))
+		if e.pose then
+			local progress=math.clamp(1-(e.untilTime-now)/(e.duration or 1),0,1)
+			e.pose(e.state,progress,now)
+		end
 		if previous~=e.state then
 			e.display(e.hp,e.state)
 			e.model:SetAttribute("State",e.state)

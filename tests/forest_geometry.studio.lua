@@ -1,0 +1,50 @@
+-- Run in Studio edit mode with DungeonServer installed. Uses an isolated WorldModel.
+local function run(seed)
+	local src=game.ServerScriptService.DungeonServer:Clone()
+	local def=require(src.DungeonConfig)
+	local map=require(src.ForestMap)
+	local create=require(src.EncounterModels)
+	local rng=Random.new(seed)
+	local world=Instance.new("WorldModel")
+	local r={folder=world,origin=Vector3.zero,keys={},doors={},chests={},gates={},shrines={},plan=require(src.DungeonRules).plan(def,function(a,b)return rng:NextInteger(a,b)end,function() return rng:NextNumber()end)}
+	map(r,def,rng)
+	local v=Vector3.new
+	local report={}
+	local function check(p,size,allow)
+	 for _,a in world:GetPartBoundsInBox(CFrame.new(p),size) do
+	 if a.CanCollide and not allow[a.Name] then table.insert(report,a.Name.." near "..tostring(p)) end
+	 end
+	end
+	local lamps=0
+	for _,a in world:GetChildren() do
+	 if a.Name=="Amber" then
+	 lamps+=1
+	 check(a.Position,v(1.6,1.7,1.6),{["Plinth hull"]=true})
+	 end
+	end
+	for i,room in def.rooms do
+	 local gate=v(room.x+room.gate,3,room.z-43)
+	 check(gate,v(7,5,15),{Seal=true})
+	 if room.cave then
+	 local c=v(room.x+room.cave*39,3,room.z)
+	 assert(r.doors[i].CanCollide)
+	 check(c,v(37,5,6),{["Briar veil"]=true})
+	 end
+	end
+	for k,s in def.enemies do
+	 local m,_,pose=create(world,s,v(0,3,0))
+	 local a=m:GetChildren()[2]
+	 local start=a.CFrame
+	 pose("Windup",.95,1)
+	 assert((a.Position-start.Position).Magnitude>.01,k)
+	 pose("Recover",0,2)
+	 pose("Idle",0,3)
+	 assert((a.Position-start.Position).Magnitude<.001 and m.PrimaryPart.Position==v(0,3,0),k)
+	end
+	local count=#world:GetChildren()
+	world:Destroy() src:Destroy()
+	assert(#report==0,table.concat(report,", "))
+	assert(lamps==32)
+	return "parts "..count.." lamps "..lamps.." overlaps "..#report.." "..table.concat(report,", "):sub(1,800)
+end
+for _,seed in {1,2,7,47,92,115} do print(seed,run(seed)) end

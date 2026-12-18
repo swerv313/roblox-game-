@@ -1,12 +1,26 @@
 # Forest Entrance · Six-clearing test
 
-[Download the standalone Memory build](../releases/phase-03/DungeonRNG-Phase03.rbxlx). RNG DUNGEON · Team Create save 26 · Development. Owner retest pending.
+[Download the standalone Memory build](../releases/phase-03/DungeonRNG-Phase03.rbxlx). RNG DUNGEON · Team Create save 27 · Development. Owner retest pending.
 
 ## Playtest feedback and changes
 
 The owner finished the four-clearing build in 1:17 without opening a cache. The run paid 65 XP, 40 Gold and 6 Essence and the Development HUD confirmed Saved. Admin covered the Forest button at the exact same coordinates. The new design separates the buttons and replaces the portal with an expedition table.
 
 The trail now spans 933 studs of forward travel with alternating bends and six gates. The trail opens between roots with a lantern bridge, spring, cascade and spray. Ivy, drifting wisps, blue mushrooms, violet seals and banners mark bends as the light shifts toward corruption. Zoom is limited to 15 studs inside. Wind and water textures replace the percussion and chime loop. Follow blue lights to an entrance rune, then explore beyond the roots. Two of three caves contain loot, one guarded. A Moonwell requires interaction after clearing the third group. A Briar Sentinel ends the area. It is separate from the future Ancient Forest Guardian. See [balance](BALANCE.md) for mechanics and odds.
+
+## Owner playtest follow-up · Team Create save 27
+
+The level 6 owner finished the Twilight trial in 4:14, with 23 defeated, zero caches, 79 XP, 72 Gold and 11 Essence. The player reached the back of the clearing two cave. Completed runs discard their random plans, so we cannot recover its exact contents. Any cave has a one-in-three chance to contain crystals only. Studio reproduced that layout with real chests and prompts in clearings four and five, and reproduced both guarded and quiet chests in clearing two. Touching a rune now reports the cave type. Studio logs the plan for diagnosis. Two chests per run and the independent 2% roll remain unchanged.
+
+Tree positions now respect ruin and cave clearances. Nearby foliage between camera and character hides locally. Slime eyes and body use ellipsoids. The Sentinel has [new tuning and a telegraphed follow-up](BALANCE.md). No save changes.
+
+Rojo, compilation, placement, source parity and local regression suites passed, including all six ordered cache selections. Studio measured at least 14 studs between tree and arcade bases on tested layouts. A temporary obstruction hid and restored on entry and retry. A detached server simulation with the real enemy service verified the slime body dimensions, pulse dodge, single hit in overlapping zones and a separately warned, dodgeable follow-up. This did not grant rewards. The save operation returned 27 and all 29 loaded editor sources matched with the Development override. The open editor still reported PlaceVersion 18.
+
+### Retest in Studio
+
+- Circle the first arch after the bridge, then tilt the camera down during combat. Check tree clearance, occlusion recovery and the slime eyes during movement.
+- Compare the clearing two, four and five rune messages to Output and actual contents. Check the guardian lock and one payout per cache.
+- Time the Sentinel with the level 6 Sabre. Record health lost and whether the second warning gives enough time to dodge. Repeat with ranged gear and on touch. Check the exit, retry and save state. A full post-change run remains outstanding.
 
 ## Blender scenery · Team Create 26
 
@@ -33,7 +47,7 @@ Rojo, Luau compilation, source parity and all existing local regression suites p
 3. Check the opening camera, waterfall, bridge stairs, roots and path at normal zoom. Time a blind run and record weapon, level, duration and damage. Check trees, fairy movement, ambient audio, visibility of danger circles and natural route cues. Confirm simply holding forward cannot reach the end.
 4. Dodge slimes and Spore Blooms. The latter should warn at the original target location. Check reinforcements in clearings two and five. Goblin Scouts and carriers can both be absent.
 5. Find three side paths. Touch the blue entrance rune and verify the curtain opens. Try a guarded chest before and after the guard dies. Check exactly two caches and one payout per chest. A 2% drop is optional.
-6. Clear stage three and awaken the blue Moonwell. Verify the gate stays shut beforehand. Defeat the Sentinel, check the attack change under 45%, then use the trailstone.
+6. Clear stage three and awaken the blue Moonwell. Verify the gate stays shut beforehand. Defeat the Sentinel, check the attack change at 50%, then use the trailstone.
 7. Confirm 40 Gold, 6 Essence and 65 XP plus any optional rewards. There is no guaranteed weapon on exit. Verify camera, lighting and sound restore. Try leaving, dying and retrying.
 8. In Development after installation, verify rewards survive restart. Test real devices, multiplayer isolation and independent-server contention separately. Keep Area 2 on hold.
 

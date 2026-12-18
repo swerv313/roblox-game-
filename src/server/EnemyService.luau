@@ -66,6 +66,7 @@ function EnemyService.new(config,fx,stats,guid,clear)
 		if e.state=="Return" then
 			local delta=e.home-e.pos
 			if delta.Magnitude<0.35 then
+				e.cycle,e.echo,e.zones=nil,nil,nil
 				e.hp,e.credit,e.state,e.pos=spec.health,{},"Idle",e.home
 			else
 				e.look=delta.Unit
@@ -78,19 +79,20 @@ function EnemyService.new(config,fx,stats,guid,clear)
 			if e.state=="Pursue" then
 				local boss=spec.kind=="sentinel"
 				local pulse=boss and (e.cycle or 0)%2==0 and dist<spec.reach
-				local angry=boss and e.hp<=spec.health*0.45
-				local range=if boss and not pulse then 39 else spec.reach
+				local angry=boss and e.hp<=spec.health*spec.enrage
+				local range=if boss and not pulse then spec.castRange else spec.reach
 				if dist<=range-0.4 then
-					local duration=spec.windup*(if angry then 0.78 else 1)
+					local duration=spec.windup*(if angry then spec.haste else 1)
 					e.state,e.untilTime="Windup",now+duration
 					e.cycle=(e.cycle or 0)+1
 					e.zones=nil
+					e.echo=angry and not pulse
 					if spec.radius then
 						local radius=if pulse then spec.reach else spec.radius
 						local center=if pulse then e.pos else target.pos
 						e.zones={center}
 						if angry and not pulse then
-							local across=Vector3.new(-e.look.Z,0,e.look.X)*11
+							local across=Vector3.new(-e.look.Z,0,e.look.X)*spec.flank
 							table.insert(e.zones,center+across)
 							table.insert(e.zones,center-across)
 						end
@@ -115,7 +117,17 @@ function EnemyService.new(config,fx,stats,guid,clear)
 					target.hum:TakeDamage(amount)
 					fx:FireAllClients("Hit",target.pos,amount,false,"Incoming")
 				end
-				e.state,e.untilTime="Recover",now+spec.recover*(if spec.kind=="sentinel" and e.hp<=spec.health*0.45 then 0.62 else 1)
+				if e.echo then
+					-- Lock a fresh location once. The second strike has its own warning.
+					e.echo=false
+					e.zones={target.pos}
+					e.radius=spec.radius
+					e.untilTime=now+spec.followWindup
+					fx:FireAllClients("Warn",target.pos,e.radius,spec.followWindup)
+				else
+					local enraged=spec.kind=="sentinel" and e.hp<=spec.health*spec.enrage
+					e.state,e.untilTime="Recover",now+spec.recover*(if enraged then spec.restScale else 1)
+				end
 			elseif e.state=="Recover" and now>=e.untilTime then
 				e.state="Pursue"
 			end

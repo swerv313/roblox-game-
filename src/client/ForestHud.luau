@@ -3,6 +3,75 @@ local light=game:GetService("Lighting")
 local remote=game.ReplicatedStorage:WaitForChild("DungeonRun")
 local rgb=Color3.fromHex
 local mint,gold,pale,ink=rgb("8AF5C7"),rgb("FFD584"),rgb("F1F7EA"),rgb("112C30")
+-- Decorative meshes have CanQuery off. Test the view segment against nearby
+-- oriented bounds without making scenery intercept attacks or aiming rays.
+local function cameraClearance(folder,player)
+	local names={Crown0=true,Drape=true,Arcade=true,Bluff0=true,Moonleaf=true,
+		Bough=true,Ivy=true,Geode=true,Twistwood=true,Ruin=true}
+	local buckets,hidden={},{}
+	local function register(a)
+		if not names[a.Name] or not a:IsA("BasePart") then return end
+		local z=math.floor(a.Position.Z/32)
+		buckets[z]=buckets[z] or {}
+		buckets[z][a]=true
+	end
+	local added=folder.DescendantAdded:Connect(register)
+	for _,a in folder:GetDescendants() do register(a) end
+	local function obscures(a,eye,delta)
+		local frame=a.CFrame
+		local size=a.Size*.5+Vector3.one*.72
+		if a.Name=="Twistwood" then
+			frame*=CFrame.new(0,a.Size.Y*.43,0)
+			size=Vector3.new(4.8,a.Size.Y*.5,4.8)
+		end
+		local o,d=frame:PointToObjectSpace(eye),frame:VectorToObjectSpace(delta)
+		local lo,hi=0,1
+		for _,key in {"X","Y","Z"} do
+			if math.abs(d[key])<.001 then
+				if math.abs(o[key])>size[key] then return false end
+			else
+				local u,w=(-size[key]-o[key])/d[key],(size[key]-o[key])/d[key]
+				lo,hi=math.max(lo,math.min(u,w)),math.min(hi,math.max(u,w))
+				if lo>hi then return false end
+			end
+		end
+		return true
+	end
+	local run=game:GetService("RunService")
+	local function restore(a)
+		if a.Parent and a.LocalTransparencyModifier==1 and not a:GetAttribute("ArtPlaced")
+			and not (a.Name=="Bough" and a.Parent:FindFirstChild("Twistwood")) then
+			a.LocalTransparencyModifier=hidden[a]
+		end
+		hidden[a]=nil
+	end
+	run:BindToRenderStep("ForestClearance",Enum.RenderPriority.Camera.Value+1,function()
+		local cam=workspace.CurrentCamera
+		local head=player.Character and player.Character:FindFirstChild("Head")
+		if not cam or not head then return end
+		local eye=cam.CFrame.Position
+		local delta=head.Position-eye
+		for a in hidden do
+			if not a.Parent or not obscures(a,eye,delta) then restore(a) end
+		end
+		local z=math.floor(eye.Z/32)
+		for j=z-2,z+2 do
+			if not buckets[j] then continue end
+			for a in buckets[j] do
+				if not a.Parent then buckets[j][a]=nil
+				elseif a.LocalTransparencyModifier<1 and (a.Position-eye).Magnitude<48 and obscures(a,eye,delta) then
+					hidden[a]=a.LocalTransparencyModifier
+					a.LocalTransparencyModifier=1
+				end
+			end
+		end
+	end)
+	return function()
+		run:UnbindFromRenderStep("ForestClearance")
+		added:Disconnect()
+		for a in hidden do restore(a) end
+	end
+end
 local function timeText(t)
 	return ("%02d:%02d"):format(math.floor(t/60),math.floor(t%60))
 end
@@ -48,6 +117,7 @@ return function(gui,top,bar,bag,resize,panel,label,button)
 	toast.AnchorPoint,toast.Position=Vector2.new(0.5,0),UDim2.fromScale(0.5,0.25)
 	local note=label(toast,"",6,0,328,42,14,gold,true)
 	local player=game.Players.LocalPlayer
+	local stopClearance
 	local previousAmbient,skyFog,outdoor,bloom
 	local zoom,oldFog,oldStart,oldColor
 	local id,start,theme,count,tint,music,stop,oldTime
@@ -76,7 +146,8 @@ return function(gui,top,bar,bag,resize,panel,label,button)
 			card.Visible,hud.Visible,bag.Visible=false,true,false
 			task.spawn(function()
 				local folder=workspace:WaitForChild("Forest_"..player.UserId,5)
-				if id==a then
+				if id==a and folder then
+					stopClearance=cameraClearance(folder,player)
 					task.spawn(require(script.Parent.ForestArt),folder)
 					require(script.Parent.Twistwood)(folder)
 				end
@@ -115,6 +186,7 @@ return function(gui,top,bar,bag,resize,panel,label,button)
 			tint.Contrast=0.06+t*0.07
 			music(c)
 		elseif action=="Result" then
+			if stopClearance then stopClearance() stopClearance=nil end
 			if tint then
 				tint:Destroy()
 				stop()

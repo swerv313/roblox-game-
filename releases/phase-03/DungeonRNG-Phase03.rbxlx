@@ -705,7 +705,8 @@ return {
 		slime={name="Forest Slime",kind="slime",health=92,defence=2,respawn=0,speed=8,reach=6,windup=0.8,recover=1.65,damage=11,detect=41,leash=70},
 		spore={name="Spore Bloom",kind="spore",health=88,defence=3,respawn=0,speed=6,reach=31,windup=1.15,recover=2.1,damage=14,detect=44,leash=71,radius=6},
 		scout={name="Goblin Scout",kind="scout",health=125,defence=6,respawn=0,speed=11,reach=7,windup=0.7,recover=1.25,damage=14,detect=42,leash=74},
-		sentinel={name="Briar Sentinel",kind="sentinel",health=560,defence=9,respawn=0,speed=9,reach=13,windup=1.4,recover=1.6,damage=21,detect=49,leash=78,radius=8},
+		sentinel={name="Briar Sentinel",kind="sentinel",health=860,defence=9,respawn=0,speed=12,reach=14,windup=1.22,recover=1.05,damage=26,detect=52,leash=78,radius=8,
+			enrage=.5,castRange=43,haste=.86,restScale=.74,followWindup=.94,flank=11},
 		carrier={name="Treasure Carrier",kind="carrier",health=60,defence=0,respawn=0,speed=10},
 	},
 	scoutChance=0.18,carrierChance=0.15,escapeSeconds=20,
@@ -759,6 +760,11 @@ function Rules.remaining(slots,group)
 		if e.group==group and not e.dead then n+=1 end
 	end
 	return n
+end
+function Rules.caveHint(kind)
+	if kind=="guarded" then return "Defeat the guard to open the chest" end
+	if kind=="quiet" then return "A chest waits beyond the roots" end
+	return "Only crystals here · no chest this run"
 end
 function Rules.canOpen(run,room,distance)
 	return run.index>=room and run.plan[room].cache and not run.paid["chest"..room]
@@ -860,6 +866,14 @@ return function(engine,canAct,send,refresh,fx,arena,stats)
 		r.theme=def.themes[rng:NextInteger(1,#def.themes)]
 		r.fx={FireAllClients=function(_,...) fx:FireClient(p,...) end}
 		local exit=map(r,def,rng)
+		for i,room in def.rooms do
+			if room.cave then
+				assert((r.plan[i].cache~=nil)==(r.chests[i]~=nil),"Cave layout mismatch")
+				if game:GetService("RunService"):IsStudio() then
+					print(("[Forest] Clearing %d cave: %s"):format(i,r.plan[i].cache or "crystals"))
+				end
+			end
+		end
 		for i,shrine in r.shrines do
 			local activate
 			activate=prompt(shrine,"Awaken","Moonwell",function(who)
@@ -879,7 +893,7 @@ return function(engine,canAct,send,refresh,fx,arena,stats)
 				if who~=p or not valid(r,stone) or not r.doors[i].Parent or r.index<i then return end
 				wake.Enabled=false
 				r.doors[i]:Destroy()
-				remote:FireClient(p,"Note","The roots draw back…")
+				remote:FireClient(p,"Note",rules.caveHint(r.plan[i].cache))
 			end)
 		end
 		for i,chest in r.chests do
@@ -1043,7 +1057,14 @@ local function create(folder,spec,position)
 		p.Name,p.Anchored,p.CanCollide,p.CanTouch=name,true,false,false
 		p.Color,p.Size,p.Position=Color3.fromHex(hex),size,position+offset
 		p.Material=material or Enum.Material.SmoothPlastic
-		p.Shape=shape or Enum.PartType.Block
+		if spec.kind=="slime" and shape==Enum.PartType.Ball then
+			-- Ball Parts force uniform dimensions. Keep the jelly and face ellipsoidal.
+			local mesh=Instance.new("SpecialMesh")
+			mesh.MeshType=Enum.MeshType.Sphere
+			mesh.Parent=p
+		else
+			p.Shape=shape or Enum.PartType.Block
+		end
 		p.TopSurface,p.BottomSurface=Enum.SurfaceType.Smooth,Enum.SurfaceType.Smooth
 		p.Parent=model
 		return p
@@ -1067,7 +1088,7 @@ local function create(folder,spec,position)
 		piece("Jelly",vec(0,0,0),vec(4.5,3,4),"41B7A8",ball)
 		piece("Crown",vec(0,1.48,0),vec(1,1.4,1),"93FADC",nil,neon).Orientation=vec(25,45,30)
 		for _,s in {-1,1} do
-			piece("Eye",vec(s*0.62,0.16,-1.87),vec(0.38,0.69,0.24),"142D46",ball)
+			piece("Eye",vec(s*0.62,0.16,-1.88),vec(0.38,0.69,0.24),"142D46",ball)
 			piece("Glint",vec(s*0.62,0.3,-1.98),vec(0.12,0.15,0.1),"FFFFFF",ball,neon)
 		end
 	elseif spec.kind=="spore" then
@@ -1218,6 +1239,7 @@ function EnemyService.new(config,fx,stats,guid,clear)
 		if e.state=="Return" then
 			local delta=e.home-e.pos
 			if delta.Magnitude<0.35 then
+				e.cycle,e.echo,e.zones=nil,nil,nil
 				e.hp,e.credit,e.state,e.pos=spec.health,{},"Idle",e.home
 			else
 				e.look=delta.Unit
@@ -1230,19 +1252,20 @@ function EnemyService.new(config,fx,stats,guid,clear)
 			if e.state=="Pursue" then
 				local boss=spec.kind=="sentinel"
 				local pulse=boss and (e.cycle or 0)%2==0 and dist<spec.reach
-				local angry=boss and e.hp<=spec.health*0.45
-				local range=if boss and not pulse then 39 else spec.reach
+				local angry=boss and e.hp<=spec.health*spec.enrage
+				local range=if boss and not pulse then spec.castRange else spec.reach
 				if dist<=range-0.4 then
-					local duration=spec.windup*(if angry then 0.78 else 1)
+					local duration=spec.windup*(if angry then spec.haste else 1)
 					e.state,e.untilTime="Windup",now+duration
 					e.cycle=(e.cycle or 0)+1
 					e.zones=nil
+					e.echo=angry and not pulse
 					if spec.radius then
 						local radius=if pulse then spec.reach else spec.radius
 						local center=if pulse then e.pos else target.pos
 						e.zones={center}
 						if angry and not pulse then
-							local across=Vector3.new(-e.look.Z,0,e.look.X)*11
+							local across=Vector3.new(-e.look.Z,0,e.look.X)*spec.flank
 							table.insert(e.zones,center+across)
 							table.insert(e.zones,center-across)
 						end
@@ -1267,7 +1290,17 @@ function EnemyService.new(config,fx,stats,guid,clear)
 					target.hum:TakeDamage(amount)
 					fx:FireAllClients("Hit",target.pos,amount,false,"Incoming")
 				end
-				e.state,e.untilTime="Recover",now+spec.recover*(if spec.kind=="sentinel" and e.hp<=spec.health*0.45 then 0.62 else 1)
+				if e.echo then
+					-- Lock a fresh location once. The second strike has its own warning.
+					e.echo=false
+					e.zones={target.pos}
+					e.radius=spec.radius
+					e.untilTime=now+spec.followWindup
+					fx:FireAllClients("Warn",target.pos,e.radius,spec.followWindup)
+				else
+					local enraged=spec.kind=="sentinel" and e.hp<=spec.health*spec.enrage
+					e.state,e.untilTime="Recover",now+spec.recover*(if enraged then spec.restScale else 1)
+				end
 			elseif e.state=="Recover" and now>=e.untilTime then
 				e.state="Pursue"
 			end
@@ -1786,8 +1819,11 @@ local function build(run,def,rng)
 		part("Lid",p+v(0,2.1,0),v(3.2,0.6,4.2),"FFC04E",Enum.Material.Metal)
 		for _,d in {-1.5,1.5} do part("Band",p+v(0,1.2,d),v(3.25,2.4,0.25),"FFBE55",Enum.Material.Metal) end
 		gem(p+v(-1.6*s,1.5,0),"FFE680",0.5)
+		local light=Instance.new("PointLight")
+		light.Color,light.Brightness,light.Range,light.Parent=rgb("FFBF59"),1.6,12,chest
 		run.chests[i]=chest
 	end
+	local sites={}
 	local last=def.rooms[#def.rooms].z-64
 	part("Forest floor",v(0,-1.02,last/2),v(280,2.08,100-last),"578244",grass,true)
 	for _,z in {15,last} do
@@ -1817,14 +1853,8 @@ local function build(run,def,rng)
 				local dark=z< -470
 				local pos=v(a+s*36,3,z)
 				part("Geode",pos,v(14,rng:NextInteger(10,21),19),if dark then "3D3057" else "354365",stone,false,angle(z,13*s),ball)
-				if (15-z)%32==0 and z~=-17 then
-					local offset=rng:NextInteger(22,26)
-					for index,room in def.rooms do
-						if math.abs(z-room.z+43)<24 then offset=34 end
-						if (index==2 or index==3 or index==5) and s==(if room.cave then -room.cave else 1)
-							and math.abs(z-room.z+5)<16 then offset=42 end
-					end
-					tree(a+s*offset,z,rng:NextNumber(0.98,1.46),dark)
+				if (15-z)%32==0 and z< -17 then
+					table.insert(sites,{z=z,side=s,offset=rng:NextInteger(23,27),k=rng:NextNumber(0.98,1.28)})
 				end
 			end
 		end
@@ -1835,7 +1865,6 @@ local function build(run,def,rng)
 			relic("Brush0",v(s*(6+j*.8)-j,0,-j*2),.76+j*.12,33*j)
 		end
 		relic("Mycena",v(6*s,0,-1),1.16,37*s)
-		relic("Arcade",v(-30+s*19,0,-48),1.2,if s==1 then 192 else -12)
 	end
 	local prevX,prevZ=0,8
 	for i,r in def.rooms do
@@ -1942,6 +1971,46 @@ local function build(run,def,rng)
 			end
 		end
 		prevX,prevZ=nx,gate-4
+	end
+	-- Reserve the finished ruins before filling the gaps with perimeter trees.
+	-- Preserve the authored crossing. Skip rocks under the actual tree bases.
+	local obstacles,rocks={},{}
+	for _,a in root:GetChildren() do
+		if a.Name=="Geode" then table.insert(rocks,a)
+		elseif a.Name=="Pier" or a.Name=="Ruin" or a.Name=="Crag" or a.Name=="Basalt"
+			or a.Name=="Rampart" or a.Name=="Rootstock" or a.Name=="Moonwell"
+			or a:GetAttribute("Kind")=="Arcade" then
+			table.insert(obstacles,a.Position-run.origin)
+		end
+	end
+	local function clear(p)
+		for _,q in obstacles do
+			if (p.X-q.X)^2+(p.Z-q.Z)^2<14^2 then return false end
+		end
+		return true
+	end
+	for _,site in sites do
+		for _,shift in {0,12,-12,18,-18} do
+			local z=site.z+shift
+			local x=center(def,z)+site.side*site.offset
+			local p=v(x,0,z)
+			local safe=clear(p)
+			for _,r in def.rooms do
+				if site.side==r.cave and math.abs(z-r.z)<20 then safe=false end
+			end
+			if safe and z<0 and z>last+12 then
+				tree(x,z,site.k,z< -470)
+				table.insert(obstacles,p)
+				break
+			end
+		end
+	end
+	for _,a in root:GetChildren() do
+		if a.Name=="Rootstock" then
+			for _,rock in rocks do
+				if rock.Parent and (rock.Position-a.Position).Magnitude<15 then rock:Destroy() end
+			end
+		end
 	end
 	local finish=gem(v(prevX,3,prevZ-6),"FFDD75",2)
 	return finish
@@ -2901,7 +2970,7 @@ local function swing(player,shape,from,to,range,cooldown)
 	end
 end
 return {animate=animate,Swing=swing,Hit=hit,Warn=function(pos,radius,duration)
-	local cf=CFrame.new(pos.X,0.14,pos.Z)*CFrame.Angles(0,0,math.pi/2)
+	local cf=CFrame.new(pos.X,0.35,pos.Z)*CFrame.Angles(0,0,math.pi/2)
 	local edge=part(vec(0.04,2*radius,2*radius),cf,red,duration)
 	edge.Shape=Enum.PartType.Cylinder
 	edge.Transparency=0.8
@@ -3112,6 +3181,75 @@ local light=game:GetService("Lighting")
 local remote=game.ReplicatedStorage:WaitForChild("DungeonRun")
 local rgb=Color3.fromHex
 local mint,gold,pale,ink=rgb("8AF5C7"),rgb("FFD584"),rgb("F1F7EA"),rgb("112C30")
+-- Decorative meshes have CanQuery off. Test the view segment against nearby
+-- oriented bounds without making scenery intercept attacks or aiming rays.
+local function cameraClearance(folder,player)
+	local names={Crown0=true,Drape=true,Arcade=true,Bluff0=true,Moonleaf=true,
+		Bough=true,Ivy=true,Geode=true,Twistwood=true,Ruin=true}
+	local buckets,hidden={},{}
+	local function register(a)
+		if not names[a.Name] or not a:IsA("BasePart") then return end
+		local z=math.floor(a.Position.Z/32)
+		buckets[z]=buckets[z] or {}
+		buckets[z][a]=true
+	end
+	local added=folder.DescendantAdded:Connect(register)
+	for _,a in folder:GetDescendants() do register(a) end
+	local function obscures(a,eye,delta)
+		local frame=a.CFrame
+		local size=a.Size*.5+Vector3.one*.72
+		if a.Name=="Twistwood" then
+			frame*=CFrame.new(0,a.Size.Y*.43,0)
+			size=Vector3.new(4.8,a.Size.Y*.5,4.8)
+		end
+		local o,d=frame:PointToObjectSpace(eye),frame:VectorToObjectSpace(delta)
+		local lo,hi=0,1
+		for _,key in {"X","Y","Z"} do
+			if math.abs(d[key])<.001 then
+				if math.abs(o[key])>size[key] then return false end
+			else
+				local u,w=(-size[key]-o[key])/d[key],(size[key]-o[key])/d[key]
+				lo,hi=math.max(lo,math.min(u,w)),math.min(hi,math.max(u,w))
+				if lo>hi then return false end
+			end
+		end
+		return true
+	end
+	local run=game:GetService("RunService")
+	local function restore(a)
+		if a.Parent and a.LocalTransparencyModifier==1 and not a:GetAttribute("ArtPlaced")
+			and not (a.Name=="Bough" and a.Parent:FindFirstChild("Twistwood")) then
+			a.LocalTransparencyModifier=hidden[a]
+		end
+		hidden[a]=nil
+	end
+	run:BindToRenderStep("ForestClearance",Enum.RenderPriority.Camera.Value+1,function()
+		local cam=workspace.CurrentCamera
+		local head=player.Character and player.Character:FindFirstChild("Head")
+		if not cam or not head then return end
+		local eye=cam.CFrame.Position
+		local delta=head.Position-eye
+		for a in hidden do
+			if not a.Parent or not obscures(a,eye,delta) then restore(a) end
+		end
+		local z=math.floor(eye.Z/32)
+		for j=z-2,z+2 do
+			if not buckets[j] then continue end
+			for a in buckets[j] do
+				if not a.Parent then buckets[j][a]=nil
+				elseif a.LocalTransparencyModifier<1 and (a.Position-eye).Magnitude<48 and obscures(a,eye,delta) then
+					hidden[a]=a.LocalTransparencyModifier
+					a.LocalTransparencyModifier=1
+				end
+			end
+		end
+	end)
+	return function()
+		run:UnbindFromRenderStep("ForestClearance")
+		added:Disconnect()
+		for a in hidden do restore(a) end
+	end
+end
 local function timeText(t)
 	return ("%02d:%02d"):format(math.floor(t/60),math.floor(t%60))
 end
@@ -3157,6 +3295,7 @@ return function(gui,top,bar,bag,resize,panel,label,button)
 	toast.AnchorPoint,toast.Position=Vector2.new(0.5,0),UDim2.fromScale(0.5,0.25)
 	local note=label(toast,"",6,0,328,42,14,gold,true)
 	local player=game.Players.LocalPlayer
+	local stopClearance
 	local previousAmbient,skyFog,outdoor,bloom
 	local zoom,oldFog,oldStart,oldColor
 	local id,start,theme,count,tint,music,stop,oldTime
@@ -3185,7 +3324,8 @@ return function(gui,top,bar,bag,resize,panel,label,button)
 			card.Visible,hud.Visible,bag.Visible=false,true,false
 			task.spawn(function()
 				local folder=workspace:WaitForChild("Forest_"..player.UserId,5)
-				if id==a then
+				if id==a and folder then
+					stopClearance=cameraClearance(folder,player)
 					task.spawn(require(script.Parent.ForestArt),folder)
 					require(script.Parent.Twistwood)(folder)
 				end
@@ -3224,6 +3364,7 @@ return function(gui,top,bar,bag,resize,panel,label,button)
 			tint.Contrast=0.06+t*0.07
 			music(c)
 		elseif action=="Result" then
+			if stopClearance then stopClearance() stopClearance=nil end
 			if tint then
 				tint:Destroy()
 				stop()

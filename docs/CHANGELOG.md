@@ -1,5 +1,9 @@
 # Changes
 
+## 18 December 2026 · Area 1 owner retest · Team Create 27
+
+Adjusted tree clearance and camera occlusion, corrected slime proportions, lifted attack warnings above the path, strengthened the Sentinel and added cave-specific rune feedback, warm chest lighting and Studio layout diagnostics. [Results and retest](AREA_1.md).
+
 ## 18 December 2026 · Blender scenery · Team Create 26
 
 Dressed six Forest Entrance clearings with mossy cliffs, broken arcades, waterfall pools, layered canopy, lantern-lit caves, blue fungi, a Moonwell crest and a Sentinel shrine. Added the reproducible Blender kit, client rendering template and shared mesh cache. [Tests and limitations](AREA_1.md).

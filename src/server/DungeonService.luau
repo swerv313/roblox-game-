@@ -87,6 +87,14 @@ return function(engine,canAct,send,refresh,fx,arena,stats)
 		r.theme=def.themes[rng:NextInteger(1,#def.themes)]
 		r.fx={FireAllClients=function(_,...) fx:FireClient(p,...) end}
 		local exit=map(r,def,rng)
+		for i,room in def.rooms do
+			if room.cave then
+				assert((r.plan[i].cache~=nil)==(r.chests[i]~=nil),"Cave layout mismatch")
+				if game:GetService("RunService"):IsStudio() then
+					print(("[Forest] Clearing %d cave: %s"):format(i,r.plan[i].cache or "crystals"))
+				end
+			end
+		end
 		for i,shrine in r.shrines do
 			local activate
 			activate=prompt(shrine,"Awaken","Moonwell",function(who)
@@ -106,7 +114,7 @@ return function(engine,canAct,send,refresh,fx,arena,stats)
 				if who~=p or not valid(r,stone) or not r.doors[i].Parent or r.index<i then return end
 				wake.Enabled=false
 				r.doors[i]:Destroy()
-				remote:FireClient(p,"Note","The roots draw back…")
+				remote:FireClient(p,"Note",rules.caveHint(r.plan[i].cache))
 			end)
 		end
 		for i,chest in r.chests do

@@ -1,6 +1,6 @@
 # Dungeon RNG · Phase 03 · Forest Entrance playtest
 
-**Shared development** uses RNG DUNGEON in Team Create, place ID 138463859862025. Keep existing scene objects and teammates' work. Team Create save 26 uses **Development** with real saves in Studio. [Shared configuration](config/shared/StorageConfig.luau) replaces the standalone StorageConfig in this place only. [Verification results](docs/DEV_VERIFICATION.md). The standalone Rojo project and test file use Memory by default.
+**Shared development** uses RNG DUNGEON in Team Create, place ID 138463859862025. Keep existing scene objects and teammates' work. Team Create save 27 uses **Development** with real saves in Studio. [Shared configuration](config/shared/StorageConfig.luau) replaces the standalone StorageConfig in this place only. [Verification results](docs/DEV_VERIFICATION.md). The standalone Rojo project and test file use Memory by default.
 
 **Owner testing** — [Download the isolated test build](https://raw.githubusercontent.com/swerv313/roblox-game-/main/releases/phase-03/DungeonRNG-Phase03.rbxlx), then follow [Forest Entrance checklist](docs/AREA_1.md). For independent testing use a separate private universe. Never connect this Rojo test map to the shared scene.
 

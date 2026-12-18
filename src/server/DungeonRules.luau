@@ -37,6 +37,11 @@ function Rules.remaining(slots,group)
 	end
 	return n
 end
+function Rules.caveHint(kind)
+	if kind=="guarded" then return "Defeat the guard to open the chest" end
+	if kind=="quiet" then return "A chest waits beyond the roots" end
+	return "Only crystals here · no chest this run"
+end
 function Rules.canOpen(run,room,distance)
 	return run.index>=room and run.plan[room].cache and not run.paid["chest"..room]
 		and distance<=9 and Rules.remaining(run.slots,room)==0

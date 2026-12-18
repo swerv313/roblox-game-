@@ -156,7 +156,7 @@ local function swing(player,shape,from,to,range,cooldown)
 	end
 end
 return {animate=animate,Swing=swing,Hit=hit,Warn=function(pos,radius,duration)
-	local cf=CFrame.new(pos.X,0.14,pos.Z)*CFrame.Angles(0,0,math.pi/2)
+	local cf=CFrame.new(pos.X,0.35,pos.Z)*CFrame.Angles(0,0,math.pi/2)
 	local edge=part(vec(0.04,2*radius,2*radius),cf,red,duration)
 	edge.Shape=Enum.PartType.Cylinder
 	edge.Transparency=0.8

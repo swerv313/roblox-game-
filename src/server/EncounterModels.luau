@@ -8,7 +8,14 @@ local function create(folder,spec,position)
 		p.Name,p.Anchored,p.CanCollide,p.CanTouch=name,true,false,false
 		p.Color,p.Size,p.Position=Color3.fromHex(hex),size,position+offset
 		p.Material=material or Enum.Material.SmoothPlastic
-		p.Shape=shape or Enum.PartType.Block
+		if spec.kind=="slime" and shape==Enum.PartType.Ball then
+			-- Ball Parts force uniform dimensions. Keep the jelly and face ellipsoidal.
+			local mesh=Instance.new("SpecialMesh")
+			mesh.MeshType=Enum.MeshType.Sphere
+			mesh.Parent=p
+		else
+			p.Shape=shape or Enum.PartType.Block
+		end
 		p.TopSurface,p.BottomSurface=Enum.SurfaceType.Smooth,Enum.SurfaceType.Smooth
 		p.Parent=model
 		return p
@@ -32,7 +39,7 @@ local function create(folder,spec,position)
 		piece("Jelly",vec(0,0,0),vec(4.5,3,4),"41B7A8",ball)
 		piece("Crown",vec(0,1.48,0),vec(1,1.4,1),"93FADC",nil,neon).Orientation=vec(25,45,30)
 		for _,s in {-1,1} do
-			piece("Eye",vec(s*0.62,0.16,-1.87),vec(0.38,0.69,0.24),"142D46",ball)
+			piece("Eye",vec(s*0.62,0.16,-1.88),vec(0.38,0.69,0.24),"142D46",ball)
 			piece("Glint",vec(s*0.62,0.3,-1.98),vec(0.12,0.15,0.1),"FFFFFF",ball,neon)
 		end
 	elseif spec.kind=="spore" then

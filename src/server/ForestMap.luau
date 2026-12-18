@@ -295,8 +295,11 @@ local function build(run,def,rng)
 		part("Lid",p+v(0,2.1,0),v(3.2,0.6,4.2),"FFC04E",Enum.Material.Metal)
 		for _,d in {-1.5,1.5} do part("Band",p+v(0,1.2,d),v(3.25,2.4,0.25),"FFBE55",Enum.Material.Metal) end
 		gem(p+v(-1.6*s,1.5,0),"FFE680",0.5)
+		local light=Instance.new("PointLight")
+		light.Color,light.Brightness,light.Range,light.Parent=rgb("FFBF59"),1.6,12,chest
 		run.chests[i]=chest
 	end
+	local sites={}
 	local last=def.rooms[#def.rooms].z-64
 	part("Forest floor",v(0,-1.02,last/2),v(280,2.08,100-last),"578244",grass,true)
 	for _,z in {15,last} do
@@ -326,14 +329,8 @@ local function build(run,def,rng)
 				local dark=z< -470
 				local pos=v(a+s*36,3,z)
 				part("Geode",pos,v(14,rng:NextInteger(10,21),19),if dark then "3D3057" else "354365",stone,false,angle(z,13*s),ball)
-				if (15-z)%32==0 and z~=-17 then
-					local offset=rng:NextInteger(22,26)
-					for index,room in def.rooms do
-						if math.abs(z-room.z+43)<24 then offset=34 end
-						if (index==2 or index==3 or index==5) and s==(if room.cave then -room.cave else 1)
-							and math.abs(z-room.z+5)<16 then offset=42 end
-					end
-					tree(a+s*offset,z,rng:NextNumber(0.98,1.46),dark)
+				if (15-z)%32==0 and z< -17 then
+					table.insert(sites,{z=z,side=s,offset=rng:NextInteger(23,27),k=rng:NextNumber(0.98,1.28)})
 				end
 			end
 		end
@@ -344,7 +341,6 @@ local function build(run,def,rng)
 			relic("Brush0",v(s*(6+j*.8)-j,0,-j*2),.76+j*.12,33*j)
 		end
 		relic("Mycena",v(6*s,0,-1),1.16,37*s)
-		relic("Arcade",v(-30+s*19,0,-48),1.2,if s==1 then 192 else -12)
 	end
 	local prevX,prevZ=0,8
 	for i,r in def.rooms do
@@ -451,6 +447,46 @@ local function build(run,def,rng)
 			end
 		end
 		prevX,prevZ=nx,gate-4
+	end
+	-- Reserve the finished ruins before filling the gaps with perimeter trees.
+	-- Preserve the authored crossing. Skip rocks under the actual tree bases.
+	local obstacles,rocks={},{}
+	for _,a in root:GetChildren() do
+		if a.Name=="Geode" then table.insert(rocks,a)
+		elseif a.Name=="Pier" or a.Name=="Ruin" or a.Name=="Crag" or a.Name=="Basalt"
+			or a.Name=="Rampart" or a.Name=="Rootstock" or a.Name=="Moonwell"
+			or a:GetAttribute("Kind")=="Arcade" then
+			table.insert(obstacles,a.Position-run.origin)
+		end
+	end
+	local function clear(p)
+		for _,q in obstacles do
+			if (p.X-q.X)^2+(p.Z-q.Z)^2<14^2 then return false end
+		end
+		return true
+	end
+	for _,site in sites do
+		for _,shift in {0,12,-12,18,-18} do
+			local z=site.z+shift
+			local x=center(def,z)+site.side*site.offset
+			local p=v(x,0,z)
+			local safe=clear(p)
+			for _,r in def.rooms do
+				if site.side==r.cave and math.abs(z-r.z)<20 then safe=false end
+			end
+			if safe and z<0 and z>last+12 then
+				tree(x,z,site.k,z< -470)
+				table.insert(obstacles,p)
+				break
+			end
+		end
+	end
+	for _,a in root:GetChildren() do
+		if a.Name=="Rootstock" then
+			for _,rock in rocks do
+				if rock.Parent and (rock.Position-a.Position).Magnitude<15 then rock:Destroy() end
+			end
+		end
 	end
 	local finish=gem(v(prevX,3,prevZ-6),"FFDD75",2)
 	return finish

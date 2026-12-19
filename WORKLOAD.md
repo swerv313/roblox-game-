@@ -25,6 +25,10 @@ Say “done for the day” to save your own handoff. Your next project chat star
 
 ## Tasks
 
+### swerv313-025 · Ruins rebuild · In progress
+- **Owner** RLGSwerve (@swerv313) · main and RNG DUNGEON · Blender kit, ruins map, arena routing, HUD lighting, Sentinel, tests, docs and release · Depends on version 34
+- 2026-12-19 09:33 UTC · Planned · Rebuild Area 2 from three supplied references with Blender, add elevation, fix floor and route, awaken Sentinel from throne.
+
 ### swerv313-024 · Overgrown Ruins · Done
 - **Owner** RLGSwerve (@swerv313) · main and RNG DUNGEON · dungeon, combat, equipment, progression, HUD, map, tests, docs and release · Depends on version 32
 - 2026-12-19 03:58 UTC · Planned · Arena 2, hybrid shield and replay/next/lobby, no streak payout or achievement.

@@ -30,6 +30,7 @@ Say “done for the day” to save your own handoff. Your next project chat star
 - 2026-12-19 09:33 UTC · Planned · Rebuild Area 2 from three supplied references with Blender, add elevation, fix floor and route, awaken Sentinel from throne.
 - 2026-12-19 09:33 UTC · In progress · Review existing geometry, combat, renderer and tests. Keep rewards, progression and Area 1 intact. Owner cleared v34 in 3:53 with Ruined Cleaver.
 - 2026-12-19 09:40 UTC · In progress · Blender kit generated. Integrating terrace heights, gate centers, vault, knight court, client lighting and protected Sentinel descent. Next verify source, isolated runs and Studio views.
+- 2026-12-19 09:43 UTC · In progress · Local suites, Studio gate casts and isolated six-wave run passed after adjusting the summon test for shield recovery and locking Dispel until the barrier exists. Live client loaded all eight meshes. Refining trunk tint, bloom, tree line and throne flanks after camera checks.
 
 ### swerv313-024 · Overgrown Ruins · Done
 - **Owner** RLGSwerve (@swerv313) · main and RNG DUNGEON · dungeon, combat, equipment, progression, HUD, map, tests, docs and release · Depends on version 32

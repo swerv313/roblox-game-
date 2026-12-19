@@ -28,6 +28,7 @@ Say “done for the day” to save your own handoff. Your next project chat star
 ### swerv313-024 · Overgrown Ruins · In progress
 - **Owner** RLGSwerve (@swerv313) · main and RNG DUNGEON · dungeon, combat, equipment, progression, HUD, map, tests, docs and release · Depends on version 32
 - 2026-12-19 03:58 UTC · Planned · Arena 2, hybrid shield and replay/next/lobby, no streak payout or achievement.
+- 2026-12-19 03:58 UTC · In progress · Check Studio parity and current gameplay contracts. Build and test six encounters and persistent unlocks.
 
 ### swerv313-023 · Forest exploration boundaries · Done
 - **Owner** RLGSwerve (@swerv313) · main and RNG DUNGEON · ForestMap, DungeonService, DungeonRules, CombatService, tests, docs and Memory release · Depends on version 31

@@ -77,29 +77,71 @@ local function tickEnemy(r,e,t,now,dt,spawn)
 	if boss and (e.state=="Dormant" or e.state=="Awakening") then
 		local d=t.pos-e.home
 		if e.state=="Dormant" then
-			if v(d.X,0,d.Z).Magnitude>57 then return true end
+			if v(d.X,0,d.Z).Magnitude>83 then return true end
+			local root=r.char.HumanoidRootPart
+			local fixed=root.Anchored
+			local rotate=r.hum.AutoRotate
+			r.approach=root.Position
+			r.hum.AutoRotate=false
+			root.Anchored=true
+			r.restore=function()
+				if root.Parent then root.Anchored=fixed end
+				if r.hum.Parent then r.hum.AutoRotate=rotate end
+				r.restore=nil
+			end
+			r.cinematic(e.home,now)
 			e.awake=now
 			e.state="Awakening"
 			e.model:SetAttribute("State",e.state)
-			r.note("The Ruined Sentinel awakens")
+			
 		end
 		local age=now-e.awake
-		local walk=math.clamp((age-1.25)/4.8,0,1)
+		local function ease(t)
+			t=math.clamp(t,0,1)
+			return t*t*(3-2*t)
+		end
+		local door=ease(age/1.6)
+		for i,a in r.leaves do
+			local side=if i==1 then -1 else 1
+			local q=e.home+v(side*(8+door*17),14.1,68)
+			local delta=q-a.Position
+			a.Position=q
+			for _,trim in a:GetChildren() do trim.Position+=delta end
+		end
+		local target=e.home+v(0,.2,29)
+		local root=r.char.HumanoidRootPart
+		local t0=ease(age/1.55)
+		local start=r.approach:Lerp(e.home+v(0,.2,73),t0)
+		local pos=start:Lerp(target,math.clamp((age-1.55)/3,0,1))
+		root.CFrame=CFrame.lookAt(pos,pos-Vector3.zAxis)
+		local sit=1-ease((age-4.7)/3.25)
+		local walk=math.clamp((age-8)/5.4,0,1)
+		if age>=9.55 and not r.shattered then
+			r.shattered=true
+			for _,a in r.seat do a:Destroy() end
+			for j=1,12 do
+				local a=effect(r,"Shattered stone",e.home+v(math.sin(j*2.4)*5,11.7,-52+math.cos(j*2.4)*2.4),v(2,1.6,2),"445060")
+				a.Material=Enum.Material.Slate
+				a.CFrame*=CFrame.Angles(.3,j,.5)
+			end
+		end
 		local stride=walk*math.pi*12
 		local distance=52*(1-walk)
 		local y=14*math.clamp((distance-24)/24,0,1)
-		e.pos=e.home+v(0,y+math.abs(math.sin(stride))*.48,-distance)
-		e.model:PivotTo(CFrame.lookAt(e.pos,e.pos+v(0,0,1))*CFrame.Angles(-.32*math.max(0,1-age/1.25),0,.035*math.sin(stride)))
+		e.pos=e.home+v(0,y-sit+math.abs(math.sin(stride))*.48,-distance)
+		e.model:PivotTo(CFrame.lookAt(e.pos,e.pos+v(0,0,1))*CFrame.Angles(-.32*sit,0,.035*math.sin(stride)))
 		for _,a in e.model:GetChildren() do
 			local rest=a:GetAttribute("Stride")
 			if rest then
 				local side=math.sign(rest.X)
 				local k=math.sin(stride)*side
-				local sit=math.max(0,1-age/1.25)
+				
 				a.CFrame=e.model.PrimaryPart.CFrame*CFrame.new(0,math.max(0,k)*.75+sit*1.7,-1.6*k-2.4*sit)*rest
 			end
 		end
 		if walk==1 then
+			r.restore()
+			e.model.PrimaryPart.Vitals.Enabled=true
 			e.state,e.invulnerable,e.untilTime="Idle",false,now+.65
 			e.model:SetAttribute("State","Idle")
 		end
@@ -112,7 +154,7 @@ local function tickEnemy(r,e,t,now,dt,spawn)
 		e.model:SetAttribute("State",e.state)
 		e.display(e.hp,e.state)
 		e.invulnerable=true
-		r.shell=effect(r,"Ancient Barrier",e.pos,v(17,17,17),"46FBF1")
+		r.shell=effect(r,"Ancient Barrier",e.pos+v(0,4,0),v(23,23,23),"46FBF1")
 		r.shell.Shape,r.shell.Transparency=Enum.PartType.Ball,.66
 		local room=def.rooms[6]
 		for _,off in {{-18,10},{18,10},{0,-22}} do spawn(r,"shard",room.x+off[1],room.z+off[2],"crystal") end

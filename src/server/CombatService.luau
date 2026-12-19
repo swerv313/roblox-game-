@@ -113,6 +113,8 @@ return function(engine,catalog,canAct,send)
 		return matches
 	end
 	local attack=fx.OnServerEvent:Connect(function(player,action,aim,...)
+		local current=dungeon.get(player)
+		if current and current.restore then return end
 		local s=states[player]
 		local now=workspace:GetServerTimeNow()
 		if not s or now<s.rate then return end

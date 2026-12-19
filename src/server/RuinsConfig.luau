@@ -7,13 +7,13 @@ local function room(name,x,z,gate,wave)
 	return {name=name,x=x,z=z,gate=gate,wave=wave}
 end
 return {
-	terraces={10,4,20,12,24,32},throneGate=72,id="overgrownRuins",area="Overgrown Ruins",level=1,themes={"Twilight"},
+	terraces={10,4,20,24,34,48},throneGate=72,id="overgrownRuins",area="Overgrown Ruins",level=1,themes={"Twilight"},
 	rooms={
 		room("Forgotten Gateway",-28,-116,10,{"guard","guard","guard"}),
 		room("Sunken Courtyard",42,-336,-10,{"archer","guard","guard","archer","crawler"}),
 		room("Temple of Runes",-41,-556,10,{"spirit","guard","crawler","spirit"}),
-		room("Collapsed Sanctuary",38,-776,-10,{"crawler","archer","guard","crawler","crawler"}),
-		room("Corrupted Chamber",-43,-996,10,{"keeper","guard","spirit","guard","archer","crawler"}),
+		room("Collapsed Sanctuary",28,-776,0,{"crawler","archer","guard","crawler","crawler"}),
+		room("Corrupted Chamber",28,-996,0,{"keeper","guard","spirit","guard","archer","crawler"}),
 		room("Sentinel's Throne",28,-1216,0,{"boss"}),
 	},
 	enemies={

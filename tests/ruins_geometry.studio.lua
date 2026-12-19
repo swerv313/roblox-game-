@@ -31,8 +31,20 @@ local function probe()
 		assert(world:Raycast(p,Vector3.new(0,-1,0),params),"Missing floor "..z)
 		assert(math.abs(y-rules.floorAt(def,z+.5))<=.56,"Step "..z)
 	end
+	for z=-714,-1146,-3 do
+		local y=rules.floorAt(def,z)
+		for _,side in {-1,1} do
+			assert(world:Raycast(Vector3.new(28,y+1,z),Vector3.new(21*side,0,0),params),"rail "..z)
+		end
+	end
+	local roots=0
+	for _,obj in world:GetDescendants() do
+		if obj.Name=="Buttress" then assert(obj.CanCollide and obj.CanQuery) roots+=1 end
+		if obj.Name=="Bough" then assert(obj.CanCollide and obj.Size.X>=7,"trunk") end
+	end
+	assert(roots>=100 and #r.leaves==2 and #r.seat==3,"roots or stage")
 	assert(#r.glyphs==3 and exit and r.cache and r.altar)
-	return "PASS six gates, roof, 1312 wall casts, 1252 floor and riser samples, interaction anchors"
+	return "PASS six gates, roof, 1312 wall casts, 1252 floor and riser samples, 290 rail casts, roots and anchors"
 end
 local ok,msg=pcall(probe)
 world:Destroy()

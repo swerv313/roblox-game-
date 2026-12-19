@@ -1,5 +1,9 @@
 # Changes
 
+## Overgrown Ruins · Night bridge · Team Create 41
+
+Rebuilt encounters four and five on a rising viaduct over water. Added the sealed throne entrance, controlled walk, falling rock and throne destruction, delayed health bar and lit pillar exit. Revised Blender knights and foliage, shared texture atlas, night lighting, streamed fallback visibility, trunks, roots, runes, cache and barriers. Combat progression, saves, loot and admin tuning remain unchanged. [Playtest report](AREA_2.md).
+
 ## Personal admin controls · Team Create 38
 
 Open Admin in the lobby or below the objective in either arena. My character adjusts walk speed (8–80 studs per second) and weapon damage (1–100× with the existing 10,000 base damage cap). Select Apply. Load defaults then Apply restores 16 and 1×. Changes last until disconnect. Server retains the existing shared roll cooldown, slots and luck controls.

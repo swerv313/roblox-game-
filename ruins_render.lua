@@ -8,6 +8,35 @@ local lookup={}
 for i=1,#palette do lookup[palette:byte(i)]=i-1 end
 local function value(s,i) return 64*lookup[s:byte(i)]+lookup[s:byte(i+1)] end
 local library={}
+-- Two material swatches packed into one atlas shared by every instance.
+local textures={}
+local function texture()
+	local key="atlas"
+	if textures[key] then return textures[key] end
+	local size=Vector2.new(128,128)
+	local img=assets:CreateEditableImage({Size=size})
+	if not img then return end
+	local pixels=buffer.create(128*128*4)
+	for y=0,127 do
+		for x=0,127 do
+			local u,v=x/128,y/128
+			local grain=math.noise(u*34,v*34,.42)*31+math.noise(u*7,v*7,.7)*48
+			local tone=202+grain
+			if y>=64 then
+				local vein=math.abs(v*2-1.5)
+				tone+=if vein<.018 or (u*9-vein*4)%1<.095 then 41 else 24-85*vein
+			else
+				local fissure=math.abs(math.noise(u*5,v*4,.77))
+				tone+=if fissure<.022 then -39 else math.sin(65*v+grain*.11)*9
+			end
+			local k=math.clamp(math.floor(tone),85,255)
+			buffer.writeu32(pixels,(y*128+x)*4,0xff000000+k*65793)
+		end
+	end
+	img:WritePixelsBuffer(Vector2.zero,size,pixels)
+	textures[key]=img
+	return img
+end
 local function prepare(data,mesh)
 	local name,colors,coords,faces=table.unpack(data)
 	local ids,swatches={},{}
@@ -18,10 +47,14 @@ local function prepare(data,mesh)
 		local p=Vector3.new(value(coords,i)-2048,value(coords,i+2)-2048,value(coords,i+4)-2048)
 		table.insert(ids,mesh:AddVertex(p/80))
 	end
+	local green=name=="Bower" or name=="FernBank" or name=="Ivyfall"
+	local uv={}
+	for i,q in {Vector2.new(0,.5),Vector2.new(.48,0),Vector2.new(1,.5),Vector2.new(.48,1)} do uv[i]=mesh:AddUV(Vector2.new(q.X,(if green then .51 else .01)+.48*q.Y)) end
 	for i=1,#faces,7 do
 		local f=mesh:AddTriangle(ids[value(faces,i)+1],ids[value(faces,i+2)+1],ids[value(faces,i+4)+1])
 		local c=swatches[lookup[faces:byte(i+6)]+1]
 		mesh:SetFaceColors(f,{c,c,c})
+		mesh:SetFaceUVs(f,{uv[1],uv[2],uv[3]})
 	end
 	local part=assets:CreateMeshPartAsync(Content.fromObject(mesh))
 	part.Name=name
@@ -29,19 +62,32 @@ local function prepare(data,mesh)
 	pcall(function() part.DoubleSided=true end)
 	part.Color=Color3.new(1,1,1)
 	part.Material=if name=="Bower" or name=="Ivyfall" or name=="FernBank" then Enum.Material.SmoothPlastic else Enum.Material.Slate
+	local ok,err=pcall(function()
+		local img=texture()
+		if img then part.TextureContent=Content.fromObject(img) end
+	end)
+	if not ok then warn("Ruins texture",err) end
 	library[name]={part,mesh}
 end
 local function dress(a)
 	if not a:IsA("BasePart") or a:GetAttribute("ArtPlaced") then return end
-	local data=library[a.Name]
+	local ivy=a.Name=="Ivyfall"
+	local data=library[if ivy then "Bower" else a.Name]
 	if not data then return end
 	local part=data[1]:Clone()
 	part.Size*=a.Size
 	part.CFrame=a.CFrame
+	if ivy then
+		part.Size*=Vector3.new(5.4,6.8,2.1)
+		part.Name="Ivyfall"
+	end
 	part.Color=a.Color
 	part.Parent=a
 	a:SetAttribute("ArtPlaced",true)
 	a.LocalTransparencyModifier=1
+	a.ChildAdded:Connect(function(f)
+		if f.Name=="Fallback" then f.LocalTransparencyModifier=1 end
+	end)
 	for _,fallback in a:GetChildren() do
 		if fallback.Name=="Fallback" then fallback.LocalTransparencyModifier=1 end
 	end
@@ -52,6 +98,8 @@ return function(folder)
 		while state=="loading" do task.wait() end
 		for _,entry in library do entry[1]:Destroy() entry[2]:Destroy() end
 		table.clear(library)
+		for _,img in textures do img:Destroy() end
+		table.clear(textures)
 		state="cold"
 		return
 	end
@@ -75,10 +123,36 @@ return function(folder)
 	end
 	while state=="loading" and folder.Parent do task.wait() end
 	if not folder.Parent then return end
-	folder.ChildAdded:Connect(dress)
+	local moving={}
+	local function place(a)
+		dress(a)
+		if a.Name=="Bower" or a.Name=="Ivyfall" then
+			local m=a:FindFirstChildOfClass("MeshPart")
+			if m then moving[m]=m.CFrame end
+		end
+	end
+	local elapsed=0
+	local wind
+	wind=game:GetService("RunService").Heartbeat:Connect(function(dt)
+		if not folder.Parent then wind:Disconnect() return end
+		elapsed+=dt
+		if elapsed<.064 then return end
+		elapsed=0
+		local cam=workspace.CurrentCamera
+		if not cam then return end
+		local t=os.clock()
+		for m,rest in moving do
+			if not m.Parent then moving[m]=nil
+			elseif (rest.Position-cam.CFrame.Position).Magnitude<125 then
+				local phase=t*1.35+rest.X*.13+rest.Z*.065
+				m.CFrame=rest*CFrame.Angles(.018*math.cos(phase),0,.047*math.sin(phase))
+			end
+		end
+	end)
+	folder.ChildAdded:Connect(place)
 	for i,a in folder:GetChildren() do
 		if i%260==0 then task.wait() end
 		if not folder.Parent then return end
-		if a.Parent==folder then dress(a) end
+		if a.Parent==folder then place(a) end
 	end
 end

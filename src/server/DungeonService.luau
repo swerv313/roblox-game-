@@ -37,6 +37,7 @@ return function(engine,canAct,send,refresh,fx,arena,stats)
 		local p=r.player
 		if runs[p]~=r then return end
 		runs[p],occupied[r.slot]=nil,nil
+		if r.restore then r.restore() end
 		r.folder:Destroy()
 		if not outcome then return end
 		if p.Character==r.char and r.hum.Health>0 then r.char:PivotTo(CFrame.new(0,5,4)) end
@@ -70,7 +71,7 @@ return function(engine,canAct,send,refresh,fx,arena,stats)
 		local room,plan=def.rooms[i],r.plan[i]
 		if r.ruins then
 			for j,kind in room.wave do
-				local x=if i==4 then 11+(j%2)*6 else (j-(#room.wave+1)/2)*6
+				local x=(j-(#room.wave+1)/2)*(if i==4 or i==5 then 4 else 6)
 				local z=if i==6 then 0 else (j%3-1)*10
 				local e=spawn(r,kind,room.x+x,room.z+z,"path")
 				if i==6 then
@@ -78,7 +79,8 @@ return function(engine,canAct,send,refresh,fx,arena,stats)
 					e.invulnerable=true
 					e.state="Dormant"
 					e.pos=e.home+v(0,14,-52)
-					e.model:PivotTo(CFrame.lookAt(e.pos,e.pos+Vector3.zAxis))
+					e.model:PivotTo(CFrame.lookAt(e.pos-v(0,1,0),e.pos-v(0,1,0)+Vector3.zAxis)*CFrame.Angles(-.32,0,0))
+					e.model.PrimaryPart.Vitals.Enabled=false
 					e.model:SetAttribute("State",e.state)
 				end
 			end
@@ -114,7 +116,9 @@ return function(engine,canAct,send,refresh,fx,arena,stats)
 				button=prompt(glyph,"Attune","Ancient rune",function(who)
 					if who~=p or not button.Enabled or r.index~=3 or not valid(r,glyph) then return end
 					button.Enabled=false
-					glyph.Color=Color3.fromHex("59FFDD")
+					for _,a in glyph:GetChildren() do
+						if a:IsA("PointLight") or a:IsA("BasePart") then a.Color=Color3.fromHex("59FFDD") end
+					end
 					remaining-=1
 					r.attuned=remaining==0
 					r.note("Temple runes  ·  "..(3-remaining).." / 3")
@@ -212,11 +216,18 @@ return function(engine,canAct,send,refresh,fx,arena,stats)
 		if not r.ruins then r.drops.carrier=drop(def.rewards.carrier,rng:NextNumber()) end
 		-- Roll once per instance. Retry the same item if the transaction fails.
 		r.drops.exit=assert(drop(def.rewards.exit,rng:NextNumber()) or def.rewards.exit.drops[#def.rewards.exit.drops].id)
-		prompt(exit,"Finish area","Trailstone",function(who)
+		local exitPrompt=prompt(exit,"Finish area",if r.ruins then "Awakened pillar" else "Trailstone",function(who)
 			if who==p and valid(r,exit) and r.open and r.index==#def.rooms and grant(r,"exit",def.rewards.exit) then
 				finish(r,"Trail cleared")
 			end
 		end)
+		if r.ruins then
+			exitPrompt.Enabled=false
+			r.exitPrompt=exitPrompt
+			r.cinematic=function(origin,time)
+				remote:FireClient(p,"Awaken",origin,time,r.id)
+			end
+		end
 		wave(r,1)
 		r.folder.Parent=workspace
 		r.char:PivotTo(CFrame.new(r.origin+v(0,4,0)))
@@ -330,6 +341,16 @@ return function(engine,canAct,send,refresh,fx,arena,stats)
 		if n==0 and not needsRune and not r.open and t.hum.Health>0 then
 			r.open=true
 			r.gates[r.index]:Destroy()
+			if r.ruins and r.index==6 then
+				for _,a in r.beacon do
+					a.Material=Enum.Material.Neon
+					a.Color=Color3.fromHex("68FFF1")
+				end
+				local glow=Instance.new("PointLight",r.exitPrompt.Parent)
+				glow.Range,glow.Brightness,glow.Color=26,4,Color3.fromHex("51FFE5")
+				r.exitPrompt.Enabled=true
+				r.note("Climb the stairs to the glowing pillar")
+			end
 			t.hum.Health=math.min(t.hum.MaxHealth,t.hum.Health+12)
 		end
 		local shield=r.shell and r.boss and r.boss.invulnerable and (rules.remaining(r.slots,"crystal")+1) or 0

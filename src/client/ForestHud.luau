@@ -78,6 +78,7 @@ return function(gui,top,bar,bag,resize,panel,label,button)
 	local id,start,theme,count,tint,music,stop,oldTime
 	local serial=0
 	local nextArena=button(card,"Ruins",150,250,134,50,ink,gold)
+	local endScene,sky,stars,bodies
 	local selected="forestEntrance"
 	local results=false
 	local function preview()
@@ -112,7 +113,95 @@ return function(gui,top,bar,bag,resize,panel,label,button)
 	end)
 	leave.Activated:Connect(function() if id then remote:FireServer("Leave",id) end end)
 	remote.OnClientEvent:Connect(function(action,a,b,c,d,e,f)
-		if action=="Preview" then preview()
+		if action=="Awaken" and id and id==c then
+			if endScene then return end
+			local home,stamp=a,b
+			local cam=workspace.CurrentCamera
+			local vr=game:GetService("VRService").VREnabled
+			local angle=cam.FieldOfView
+			local stage=Instance.new("Folder",workspace)
+			stage.Name="Throne dust"
+			local rumble=Instance.new("Sound",stage)
+			rumble.SoundId="rbxasset://sounds/action_falling.ogg"
+			rumble.Volume,rumble.PlaybackSpeed,rumble.Looped=.6,.27,true
+			rumble:Play()
+			local v=Vector3.new
+			local stones={}
+			local rng=Random.new(441)
+			for j=1,39 do
+				local rock=Instance.new("Part")
+				local hero=j==1
+				rock.Anchored,rock.CanCollide,rock.CanQuery,rock.CanTouch=true,false,false,false
+				rock.Material,rock.Color=Enum.Material.Slate,rgb("58647E")
+				rock.Size=if hero then v(10,9,8) else Vector3.one*rng:NextNumber(.45,2.6)
+				rock.Transparency=1
+				rock.Parent=stage
+				stones[j]={rock,if hero then 8.48 else rng:NextNumber(3.7,9.4),if hero then v(0,15,-52) else v(rng:NextNumber(-16,16),11,-52+rng:NextNumber(-3,4))}
+			end
+			local track
+			pcall(function()
+				local char=player.Character
+				local anim=char.Animate.walk:FindFirstChildWhichIsA("Animation")
+				track=char.Humanoid.Animator:LoadAnimation(anim)
+				track.Priority=Enum.AnimationPriority.Action
+				track:Play(.2)
+			end)
+			local hit=false
+			local run=game:GetService("RunService")
+			if not vr then cam.CameraType=Enum.CameraType.Scriptable end
+			local owner=gui:FindFirstChild("OwnerControls")
+			if owner then owner.Visible=false end
+			hud.Visible,toast.Visible,bar.Visible=false,false,false
+			endScene=function()
+				run:UnbindFromRenderStep("RuinsReveal")
+				if track then track:Stop(.1) end
+				stage:Destroy()
+				if not vr then cam.CameraType,cam.FieldOfView=Enum.CameraType.Custom,angle end
+				endScene=nil
+				hud.Visible=id~=nil
+				resize()
+			end
+			run:BindToRenderStep("RuinsReveal",Enum.RenderPriority.Camera.Value+5,function()
+				local t=math.max(0,workspace:GetServerTimeNow()-stamp)
+				if t>=13.4 or not id or not player.Character then endScene() return end
+				if t>4.55 and track then track:Stop(.2) track=nil end
+				for j,row in stones do
+					local age=(t-row[2])/1.07
+					local rock=row[1]
+					if age>=0 and age<1.24 then
+						rock.Transparency=math.clamp((age-1)*4.2,0,1)
+						rock.CFrame=CFrame.new(home+row[3]+v(0,48*math.max(0,1-age*age),0))*CFrame.Angles(age,age*j,age*.5)
+					else rock.Transparency=1 end
+				end
+				if t>=9.55 and not hit then
+					hit=true
+					local impact=Instance.new("Sound",stage)
+					impact.SoundId="rbxasset://sounds/collide.wav"
+					impact.PlaybackSpeed,impact.Volume=.43,1
+					impact:Play()
+					local dust=Instance.new("Smoke",stones[1][1])
+					dust.Size,dust.RiseVelocity,dust.Opacity=18,5,.55
+					dust.Color=rgb("A1A7BE")
+				end
+				if vr then return end
+				local eye,aim
+				if t<4.6 then
+					local z=if t<1.55 then 94-5*t else 86-(t-1.55)*14.67
+					eye,aim=v(-5,5,z),v(0,4,z-24)
+				elseif t<8 then
+					eye,aim=v(11-(t-4.6)*3,15,-29),v(0,18+(t-4.6)*.8,-52)
+				elseif t<10.45 then
+					eye,aim=v(-19,21,-27),v(0,19,-47)
+				else
+					local k=(t-10.45)/2.95
+					eye,aim=v(13*(1-k),6,4+37*k),v(0,5,-24+23*k)
+				end
+				local shake=if hit then math.max(0,.7-(t-9.55)*1.35) elseif t>3.8 then .095 else .02
+				cam.FieldOfView=58
+				cam.CFrame=CFrame.lookAt(home+eye+rng:NextUnitVector()*shake,home+aim)
+				cam.Focus=CFrame.new(home+aim)
+			end)
+		elseif action=="Preview" then preview()
 		elseif action=="Note" then
 			serial+=1
 			local n=serial
@@ -153,9 +242,15 @@ return function(gui,top,bar,bag,resize,panel,label,button)
 			tint=Instance.new("ColorCorrectionEffect",light)
 			if selected=="overgrownRuins" then
 				brightness,soft,shadows=light.Brightness,light.ShadowSoftness,light.GlobalShadows
+				sky=light:FindFirstChildOfClass("Sky")
+				if sky then
+					stars,bodies=sky.StarCount,sky.CelestialBodiesShown
+					sky.StarCount,sky.CelestialBodiesShown=9500,true
+				end
+				light.ClockTime=.65
 				light.Brightness,light.ShadowSoftness,light.GlobalShadows=2.6,.45,true
-				light.Ambient,light.OutdoorAmbient=rgb("657596"),rgb("A1BDC7")
-				light.FogStart,light.FogEnd,light.FogColor=47,281,rgb("79BAD6")
+				light.Ambient,light.OutdoorAmbient=rgb("6A78A4"),rgb("899DCD")
+				light.FogStart,light.FogEnd,light.FogColor=47,281,rgb("384C80")
 				for _,a in light:GetChildren() do
 					if a~=bloom and (a:IsA("BloomEffect") or a:IsA("SunRaysEffect")) and a.Enabled then
 						a.Enabled=false
@@ -180,8 +275,9 @@ return function(gui,top,bar,bag,resize,panel,label,button)
 			objective.Text=if d then "Awaken the blue Moonwell" elseif a==count and b>0 then "Defeat the Briar Sentinel" elseif b>0 then "Break the seal  ·  "..b..(if b==1 then " enemy" else " enemies") elseif a<count then "Gate open  ·  follow the path" else "Use the golden trailstone"
 			if selected=="overgrownRuins" then
 				header.Text=("%d/6   %s"):format(a,e)
-				if f>0 then objective.Text=if f==1 then "Activate the central rune" else "Break crystals  ·  "..(f-1).." left"
+				if f>0 then objective.Text=if f==1 then "Use the violet rune by the entry" else "Break crystals  ·  "..(f-1).." left"
 				elseif d then objective.Text="Activate all three amber runes"
+				elseif a==6 and b==0 then objective.Text="Climb to the glowing pillar"
 				elseif a==6 and b>0 then objective.Text="Defeat the Ruined Sentinel"
 				elseif a==5 and b>0 then objective.Text="Break the Keeper’s protection" end
 			end
@@ -190,11 +286,13 @@ return function(gui,top,bar,bag,resize,panel,label,button)
 			tint.TintColor=rgb(({Sunlit="FFF4D8",Mystical="C7EEFF",Twilight="F4DEFF"})[theme]):Lerp(rgb("EFBDFF"),t*0.68)
 			tint.Contrast=0.06+t*0.07
 			if rays then
-				light.ClockTime=13.7+t*.6
+				light.ClockTime=.65+t*.6
 				tint.TintColor,tint.Contrast,tint.Saturation=rgb("FFF9EE"),.09,.19
 			end
 			music(c)
 		elseif action=="Result" then
+			if endScene then endScene() end
+			if sky then sky.StarCount,sky.CelestialBodiesShown=stars,bodies sky=nil end
 			if stopClearance then stopClearance() stopClearance=nil end
 			if tint then
 				tint:Destroy()
@@ -236,7 +334,7 @@ return function(gui,top,bar,bag,resize,panel,label,button)
 		local owner=gui:FindFirstChild("OwnerControls")
 		if owner then
 			local drawer=gui:FindFirstChild("ServerTuning")
-			owner.Visible=not card.Visible and not bag.Visible and not (drawer and drawer.Visible)
+			owner.Visible=not endScene and not card.Visible and not bag.Visible and not (drawer and drawer.Visible)
 		end
 		bar.BackgroundTransparency=if id then 1 else bg
 		for _,child in bar:GetChildren() do

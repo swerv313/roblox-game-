@@ -73,11 +73,13 @@ local function run()
 		if i==2 then assert(#r.shots>0,"projectiles") end
 		if i==6 then
 			assert(r.boss.state=="Awakening" and r.boss.invulnerable,"awakening")
+			assert(not r.boss.model.PrimaryPart.Vitals.Enabled and not r.exitPrompt.Enabled,"early health or exit")
 			root.Position=r.altar.Position
 			service.prompts[r.altar](p)
 			assert(r.boss.invulnerable,"early dispel")
-			for j=1,8 do if r.ring then break end tick() end
+			for j=1,12 do if r.ring then break end tick() end
 			assert(not r.boss.invulnerable and r.ring,"slam")
+			assert(r.boss.model.PrimaryPart.Vitals.Enabled and not r.restore and r.shattered and not r.seat[1].Parent,"landing")
 			r.boss.hp=1000
 			tick()
 			assert(r.boss.invulnerable)
@@ -102,6 +104,7 @@ local function run()
 		end
 		assert(r.open and not r.gates[i].Parent,"locked "..i)
 	end
+	assert(r.exitPrompt.Enabled and r.beacon[1].Material==Enum.Material.Neon,"exit")
 	for a,callback in service.prompts do
 		local prompt=a:FindFirstChildOfClass("ProximityPrompt")
 		if prompt and prompt.ActionText=="Finish area" then

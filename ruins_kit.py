@@ -67,7 +67,7 @@ def block(p,size,h,top=None,tilt=0):
     cut=min(w,d)*.26
     plan=[(-w+cut,-d),(w-cut,-d),(w,-d+cut),(w,d-cut),(w-cut,d),(-w+cut,d),(-w,d-cut),(-w,-d+cut)]
     rings([[(p[0]+s*x*cos(tilt)-z*sin(tilt),p[1]+s*y,p[2]+z*cos(tilt)+s*x*sin(tilt)) for x,y in plan]
-           for z,s in [(-b,.91),(-b*.81,1),(b*.83,1),(b,.91)]],h,top)
+           for z,s in [(-b,.91),(0,1),(b,.91)]],h,top)
 def blade(p,delta,width,h):
     a=V(p)
     d=V(delta)
@@ -144,6 +144,13 @@ for s in [-1,1]:
     block((s*.44,-3.37,5.11),(.79,.36,7.8),"AFBCB4")
 block((0,-3.62,5.14),(.23,.21,7.9),"526875")
 block((0,-3.93,9.12),(1.22,.36,1.22),"4FC2C2",rim,.785)
+# Swept ear guards, crown fins and overlapping gorget scales.
+for s in (-1,1):
+    oval([(1.6*s,.2,15,.46,.84),(1.85*s,.26,16.5,.39,.61),(2.04*s,.61,18.4,.04,.05)],slate,7,rim)
+    for i in range(3):
+        block((s*(1.48+.16*i),-1.24,15.3-.47*i),(.39,.51,.8),rock[i%3],rim,-s*.34)
+        block((s*(2.36+.54*i),-1.48,12.35-.16*i),(.76,.43,1.03),slate,rim,s*.24)
+    tube((s*.22,-2.02,15.53),(s*1.46,-2.02,15.86),.075,"77FFF6")
 save("Warden")
 # Archivolt in paired courses with a pronounced keystone.
 for j in range(17):
@@ -151,7 +158,7 @@ for j in range(17):
     for r,w,b in [(9,2.4,4.2),(10.52,.69,4.66)]:
         block((r*sin(t),0,r*cos(t)),(r*pi/17+.04,b,w),pick(rock),pick(leaf) if r>10 else rim,-t)
 block((0,-.22,9.14),(2.45,5,4.3),slate,rim)
-for j in range(15):
+for j in range(9):
     a=R(-1.35,1.35)
     vine(10.4*sin(a),-2.32,10.4*cos(a),R(1.7,5.8))
 save("Archivolt")
@@ -172,9 +179,24 @@ save("Ashlar")
 for j in range(12):
     a=tau*j/12
     lump((.29*cos(a),.3*sin(a),R(-.17,.21)),(.28,.29,R(.45,.72)),pick(["134940","115240","285E41"]),pick(["548637","397A46","659844"]),7)
-for j in range(26):
+for j in range(17):
     a=j*2.4
     lump((.44*cos(a),.44*sin(a),R(-.12,.34)),(.13,.15,.31),"2A643D",pick(leaf),5)
+# Long overlapping pointed sprays, with highlighted leaf folds.
+for i in range(48):
+    t=i*2.4
+    x,y=.41*cos(t),.42*sin(t)
+    z=R(-.26,.29)
+    for j in (-1,0,1):
+        a=t+j*.56
+        blade((x,y,z),(.19*cos(a),.19*sin(a),R(-.18,.07)),.052,pick(["158071","23956D","71B94D","9ACC4E","378E43","147254"]))
+# Append pendant vines to the same resource so the atlas fits on budget.
+start=len(verts)
+for j in range(6):
+    vine(R(-2.8,2.8),0,0,R(3,8))
+for j in range(start,len(verts)):
+    x,y,z=verts[j]
+    verts[j]=(x*.139,y*.14-.32,z*.112-.04)
 save("Bower")
 for j in range(9):
     a=j*2.4
@@ -186,9 +208,12 @@ for j in range(6):
     x,y=R(-3,3),R(-1.8,1.8)
     oval([(x,y,.2,.13,.13),(x,y,1.56,.08,.08)],"ACF2EF",6)
     oval([(x,y,1.28,.61,.61),(x,y,1.66,.37,.37),(x,y,1.83,.12,.12)],"26CBFF",7,"B2FAFF")
+for i in range(74):
+    a=i*2.4
+    blade((R(-3,3),R(-1.7,1.7),-.5),(.6*cos(a),.6*sin(a),R(.95,2)),.15,pick(leaf))
 save("FernBank")
 for j in range(6):
     vine(R(-2.8,2.8),0,0,R(3,8))
 save("Ivyfall")
 bpy.ops.wm.save_as_mainfile(filepath=str(out/"RuinsKit.blend"))
-Path("src/client/RuinsArt.luau").write_text(Path("ruins_render.lua").read_text(encoding="utf-8").replace("-- PACKED GEOMETRY","\n".join(data)),encoding="utf-8",newline="\n")
+Path("src/client/RuinsArt.luau").write_text(Path("ruins_render.lua").read_text(encoding="utf-8").replace("-- PACKED GEOMETRY","\n".join(data[:-1])),encoding="utf-8",newline="\n")

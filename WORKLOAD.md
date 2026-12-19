@@ -25,6 +25,10 @@ Say “done for the day” to save your own handoff. Your next project chat star
 
 ## Tasks
 
+### swerv313-027 · Night bridge · Planned
+- **Owner** RLGSwerve (@swerv313) · main and RNG DUNGEON · Arena 2 Blender kit, renderer, map and collisions, HUD, server routing, combat, intro, tests, docs and build · Depends on Team Create 38
+- 2026-12-19 10:06 UTC · Planned · Rebuild waves four and five as a stepped bridge to an animated boss entrance. Repair tree contacts, streaming visuals, runes and pillar exit. Tests pending.
+
 ### swerv313-026 · In-run admin · Done
 - **Owner** RLGSwerve (@swerv313) · main and RNG DUNGEON · personal speed and damage, AdminPanel, HUD, bootstrap, stats, combat, tests, notes and release · Depends on Team Create 37
 - 2026-12-19 09:49 UTC · Planned · Add owner-only session boosts usable inside both arenas. Tests pending. No blockers.

@@ -53,7 +53,9 @@ return function(engine,catalog,canAct,send)
 			states[player]=s
 			s.died=hum.Died:Connect(function() forget(player) end)
 		end
-		local v=stats.calculate(config,p.level,item)
+		local boost=engine.testBoosts[player]
+		if boost then hum.WalkSpeed=boost.walkSpeed end
+		local v=stats.calculate(config,p.level,item,boost)
 		s.defence=v.defence
 		if hum.MaxHealth~=v.hp then
 			local missing=hum.MaxHealth-hum.Health
@@ -122,7 +124,7 @@ return function(engine,catalog,canAct,send)
 		if s.previous and (t.pos-s.previous).Magnitude>12 then return end
 		local p=engine.profiles.get(player.UserId)
 		if not p then return end
-		local v=stats.calculate(config,p.level,stats.equipped(p))
+		local v=stats.calculate(config,p.level,stats.equipped(p),engine.testBoosts[player])
 		local move,range=rules.begin(config,s,v,action,now)
 		if not move then return end
 		aim=Vector3.new(aim.X,0,aim.Z).Unit

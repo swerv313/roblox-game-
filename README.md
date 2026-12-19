@@ -1,6 +1,6 @@
 # Dungeon RNG · Phase 03 · Into the Forest playtest
 
-**Shared development** uses RNG DUNGEON in Team Create, place ID 138463859862025. Keep existing scene objects and teammates' work. Team Create save 37 uses **Development** with real saves in Studio. [Shared configuration](config/shared/StorageConfig.luau) replaces the standalone StorageConfig in this place only. [Verification results](docs/DEV_VERIFICATION.md). The standalone Rojo project and test file use Memory by default.
+**Shared development** uses RNG DUNGEON in Team Create, place ID 138463859862025. Keep existing scene objects and teammates' work. Team Create save 38 uses **Development** with real saves in Studio. [Shared configuration](config/shared/StorageConfig.luau) replaces the standalone StorageConfig in this place only. [Verification results](docs/DEV_VERIFICATION.md). The standalone Rojo project and test file use Memory by default.
 
 [Overgrown Ruins playtest and test report](docs/AREA_2.md) · Use Forest → Ruins after a Forest Entrance clear, or select Next Arena after finishing Arena 1.
 

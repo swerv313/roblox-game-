@@ -7,7 +7,7 @@ local function equipped(profile)
 	for _,v in profile.items do if v.uid==profile.equipped then return v end end
 	return nil
 end
-local function calculate(config,level,item)
+local function calculate(config,level,item,boost)
 	assert(finite(level) and level%1==0 and level>=1 and level<=100)
 	local bonus=level-1
 	local stats={level=level,hp=100+bonus*5,defence=math.min(40,bonus*2),damage=0,
@@ -17,6 +17,7 @@ local function calculate(config,level,item)
 	assert(kit and finite(item.power) and item.power>0 and finite(item.speed) and item.speed>0)
 	assert(finite(kit.reach) and finite(kit.crit))
 	stats.damage=math.clamp(math.round(item.power+bonus*2),1,10000)
+	if boost then stats.damage=math.min(10000,math.round(stats.damage*boost.damageScale)) end
 	stats.speed=math.clamp(item.speed,0.4,3)
 	stats.cooldown=1/stats.speed
 	stats.range=math.clamp(kit.reach,2,60)

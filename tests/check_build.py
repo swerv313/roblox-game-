@@ -70,8 +70,8 @@ local Random = {new=function() return {NextNumber=function() return 0.95 end} en
 local Instance = {}
 function Instance.new(kind)
     local obj = {OnServerEvent=event()}
-    function obj:FireClient(player,action,data)
-        ledger[player] = {action,data}
+    function obj:FireClient(player,action,data,...)
+        ledger[player] = {action,data,...}
     end
     return setmetatable(obj,{__newindex=function(t,key,value)
         if key=="Parent" then value[t.Name]=t end
@@ -130,6 +130,28 @@ assert(ledger[alice][2].rolls==3)
 clock+=1
 tune(alice,0,1,10)
 assert(ledger[alice][1]=="Rejected")
+local original=ledger[bob]
+clock+=1
+tune(bob,"Personal",80,100)
+assert(ledger[bob]==original)
+fire(alice,"Sync")
+local base=ledger[alice][2].stats.damage
+assert(base>0)
+clock+=1
+tune(alice,"Personal",32,3)
+assert(ledger[alice][2].stats.damage==base*3 and ledger[alice][4].walkSpeed==32 and ledger[bob]==original)
+for _,bad in {{7,1},{81,1},{16,0},{16,101},{0/0,1},{16,math.huge},{"32",2},{32,2,1}} do
+    clock+=1
+    tune(alice,"Personal",table.unpack(bad))
+    assert(ledger[alice][1]=="Rejected")
+end
+clock+=1
+fire(alice,"Sync")
+assert(ledger[alice][2].stats.damage==base*3)
+clock+=1
+tune(alice,"Personal",16,1)
+assert(ledger[alice][2].stats.damage==base and ledger[alice][4].walkSpeed==16)
+print("PASS personal boosts, owner isolation, bounds and reset")
 print("PASS simulated owner, non-owner, private updates and live cooldown")
 print("PASS simulated server: private sync, spam, cooldown, ownership, equip, rejoin")
 """

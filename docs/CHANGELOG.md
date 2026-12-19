@@ -1,5 +1,11 @@
 # Changes
 
+## Personal admin controls · Team Create 38
+
+Open Admin in the lobby or below the objective in either arena. My character adjusts walk speed (8–80 studs per second) and weapon damage (1–100× with the existing 10,000 base damage cap). Select Apply. Load defaults then Apply restores 16 and 1×. Changes last until disconnect. Server retains the existing shared roll cooldown, slots and luck controls.
+
+Local tests passed for isolation, bounds, invalid requests and reset. Studio verified the owner panel in Overgrown Ruins, server speed 16 to 20, displayed damage 53 to 106, tab switching and reset. Actual hits were not measured in this UI test.
+
 ## World 1 · Ruins terraces · Team Create 37
 
 RLGSwerve rebuilt the six courts above the baseplate. The road follows the ward centers and rises or falls in steps. Added seven reusable Blender models, local lighting, waterfall spray, knight statues and a high throne with a protected Sentinel entrance. The dispel prompt now waits for the barrier. Arena rewards and save formats are unchanged. [Verification and checklist](AREA_2.md).

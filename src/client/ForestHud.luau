@@ -234,7 +234,10 @@ return function(gui,top,bar,bag,resize,panel,label,button)
 		if card.Visible then bar.Visible=false end
 		if card.Visible or id then top.Visible=false end
 		local owner=gui:FindFirstChild("OwnerControls")
-		if owner then owner.Visible=top.Visible and not bag.Visible end
+		if owner then
+			local drawer=gui:FindFirstChild("ServerTuning")
+			owner.Visible=not card.Visible and not bag.Visible and not (drawer and drawer.Visible)
+		end
 		bar.BackgroundTransparency=if id then 1 else bg
 		for _,child in bar:GetChildren() do
 			if child:IsA("GuiObject") and child.Name~="Combat" then child.Visible=not id end

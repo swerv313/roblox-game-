@@ -17,6 +17,9 @@ local random = Random.new()
 local engine = require(server.Equipment)(catalog, data, currency, adapter,
 	function() return http:GenerateGUID(false) end, function() return random:NextNumber() end)
 local profiles = engine.profiles
+-- Session only. Never attach playtest overrides to profile data.
+local boosts = {}
+engine.testBoosts = boosts
 local channel = protocol.channel
 assert(not storage:FindFirstChild(channel) and not storage:FindFirstChild("DungeonSession") and not storage:FindFirstChild("DungeonTuning"), "Duplicate startup")
 require(server.Lobby)()
@@ -56,12 +59,18 @@ local function sync(player: Player, action: string)
 	-- Explicit projection. Future private fields never hitch a ride on a HUD snapshot.
 	local public={ruinsGear=catalog.exclusive,clearedArena=p.clearedArena,exclusive=catalog.active.byId.thorn,gold=p.gold,essence=p.essence,rolls=p.rolls,items={},equipped=p.equipped,nextRoll=p.nextRoll,
 		luck=engine.luck(p),level=p.level,xp=p.xp,xpNeeded=40+20*p.level,
-		stats=stats.calculate(combatConfig,p.level,stats.equipped(p))}
+		stats=stats.calculate(combatConfig,p.level,stats.equipped(p),boosts[player])}
 	for _,item in p.items do
 		table.insert(public.items,{id=item.id,uid=item.uid,power=item.power,speed=item.speed,rarity=item.rarity,clearCopies=item.clearCopies})
 	end
 	if action=="Sync" or action=="Tuned" then
-		remote:FireClient(player,action,public,engine.rows(p),engine.settings,isOwner(player))
+		local settings=table.clone(engine.settings)
+		if isOwner(player) then
+			local boost=boosts[player]
+			settings.walkSpeed=if boost then boost.walkSpeed else 16
+			settings.damageScale=if boost then boost.damageScale else 1
+		end
+		remote:FireClient(player,action,public,engine.rows(p),settings,isOwner(player))
 	else
 		remote:FireClient(player,action,public)
 	end
@@ -112,6 +121,7 @@ local function leave(player: Player)
 	if owners[player.UserId]~=player then return end
 	if appearances[player] then appearances[player]:Disconnect() end
 	appearances[player], last[player], owners[player.UserId] = nil, nil, nil
+	boosts[player]=nil
 	combat.forget(player)
 	subscribed[player]=nil
 	profiles.close(player.UserId)
@@ -167,6 +177,17 @@ tuning.OnServerEvent:Connect(function(player: Player, seconds: any, capacity: an
 	local now = workspace:GetServerTimeNow()
 	if now-lastTune<0.35 then return end
 	lastTune = now
+	if seconds=="Personal" then
+		if select("#",...)~=0 or not stats.finite(capacity) or capacity<8 or capacity>80
+			or not stats.finite(luck) or luck<1 or luck>100 then
+			tuning:FireClient(player,"Rejected")
+			return
+		end
+		boosts[player]={walkSpeed=capacity,damageScale=luck}
+		if player.Character then combat.refresh(player,profiles.get(player.UserId)) end
+		sync(player,"Tuned")
+		return
+	end
 	if select("#",...)~=0 or not engine.tune(seconds,capacity,luck) then
 		tuning:FireClient(player,"Rejected")
 		return

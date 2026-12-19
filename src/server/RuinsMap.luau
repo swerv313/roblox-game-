@@ -43,12 +43,14 @@ return function(r,def,rng)
 		return add("Inlay",(p+q)/2,v(w,w,(p-q).Magnitude+.03),color or "43F9F0",neon,cf(p,q).Rotation,true)
 	end
 	local function sigil(p)
-		slab(p+v(0,.52,0),v(5,1.04,4),"566477")
-		local core=add("Attunement",p+v(0,3.5,0),v(3.7,5,1.15),"26324B")
+		local a=art("Oathstone",p,1)
+		proxy(a,v(0,2.91,0),v(3.8,5.82,1.38),"3B4252")
+		proxy(a,v(0,.4,0),v(4.7,.8,2.7),"455063")
+		local core=add("Attunement",p+v(0,3.5,0),v(.3,.3,.3),"FFB136",neon,nil,true)
 		local light=Instance.new("PointLight",core)
 		light.Range,light.Color,light.Brightness=13,Color3.fromHex("FFAC32"),2
 		for _,side in {-1,1} do
-			local q=p+v(0,3.55,side*.67)
+			local q=p+v(0,3.55,side*.78)
 			local function stroke(a,b)
 				line(q+a,q+b,.22,"FFAD2A").Parent=core
 			end
@@ -84,20 +86,28 @@ return function(r,def,rng)
 	end
 	local function knight(p,k,s)
 		slab(p+v(0,1.5,0),v(12*k,3,9*k))
-		local a=art("Warden",p+v(0,3,0),k,rot(0,-s*.23,0))
-		proxy(a,v(0,7,0)*k,v(7,14,6)*k,"657181")
-		proxy(a,v(0,16,0)*k,v(3.2,3.5,3.3)*k,"526777").Shape=Enum.PartType.Ball
-		proxy(a,v(0,16,2)*k,v(2.5,.22,.24)*k,"70EFF4",neon,true)
-		proxy(a,v(0,5,4)*k,v(1,10,1)*k,"ABB4B4")
+		local yaw=rot(0,-s*(if k>3 then math.pi/2 else .23),0)
+		local a=art("Warden",p+v(0,3,0),k,yaw)
+		proxy(a,v(0,7,0)*k,v(7,14,6)*k,"657181").CFrame=a.CFrame*cf(0,7*k,0)
+		local head=art("WatchHelm",p+v(0,3,0),k,yaw)
+		proxy(head,v(0,16,0)*k,v(3.2,3.5,3.3)*k,"526777").Shape=Enum.PartType.Ball
+		for _,eye in {-1,1} do
+			local slit=add("Judgement",p,v(1.25,.13,.16)*k,"68FDF2",neon,nil,true)
+			slit.CFrame=head.CFrame*cf(v(.83*eye,15.6,2.1)*k)*rot(0,0,.17*eye)
+			slit.Parent=head
+		end
+		proxy(a,yaw:VectorToWorldSpace(v(0,5,3.6)*k),v(1,10,1)*k,"ABB4B4")
 	end
 	local function torch(p)
-		slab(p+v(0,1.65,0),v(3,3.3,3))
-		add("Bronze",p+v(0,3.6,0),v(.7,3.8,3.8),"623E2D",Enum.Material.Metal,rot(0,0,1.571)).Shape=Enum.PartType.Cylinder
-		local a=lamp(p+v(0,4.15,0),"FFB33A")
-		a.Shape=Enum.PartType.Ball
+		local cage=art("Vigil",p,1)
+		proxy(cage,v(0,1.52,0),v(2.38,3.04,2.38),"414254")
+		proxy(cage,v(0,3.38,0),v(3.3,.72,3.3),"875338",Enum.Material.Metal)
+		local a=lamp(p+v(0,4.09,0),"FFAC55")
+		a.Shape,a.Size=Enum.PartType.Ball,v(1.36,1.62,1.36)
 		local f=Instance.new("Fire",a)
-		f.Size,f.Heat=4,5
-		a.PointLight.Range,a.PointLight.Brightness=18,1.8
+		f.Size,f.Heat=3.1,3
+		f.Color,f.SecondaryColor=Color3.fromHex("FFBA61"),Color3.fromHex("EB5322")
+		a.PointLight.Range,a.PointLight.Brightness=15,2.6
 	end
 	local function banner(p,red)
 		add("Silk",p,v(6,16,.25),if red then "682548" else "125368",Enum.Material.Fabric,nil,true)
@@ -230,9 +240,13 @@ return function(r,def,rng)
 			add("Crag",q+v(s*10,h/2-8,0),v(26,h+16,36),"37485B",stone,rot(.09,.13,.12*s))
 			art("Ivyfall",q+v(-s*4,h,0),2.4)
 			local k=rng:NextNumber(1.1,1.9)
-			if depth< -1200 and depth> -1270 then continue end
+			local wet=false
+			for i,room in def.rooms do
+				if (i<4 or i==6) and math.abs(depth-room.z-3)<32 then wet=true end
+			end
+			if wet or (crossing and math.abs(depth+1148)<26) then continue end
 			if depth< -1160 then k=2.17 end
-			local base=q+v(-s*5,0,0)
+			local base=q+v(s*(if crossing then 6 else 2),0,0)
 			if crossing then base-=v(0,8,0) end
 			local tree=art("Rootstock",base,k,nil,"513738")
 			local trunk=add("Heartwood",base+v(0,9*k,0),v(7.6*k,19*k,7.6*k),"513738",Enum.Material.Wood)
@@ -252,15 +266,7 @@ return function(r,def,rng)
 				local a=art("Bower",base+v((t-2)*18,25*k+6*t,-t*3),v(36,19,35),nil,if t==3 then "BAE4BE" else "F4FFDA")
 				proxy(a,Vector3.zero,v(34,19,34),"26624B",moss,true).Shape=Enum.PartType.Ball
 			end
-			if not crossing then
-				for _,off in {0,9} do
-					local z0=depth-off
-					local y0=rules.floorAt(def,z0)
-					if y0==rules.floorAt(def,z0+6) and y0==rules.floorAt(def,z0-6) then
-						art("FernBank",v(q.X-s*(17+off),y0-.4,z0),if off==0 then 1.65 else 1)
-					end
-				end
-			end
+			-- Soft foliage is clustered on waterfall rocks and crystal beds only.
 		end
 	end
 	-- The causeway begins after the bend and ends at the double doors.
@@ -299,12 +305,10 @@ return function(r,def,rng)
 				for k=-1,1 do art("Ivyfall",b+v(10*k,1,16),1.65) end
 				local pivot=b+v(0,3,0)
 				local glint=lamp(pivot+v(-s*8,11,15),"36DBE6")
-				glint.PointLight.Range,glint.PointLight.Brightness=34,2.4
+				glint.PointLight.Range,glint.PointLight.Brightness=39,1.6
 				glint.CanCollide=false
 				glint.Transparency=1
-				for _,eye in {-1,1} do
-					add("Judgement",pivot+rot(0,-s*.23,0):VectorToWorldSpace(v(.83*eye,15.6,2.1)*3.25),v(4,.44,.45),"55FDF2",neon,rot(0,-s*.23,.17*eye),true)
-				end
+
 			elseif j%3==1 then
 				pool(v(28+78*s,-12,z0),s,51+h*.5)
 			end
@@ -403,11 +407,13 @@ return function(r,def,rng)
 		end
 		if i==2 or i==3 then
 			seal(p+v(0,.28,0),14,false)
-			arch(p+v(0,0,38),1.96)
+			local approach=room.z+55
+			arch(v(rules.path(def,approach),rules.floorAt(def,approach),approach),1.82)
 		end
 		if i==3 then sigil(p+v(0,0,-22)) end
-		if i==4 then
-			local q=p+v(-14,0,23)
+		if i==3 then
+			local q=p+v(-21,0,-34)
+			pillar(q+v(-5,0,-2),.55)
 			slab(q+v(0,.55,0),v(6,1,5))
 			r.cache=add("Reliquary",q+v(0,2.1,0),v(4.6,2.25,3),"582D32",Enum.Material.Wood)
 			local function detail(pos,size,color,mat,angle)
@@ -453,17 +459,17 @@ return function(r,def,rng)
 			end
 			add("Dais",p+v(0,6.9,-69),v(146,14.2,42),"475865")
 			r.seat={slab(p+v(0,15,-53),v(10,2,8))}
+			table.insert(r.seat,slab(p+v(0,30,-58),v(13,32,4)))
+			local centre=p+v(0,22,-62)
 			r.beacon={}
-			local function spine(a,b)
-				table.insert(r.beacon,line(p+a,p+b,.54,"394358"))
+			arch(p+v(0,14,-63),1.08)
+			for j=0,31 do
+				local function point(n)
+					local t=n*tau/32
+					return centre+v(7.5*math.sin(t),8*math.cos(t),0)
+				end
+				table.insert(r.beacon,line(point(j),point(j+1),.44,"463862"))
 			end
-			for _,s in {-1,1} do
-				spine(v(0,16,-55.5),v(4*s,22,-55.5))
-				spine(v(4*s,22,-55.5),v(0,30,-55.5))
-				spine(v(4*s,22,-55.5),v(4*s,41,-55.5))
-			end
-			slab(p+v(0,30,-58),v(13,32,4))
-			rune(p+v(0,36,-55.85),2.68)
 			seal(p+v(0,38,-62),24,true)
 			for _,s in {-1,1} do
 				banner(p+v(26*s,33,-44),true)
@@ -489,8 +495,13 @@ return function(r,def,rng)
 				banner(p+v(40*s,21,36.5),true)
 				torch(p+v(31*s,0,29))
 			end
-			local exit=add("Crownstone",p+v(0,17,-55),v(4,5,1),"344761",stone,nil,true)
-			table.insert(r.beacon,exit)
+			local exit=add("Starfall",p+v(0,17,-61),v(12,8,8),"C6A5FF",neon,nil,true)
+			exit.Transparency=1
+			for j=1,4 do
+				local disc=add("Veil",centre-v(0,0,j*.13),v(.22,16-j*1.4,15-j*1.32),if j%2==0 then "9863FF" else "624AD4",neon,rot(0,1.571,0),true)
+				disc.Shape,disc.Transparency=Enum.PartType.Cylinder,1
+				table.insert(r.beacon,disc)
+			end
 			return exit
 		end
 	end

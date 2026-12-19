@@ -127,6 +127,15 @@ for s in [-1,1]:
         block((s*(.23+j*.33),-3.7,10.66-j*.11),(.39,1.44,1.45),"97AAA3",rim,-s*.21)
     for j in range(3): vine(s*(3.6+j*.52),-1.81,13.4,R(2,5))
     for j in range(4): lump((s*(3.2+j*.5),-.7,13.55-j*.23),(.7,1,.7),pick(leaf),pick(leaf),6)
+# Ceremonial blade and carved quillons
+block((0,-3.35,10.4),(.55,.55,4.9),dark)
+lump((0,-3.35,12.78),(.71,.66,1.38),"B3AC79",rim)
+for s in [-1,1]:
+    block((s*1.29,-3.4,9.18),(2.8,.83,.59),"ABA879",rim,-s*.18)
+    block((s*.44,-3.37,5.11),(.79,.36,7.8),"AFBCB4")
+block((0,-3.62,5.14),(.23,.21,7.9),"526875")
+block((0,-3.93,9.12),(1.22,.36,1.22),"4FC2C2",rim,.785)
+save("Warden")
 # Great helm with recessed T visor, raised ridge and cheek guards.
 oval([(0,0,13,1.5,1.45),(0,0,16.34,1.86,1.85),(0,0,17.4,1.24,1.22),(0,0,17.93,.14,.22)],slate,12)
 block((0,-1.68,15.52),(3.24,.56,.56),dark)
@@ -136,14 +145,6 @@ for s in [-1,1]:
     block((s*.85,-1.71,16.08),(1.98,.64,.48),rim,rim,s*.18)
     block((s*.81,-1.95,15.56),(1.26,.1,.12),"80F7F2")
 block((0,-1.38,16.93),(.34,1,1.96),rim)
-# Ceremonial blade and carved quillons
-block((0,-3.35,10.4),(.55,.55,4.9),dark)
-lump((0,-3.35,12.78),(.71,.66,1.38),"B3AC79",rim)
-for s in [-1,1]:
-    block((s*1.29,-3.4,9.18),(2.8,.83,.59),"ABA879",rim,-s*.18)
-    block((s*.44,-3.37,5.11),(.79,.36,7.8),"AFBCB4")
-block((0,-3.62,5.14),(.23,.21,7.9),"526875")
-block((0,-3.93,9.12),(1.22,.36,1.22),"4FC2C2",rim,.785)
 # Swept ear guards, crown fins and overlapping gorget scales.
 for s in (-1,1):
     oval([(1.6*s,.2,15,.46,.84),(1.85*s,.26,16.5,.39,.61),(2.04*s,.61,18.4,.04,.05)],slate,7,rim)
@@ -151,7 +152,11 @@ for s in (-1,1):
         block((s*(1.48+.16*i),-1.24,15.3-.47*i),(.39,.51,.8),rock[i%3],rim,-s*.34)
         block((s*(2.36+.54*i),-1.48,12.35-.16*i),(.76,.43,1.03),slate,rim,s*.24)
     tube((s*.22,-2.02,15.53),(s*1.46,-2.02,15.86),.075,"77FFF6")
-save("Warden")
+for s in (-1,1):
+    for j in range(3):
+        tube((s*(.42+j*.27),-2.01,13.8),(s*(.58+j*.27),-2.01,14.9),.07,dark)
+    tube((s*1.5,-.45,16.2),(s*2.18,.31,18.26),.12,"B8A068")
+save("WatchHelm")
 # Archivolt in paired courses with a pronounced keystone.
 for j in range(17):
     t=(j-8)*pi/17
@@ -212,6 +217,38 @@ for i in range(74):
     a=i*2.4
     blade((R(-3,3),R(-1.7,1.7),-.5),(.6*cos(a),.6*sin(a),R(.95,2)),.15,pick(leaf))
 save("FernBank")
+# Eight bronze ribs rise from a fluted basalt foot, with open diamond tracery.
+gold="C79754"
+bronze="744335"
+oval([(0,0,0,1.5,1.5),(0,0,.3,1.5,1.5),(0,0,.58,1.14,1.14),
+      (0,0,2.45,.87,.87),(0,0,2.8,1.24,1.24),(0,0,3,1.18,1.18)],slate,8,rim)
+for z,w in [(.54,1.19),(2.45,1),(2.94,1.3),(3.68,1.71)]:
+    oval([(0,0,z,w,w),(0,0,z+.11,w,w)],gold,16)
+oval([(0,0,3,1,1),(0,0,3.31,1.4,1.4),(0,0,3.7,1.7,1.7)],bronze,16,"F78937")
+def polar(t,r,z): return (cos(t)*r,sin(t)*r,z)
+for i in range(8):
+    a=tau*i/8
+    tube(polar(a,1.13,.61),polar(a,.89,2.45),.09,rim)
+    tube(polar(a,1.17,3),polar(a,1.8,3.83),.12,gold)
+    for s in [-1,1]:
+        tube(polar(a,1.69,3.74),polar(a+s*pi/8,1.53,4.46),.064,bronze)
+        tube(polar(a,1.28,5.17),polar(a+s*pi/8,1.53,4.46),.061,gold)
+    oval([(*polar(a,1.29,5.1),.13,.13),(*polar(a,1.32,5.52),.012,.012)],gold,5)
+    tube(polar(a,1.28,5.15),polar(a+pi/4,1.28,5.15),.066,gold)
+save("Vigil")
+# Broken shrine with a dark recess framed by beaten gold and rooted talons.
+oval([(0,0,0,2.46,1.49),(0,0,.64,2.08,1.17),(-.08,0,1.32,1.91,.71),
+      (.05,0,5.42,1.93,.69),(.18,0,6.04,1.41,.61),(.49,0,6.73,.26,.3)],dark,10,slate)
+for s in (-1,1):
+    oval([(1.72*s,0,.19,.83,1.21),(1.91*s,0,1.55,.43,.82),
+          (1.74*s,0,4.88,.22,.64),(1.54*s,0,5.98,.06,.19)],"63717F",7,rim)
+    for side in (-1,1):
+        tube((1.52*s,side*.68,1.48),(1.52*s,side*.68,5.2),.064,gold)
+        tube((1.52*s,side*.68,5.2),(.19,side*.65,6.15),.064,gold)
+    for j in range(4):
+        lump((s*(1.1+.37*j),-.79,.37),(.52,.58,R(.5,1.32)),rock[j],leaf[j])
+    vine(1.89*s,-.52,4.89,2.86)
+save("Oathstone")
 for j in range(6):
     vine(R(-2.8,2.8),0,0,R(3,8))
 save("Ivyfall")

@@ -20,7 +20,11 @@ local function shot(r,e,dest,angle,speed)
 	local arrow=e.spec.kind=="archer"
 	local a=effect(r,"Rune bolt",e.pos,if arrow then v(.32,.32,3) else v(1.5,1.5,1.5),if arrow then "FFBD64" else "D78AFF")
 	if not arrow then a.Shape=Enum.PartType.Ball end
-	table.insert(r.shots,{a=a,velocity=CFrame.Angles(0,angle,0):VectorToWorldSpace(dir.Unit)*speed,
+	local velocity=CFrame.Angles(0,angle,0):VectorToWorldSpace(dir.Unit)*speed
+	a:SetAttribute("Launch",e.pos)
+	a:SetAttribute("Velocity",velocity)
+	a:SetAttribute("Born",workspace:GetServerTimeNow())
+	table.insert(r.shots,{a=a,velocity=velocity,
 		life=2.6,damage=e.spec.damage,source=e.model})
 end
 local function update(r,t,dt)
@@ -90,6 +94,8 @@ local function tickEnemy(r,e,t,now,dt,spawn)
 				r.restore=nil
 			end
 			r.cinematic(e.home,now)
+			e.model:SetAttribute("Rising",now)
+			e.model:SetAttribute("ThroneOrigin",e.home)
 			e.awake=now
 			e.state="Awakening"
 			e.model:SetAttribute("State",e.state)
@@ -171,7 +177,13 @@ local function tickEnemy(r,e,t,now,dt,spawn)
 		if now>=e.untilTime then
 			if e.attack==1 then
 				local ring={pos=e.pos-v(0,2.45,0),radius=0,parts={}}
-				for j=1,32 do ring.parts[j]=effect(r,"Seismic wave",ring.pos,v(1,1,1),"FF7454") end
+				for j=1,32 do
+					local a=effect(r,"Seismic wave",ring.pos,v(1,1,1),"FF7454")
+					a:SetAttribute("Launch",ring.pos)
+					a:SetAttribute("Angle",j*math.pi/16)
+					a:SetAttribute("Born",workspace:GetServerTimeNow())
+					ring.parts[j]=a
+				end
 				r.ring=ring
 			elseif e.attack==3 then
 				local room=def.rooms[6]

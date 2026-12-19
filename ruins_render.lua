@@ -56,6 +56,9 @@ local function prepare(data,mesh)
 		mesh:SetFaceColors(f,{c,c,c})
 		mesh:SetFaceUVs(f,{uv[1],uv[2],uv[3]})
 	end
+	-- Freeze topology before sharing instances to keep the mobile mesh budget small.
+	local fixed=assets:CreateEditableMeshAsync(Content.fromObject(mesh),{FixedSize=true})
+	if fixed then mesh:Destroy() mesh=fixed end
 	local part=assets:CreateMeshPartAsync(Content.fromObject(mesh))
 	part.Name=name
 	part.Anchored,part.CanCollide,part.CanTouch,part.CanQuery=true,false,false,false
@@ -92,6 +95,178 @@ local function dress(a)
 		if fallback.Name=="Fallback" then fallback.LocalTransparencyModifier=1 end
 	end
 end
+-- Seamless polar sky painted once per visit. A missing editable budget leaves native stars.
+local function night(folder)
+	local mesh,img,dome
+	local function release()
+		if dome then dome:Destroy() end
+		if mesh then mesh:Destroy() end
+		if img then img:Destroy() end
+	end
+	local ok,err=pcall(function()
+		local n=512
+		img=assert(assets:CreateEditableImage({Size=Vector2.new(n,n)}),"sky image budget")
+		local buf=buffer.create(n*n*4)
+		local rng=Random.new(3208)
+		local function pixel(x,y,r,g,b)
+			local i=(x+n*y)*4
+			buffer.writeu8(buf,i,math.min(r,255))
+			buffer.writeu8(buf,i+1,math.min(g,255))
+			buffer.writeu8(buf,i+2,math.min(b,255))
+			buffer.writeu8(buf,i+3,255)
+		end
+		for y=0,n-1 do
+			if y%32==0 then task.wait() end
+			for x=0,n-1 do
+				local u,w=(x-256)/251,(y-256)/251
+				local edge=math.min(1,u*u+w*w)
+				local veil=math.noise(u*3,w*3,.73)+.5*math.noise(u*8,w*8,.23)+.25*math.noise(u*19,w*19,.19)+.13*math.noise(u*49,w*49,.97)
+				local band=math.exp(-13*(w+.42*u+.65+.32*veil)^2)
+				local glow=math.clamp(.29+veil,.01,1.3)*(.49+band*1.33)
+				pixel(x,y,12+glow*85+edge^3*133,8+glow*70+edge^3*31,34+glow*121+edge*52)
+			end
+		end
+		for i=1,4100 do
+			local x,y=rng:NextInteger(2,509),rng:NextInteger(2,509)
+			local v=rng:NextNumber(75,243)
+			pixel(x,y,v,v,255)
+			if i%71==0 then
+				for _,s in {-1,1} do pixel(x+s,y,160,130,227) pixel(x,y+s,192,159,255) end
+			end
+		end
+		img:WritePixelsBuffer(Vector2.zero,img.Size,buf)
+		mesh=assert(assets:CreateEditableMesh(),"sky mesh budget")
+		local last={}
+		for i=0,18 do
+			local row={}
+			local a=i*math.pi/36
+			for j=0,63 do
+				local t=j*math.pi/32
+				local x,z=math.cos(t),math.sin(t)
+				local rr=i/18*.49
+				row[j]=if i==0 and j>0 then row[0] else {mesh:AddVertex(Vector3.new(x*math.sin(a),math.cos(a),z*math.sin(a))),mesh:AddUV(Vector2.new(.5+x*rr,.5+z*rr))}
+			end
+			local function tri(p,q,r)
+				mesh:SetFaceUVs(mesh:AddTriangle(p[1],q[1],r[1]),{p[2],q[2],r[2]})
+			end
+			if i>0 then
+				for j=0,63 do
+					local k=(j+1)%64
+					tri(last[j],row[j],row[k])
+					if i>1 then tri(last[j],row[k],last[k]) end
+				end
+			end
+			last=row
+		end
+		dome=assets:CreateMeshPartAsync(Content.fromObject(mesh))
+		dome.Name="Violet firmament"
+		dome.Size=Vector3.new(580,210,580)
+		dome.Anchored,dome.CanCollide,dome.CanQuery,dome.CanTouch,dome.CastShadow=true,false,false,false,false
+		dome.Material=Enum.Material.Neon
+		dome.Color=Color3.fromRGB(241,233,248)
+		dome.TextureContent=Content.fromObject(img)
+		dome.Parent=folder
+	end)
+	if not ok then warn("Night fallback",err) release() return end
+	local conn
+	conn=game:GetService("RunService").RenderStepped:Connect(function()
+		if not folder.Parent then conn:Disconnect() release() return end
+		if workspace.CurrentCamera then dome.Position=workspace.CurrentCamera.CFrame.Position-Vector3.new(0,26,0) end
+	end)
+end
+local function animate(folder)
+	local heads,shots,actors={},{},{}
+	local veil
+	local sparks={}
+	local function add(a)
+		if a.Name=="Veil" then veil=a
+		elseif a:IsA("Model") then actors[a]=true
+		elseif a.Name=="Rune bolt" or a.Name=="Seismic wave" then shots[a]=true
+		elseif a.Name=="WatchHelm" and a.Size.X>3 then
+			heads[a]={yaw=0,rest=a.CFrame,eyes={}}
+		end
+	end
+	folder.ChildAdded:Connect(add)
+	for _,a in folder:GetChildren() do add(a) end
+	local frame
+	frame=game:GetService("RunService").RenderStepped:Connect(function(dt)
+		if not folder.Parent then frame:Disconnect() return end
+		local time=workspace:GetServerTimeNow()
+		local char=game.Players.LocalPlayer.Character
+		if char then
+			local p=char:GetPivot().Position
+			for a,h in heads do
+				if not a.Parent then heads[a]=nil continue end
+				local d=h.rest:PointToObjectSpace(p)
+				if d.Magnitude>145 and math.abs(h.yaw)<.001 then continue end
+				local turn=math.clamp(math.atan2(d.X,d.Z),-.67,.67)*math.clamp((140-d.Magnitude)/56,0,1)
+				h.yaw+=(turn-h.yaw)*(1-math.exp(-2.3*dt))
+				local pose=h.rest*CFrame.Angles(0,h.yaw,0)
+				local m=a:FindFirstChildOfClass("MeshPart")
+				if m then m.CFrame=pose end
+				for _,eye in a:GetChildren() do
+					if eye.Name=="Judgement" then
+						h.eyes[eye]=h.eyes[eye] or h.rest:ToObjectSpace(eye.CFrame)
+						eye.CFrame=pose*h.eyes[eye]
+					end
+				end
+			end
+		end
+		if veil and veil.Parent and veil.Transparency<1 then
+			for i=1,36 do
+				local spark=sparks[i]
+				if not spark then
+					spark=Instance.new("Part")
+					spark.Name="Star trail"
+					spark.Anchored,spark.CanCollide,spark.CanTouch,spark.CanQuery,spark.CastShadow=true,false,false,false,false
+					spark.Material=Enum.Material.Neon
+					spark.Color=Color3.fromHex(if i%2==0 then "9DFFFF" else "FFE5FF")
+					spark.Parent=veil
+					sparks[i]=spark
+				end
+				local t=(time*.23+(i%12)/12)%1
+				local angle=math.floor((i-1)/12)*2.0944+t*3.8+time*.65
+				local radius=7.1*(1-t)
+				spark.CFrame=CFrame.new(veil.Position+Vector3.new(math.cos(angle)*radius,math.sin(angle)*radius,1.1+t))*CFrame.Angles(0,0,angle+.3)
+				spark.Size=Vector3.new(.085,.17+radius*.17,.085)
+				spark.Transparency=.07+.84*t
+			end
+		end
+		for m in actors do
+			if not m.Parent then actors[m]=nil continue end
+			local stamp=m:GetAttribute("Rising")
+			local home=m:GetAttribute("ThroneOrigin")
+			if stamp and home and m:GetAttribute("State")=="Awakening" then
+				local t=time-stamp
+				local rise=math.clamp((t-4.7)/3.25,0,1)
+				local sit=1-rise*rise*(3-2*rise)
+				local walk=math.clamp((t-8)/5.4,0,1)
+				local stride=walk*math.pi*12
+				local z=52*(1-walk)
+				local y=14*math.clamp((z-24)/24,0,1)-sit+math.abs(math.sin(stride))*.48
+				local p=home+Vector3.new(0,y,-z)
+				m:PivotTo(CFrame.lookAt(p,p+Vector3.zAxis)*CFrame.Angles(-.32*sit,0,.035*math.sin(stride)))
+			end
+		end
+		for a in shots do
+			if not a.Parent then shots[a]=nil continue end
+			local born=a:GetAttribute("Born")
+			if not born then continue end
+			local age=math.max(0,time-born)
+			local start=a:GetAttribute("Launch")
+			local speed=a:GetAttribute("Velocity")
+			local angle=a:GetAttribute("Angle")
+			if start and speed then
+				local p=start+speed*age
+				a.CFrame=CFrame.lookAt(p,p+speed)
+			elseif start and angle then
+				local radius=math.min(39,age*26)
+				a.CFrame=CFrame.new(start+Vector3.new(math.sin(angle),0,math.cos(angle))*radius)*CFrame.Angles(0,angle,0)
+				a.Size=Vector3.new(math.max(.05,radius*.2),.48,1.4)
+			end
+		end
+	end)
+end
 local state="cold"
 return function(folder)
 	if folder==false then
@@ -123,6 +298,8 @@ return function(folder)
 	end
 	while state=="loading" and folder.Parent do task.wait() end
 	if not folder.Parent then return end
+	task.spawn(night,folder)
+	animate(folder)
 	local moving={}
 	local function place(a)
 		dress(a)

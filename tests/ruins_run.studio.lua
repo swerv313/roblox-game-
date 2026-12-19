@@ -73,7 +73,7 @@ local function run()
 		if i==2 then assert(#r.shots>0,"projectiles") end
 		if i==6 then
 			assert(r.boss.state=="Awakening" and r.boss.invulnerable,"awakening")
-			assert(not r.boss.model.PrimaryPart.Vitals.Enabled and not r.exitPrompt.Enabled,"early health or exit")
+			assert(not r.boss.model.PrimaryPart.Vitals.Enabled and not r.portal:FindFirstChildOfClass("ProximityPrompt") and r.beacon[#r.beacon].Transparency==1,"early health or exit")
 			root.Position=r.altar.Position
 			service.prompts[r.altar](p)
 			assert(r.boss.invulnerable,"early dispel")
@@ -104,15 +104,13 @@ local function run()
 		end
 		assert(r.open and not r.gates[i].Parent,"locked "..i)
 	end
-	assert(r.exitPrompt.Enabled and r.beacon[1].Material==Enum.Material.Neon,"exit")
-	for a,callback in service.prompts do
-		local prompt=a:FindFirstChildOfClass("ProximityPrompt")
-		if prompt and prompt.ActionText=="Finish area" then
-			root.Position=a.Position
-			callback(p)
-			callback(p)
-			break
-		end
+	assert(r.beacon[#r.beacon].Transparency<1 and r.shattered and not r.seat[2].Parent,"exit reveal")
+	root.Position=r.portal.Position+Vector3.new(7,0,0)
+	tick()
+	assert(paid==0,"outside portal")
+	root.Position=r.portal.Position+Vector3.new(0,0,3)
+	for _=1,2 do
+		service.step(now+1,.1,function() return {character=char,hum=hum,pos=root.Position,defence=12} end)
 	end
 	assert(paid==1 and not service.get(p))
 	service.stop()

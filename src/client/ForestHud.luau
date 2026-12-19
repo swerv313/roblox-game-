@@ -123,20 +123,20 @@ return function(gui,top,bar,bag,resize,panel,label,button)
 			stage.Name="Throne dust"
 			local rumble=Instance.new("Sound",stage)
 			rumble.SoundId="rbxasset://sounds/action_falling.ogg"
-			rumble.Volume,rumble.PlaybackSpeed,rumble.Looped=.6,.27,true
+			rumble.Volume,rumble.PlaybackSpeed,rumble.Looped=.29,.27,true
 			rumble:Play()
 			local v=Vector3.new
 			local stones={}
 			local rng=Random.new(441)
-			for j=1,39 do
+			for j=1,21 do
 				local rock=Instance.new("Part")
 				local hero=j==1
 				rock.Anchored,rock.CanCollide,rock.CanQuery,rock.CanTouch=true,false,false,false
 				rock.Material,rock.Color=Enum.Material.Slate,rgb("58647E")
-				rock.Size=if hero then v(10,9,8) else Vector3.one*rng:NextNumber(.45,2.6)
+				rock.Size=if hero then v(14,14,14) else Vector3.one*rng:NextNumber(.45,2.6)
 				rock.Transparency=1
 				rock.Parent=stage
-				stones[j]={rock,if hero then 8.48 else rng:NextNumber(3.7,9.4),if hero then v(0,15,-52) else v(rng:NextNumber(-16,16),11,-52+rng:NextNumber(-3,4))}
+				stones[j]={rock,if hero then 8.48 else rng:NextNumber(3.7,9.4),if hero then v(0,17,-55) else v(rng:NextNumber(-16,16),11,-52+rng:NextNumber(-3,4))}
 			end
 			local track
 			pcall(function()
@@ -177,7 +177,7 @@ return function(gui,top,bar,bag,resize,panel,label,button)
 					hit=true
 					local impact=Instance.new("Sound",stage)
 					impact.SoundId="rbxasset://sounds/collide.wav"
-					impact.PlaybackSpeed,impact.Volume=.43,1
+					impact.PlaybackSpeed,impact.Volume=.43,.22
 					impact:Play()
 					local dust=Instance.new("Smoke",stones[1][1])
 					dust.Size,dust.RiseVelocity,dust.Opacity=18,5,.55
@@ -198,7 +198,7 @@ return function(gui,top,bar,bag,resize,panel,label,button)
 				end
 				local shake=if hit then math.max(0,.7-(t-9.55)*1.35) elseif t>3.8 then .095 else .02
 				cam.FieldOfView=58
-				cam.CFrame=CFrame.lookAt(home+eye+rng:NextUnitVector()*shake,home+aim)
+				cam.CFrame=CFrame.lookAt(home+eye+v(math.noise(t*17,1),math.noise(2,t*16),0)*shake,home+aim)
 				cam.Focus=CFrame.new(home+aim)
 			end)
 		elseif action=="Preview" then preview()
@@ -249,8 +249,8 @@ return function(gui,top,bar,bag,resize,panel,label,button)
 				end
 				light.ClockTime=.65
 				light.Brightness,light.ShadowSoftness,light.GlobalShadows=2.6,.45,true
-				light.Ambient,light.OutdoorAmbient=rgb("6A78A4"),rgb("899DCD")
-				light.FogStart,light.FogEnd,light.FogColor=47,281,rgb("384C80")
+				light.Ambient,light.OutdoorAmbient=rgb("554278"),rgb("9170BB")
+				light.FogStart,light.FogEnd,light.FogColor=52,660,rgb("513870")
 				for _,a in light:GetChildren() do
 					if a~=bloom and (a:IsA("BloomEffect") or a:IsA("SunRaysEffect")) and a.Enabled then
 						a.Enabled=false
@@ -274,10 +274,11 @@ return function(gui,top,bar,bag,resize,panel,label,button)
 			header.Text=("FOREST ENTRANCE    /    %d OF %d"):format(a,count)
 			objective.Text=if d then "Awaken the blue Moonwell" elseif a==count and b>0 then "Defeat the Briar Sentinel" elseif b>0 then "Break the seal  ·  "..b..(if b==1 then " enemy" else " enemies") elseif a<count then "Gate open  ·  follow the path" else "Use the golden trailstone"
 			if selected=="overgrownRuins" then
-				header.Text=("%d/6   %s"):format(a,e)
+				header.Text=if a>=4 then e else ("%d/6   %s"):format(a,e)
 				if f>0 then objective.Text=if f==1 then "Use the violet rune by the entry" else "Break crystals  ·  "..(f-1).." left"
 				elseif d then objective.Text="Activate all three amber runes"
-				elseif a==6 and b==0 then objective.Text="Climb to the glowing pillar"
+				elseif a==6 and b==0 then objective.Text="Walk through the portal"
+				elseif a==6 and e=="The Bridge" then objective.Text="Approach the sealed doors"
 				elseif a==6 and b>0 then objective.Text="Defeat the Ruined Sentinel"
 				elseif a==5 and b>0 then objective.Text="Break the Keeper’s protection" end
 			end

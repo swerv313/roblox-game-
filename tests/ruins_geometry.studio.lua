@@ -42,7 +42,23 @@ local function probe()
 		if obj.Name=="Buttress" then assert(obj.CanCollide and obj.CanQuery) roots+=1 end
 		if obj.Name=="Bough" then assert(obj.CanCollide and obj.Size.X>=7,"trunk") end
 	end
-	assert(roots>=100 and #r.leaves==2 and #r.seat==3,"roots or stage")
+	assert(roots>=100 and #r.leaves==2 and #r.seat==4,"roots or stage")
+	local helmets,lanterns=0,0
+	for _,a in world:GetDescendants() do
+		if a.Name=="WatchHelm" and a.Size.X>3 then
+			assert((a.Position.X-28)*a.CFrame.ZVector.X<0,"inward helmet")
+			helmets+=1
+		elseif a.Name=="Vigil" then lanterns+=1
+		elseif a.Name=="Bough" then
+			for _,room in def.rooms do
+				if room.z>-700 or room.z< -1150 then assert(math.abs(a.Position.Z-room.z-3)>=32,"waterfall tree") end
+			end
+		end
+	end
+	assert(helmets==12 and lanterns>=34,"bridge art")
+	for _,seat in r.seat do seat:Destroy() end
+	task.wait()
+	assert(not world:Raycast(exit.Position+Vector3.new(0,0,12),Vector3.new(0,0,-15),params),"portal blocked")
 	assert(#r.glyphs==3 and exit and r.cache and r.altar)
 	return "PASS six gates, roof, 1312 wall casts, 1252 floor and riser samples, 290 rail casts, roots and anchors"
 end

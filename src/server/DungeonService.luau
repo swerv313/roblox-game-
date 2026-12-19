@@ -84,7 +84,7 @@ return function(engine,canAct,send,refresh,fx,arena,stats)
 					e.model:SetAttribute("State",e.state)
 				end
 			end
-			r.note(room.name)
+			if i<4 then r.note(room.name) end
 			return
 		end
 		for j,kind in plan.wave do
@@ -140,7 +140,7 @@ return function(engine,canAct,send,refresh,fx,arena,stats)
 			local mimic=rng:NextNumber()<def.mimicChance
 			local button
 			button=prompt(r.cache,"Open","Sunken reliquary",function(who)
-				if who~=p or not button.Enabled or r.index<4 or not valid(r,r.cache) then return end
+				if who~=p or not button.Enabled or r.index<3 or not valid(r,r.cache) then return end
 				if mimic then
 					mimic=false
 					local q=r.cache.Position-r.origin
@@ -216,15 +216,17 @@ return function(engine,canAct,send,refresh,fx,arena,stats)
 		if not r.ruins then r.drops.carrier=drop(def.rewards.carrier,rng:NextNumber()) end
 		-- Roll once per instance. Retry the same item if the transaction fails.
 		r.drops.exit=assert(drop(def.rewards.exit,rng:NextNumber()) or def.rewards.exit.drops[#def.rewards.exit.drops].id)
-		local exitPrompt=prompt(exit,"Finish area",if r.ruins then "Awakened pillar" else "Trailstone",function(who)
-			if who==p and valid(r,exit) and r.open and r.index==#def.rooms and grant(r,"exit",def.rewards.exit) then
-				finish(r,"Trail cleared")
-			end
-		end)
-		if r.ruins then
-			exitPrompt.Enabled=false
-			r.exitPrompt=exitPrompt
+		if not r.ruins then
+			prompt(exit,"Finish area","Trailstone",function(who)
+				if who==p and valid(r,exit) and r.open and r.index==#def.rooms and grant(r,"exit",def.rewards.exit) then
+					finish(r,"Trail cleared")
+				end
+			end)
+		else
+			r.portal=exit
 			r.cinematic=function(origin,time)
+				r.revealed=true
+				r.lastIndex=nil
 				remote:FireClient(p,"Awaken",origin,time,r.id)
 			end
 		end
@@ -314,7 +316,27 @@ return function(engine,canAct,send,refresh,fx,arena,stats)
 		local def=r.def
 		local room=def.rooms[r.index]
 		if r.open and r.index<#def.rooms and t.pos.Z<room.z-46 then wave(r,r.index+1) end
-		if r.ruins then combat.update(r,t,dt) end
+		if r.ruins then
+			if r.index>=4 and not r.onBridge and (t.pos-r.origin).Z<=-707 then
+				r.onBridge=true
+				r.note("The Bridge")
+				r.lastIndex=nil
+			end
+			if r.open and r.index==#def.rooms then
+				local d=r.portal.CFrame:PointToObjectSpace(t.pos)
+				if math.abs(d.X)<=6 and math.abs(d.Y)<=5 and math.abs(d.Z)<=4
+					and not r.claiming and now>=(r.retryAt or 0) and valid(r,r.portal) then
+					r.claiming=true
+					if grant(r,"exit",def.rewards.exit) then
+						finish(r,"Trail cleared")
+						return
+					end
+					r.retryAt=now+2
+					r.claiming=false
+				end
+			end
+			combat.update(r,t,dt)
+		end
 		local fighting=false
 		for _,e in r.slots do
 			if e.dead then continue end
@@ -343,13 +365,12 @@ return function(engine,canAct,send,refresh,fx,arena,stats)
 			r.gates[r.index]:Destroy()
 			if r.ruins and r.index==6 then
 				for _,a in r.beacon do
-					a.Material=Enum.Material.Neon
-					a.Color=Color3.fromHex("68FFF1")
+					if a.Name=="Veil" then a.Transparency=.48
+					else a.Color=Color3.fromHex("AEEBFF") end
 				end
-				local glow=Instance.new("PointLight",r.exitPrompt.Parent)
-				glow.Range,glow.Brightness,glow.Color=26,4,Color3.fromHex("51FFE5")
-				r.exitPrompt.Enabled=true
-				r.note("Climb the stairs to the glowing pillar")
+				local glow=Instance.new("PointLight",r.portal)
+				glow.Range,glow.Brightness,glow.Color=28,3,Color3.fromHex("BC83FF")
+				r.note("Walk through the portal above the stairs")
 			end
 			t.hum.Health=math.min(t.hum.MaxHealth,t.hum.Health+12)
 		end
@@ -357,7 +378,11 @@ return function(engine,canAct,send,refresh,fx,arena,stats)
 		if r.lastShield~=shield or r.lastOpen~=r.open or r.lastN~=n or r.fighting~=fighting or r.lastIndex~=r.index then
 			r.lastN,r.fighting,r.lastIndex,r.lastOpen=n,fighting,r.index,r.open
 			r.lastShield=shield
-			remote:FireClient(p,"Progress",r.index,n,fighting,needsRune,def.rooms[r.index].name,shield)
+			local title=def.rooms[r.index].name
+			if r.ruins and r.index>=4 and not r.revealed then
+				title=if r.onBridge then "The Bridge" else "Temple of Runes"
+			end
+			remote:FireClient(p,"Progress",r.index,n,fighting,needsRune,title,shield)
 		end
 	end
 	return {incoming=combat.incoming,get=function(p) return runs[p] end,allowed=allowed,

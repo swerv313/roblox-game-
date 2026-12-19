@@ -28,6 +28,7 @@ Say “done for the day” to save your own handoff. Your next project chat star
 ### swerv313-025 · Ruins rebuild · In progress
 - **Owner** RLGSwerve (@swerv313) · main and RNG DUNGEON · Blender kit, ruins map, arena routing, HUD lighting, Sentinel, tests, docs and release · Depends on version 34
 - 2026-12-19 09:33 UTC · Planned · Rebuild Area 2 from three supplied references with Blender, add elevation, fix floor and route, awaken Sentinel from throne.
+- 2026-12-19 09:33 UTC · In progress · Review existing geometry, combat, renderer and tests. Keep rewards, progression and Area 1 intact. Owner cleared v34 in 3:53 with Ruined Cleaver.
 
 ### swerv313-024 · Overgrown Ruins · Done
 - **Owner** RLGSwerve (@swerv313) · main and RNG DUNGEON · dungeon, combat, equipment, progression, HUD, map, tests, docs and release · Depends on version 32

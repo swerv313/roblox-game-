@@ -29,6 +29,7 @@ Say “done for the day” to save your own handoff. Your next project chat star
 - **Owner** RLGSwerve (@swerv313) · main and RNG DUNGEON · Arena 2 Blender kit, renderer, map and collisions, HUD, server routing, combat, intro, tests, docs and build · Depends on Team Create 41
 - 2026-12-19 15:19 UTC · Planned · Playtest feedback: Blender lighting, knights, landscaping, sky, labels, cutscene and automatic exit.
 - 2026-12-19 15:19 UTC · In progress · Inspecting shared sources and preparing geometry, timing and reward checks.
+- 2026-12-19 15:24 UTC · In progress · Built ruins_kit.py, ruins_render.lua, RuinsArt, RuinsMap, RuinsCombat, DungeonService, ForestHud and both ruins Studio tests. Blender saved ten models, Rojo, compile and automated tests passed. Next Team Create probes.
 
 ### swerv313-027 · Night bridge · Done
 - **Owner** RLGSwerve (@swerv313) · main and RNG DUNGEON · Arena 2 Blender kit, renderer, map and collisions, HUD, server routing, combat, intro, tests, docs and build · Depends on Team Create 38

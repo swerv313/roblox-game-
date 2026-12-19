@@ -25,6 +25,10 @@ Say “done for the day” to save your own handoff. Your next project chat star
 
 ## Tasks
 
+### swerv313-026 · In-run admin · Planned
+- **Owner** RLGSwerve (@swerv313) · main and RNG DUNGEON · personal speed and damage, AdminPanel, HUD, bootstrap, stats, combat, tests, notes and release · Depends on Team Create 37
+- 2026-12-19 09:49 UTC · Planned · Add owner-only session boosts usable inside both arenas. Tests pending. No blockers.
+
 ### swerv313-025 · Ruins rebuild · Done
 - **Owner** RLGSwerve (@swerv313) · main and RNG DUNGEON · Blender kit, ruins map, arena routing, HUD lighting, Sentinel, tests, docs and release · Depends on version 34
 - 2026-12-19 09:33 UTC · Planned · Rebuild Area 2 from three supplied references with Blender, add elevation, fix floor and route, awaken Sentinel from throne.

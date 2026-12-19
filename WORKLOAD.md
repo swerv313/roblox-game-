@@ -25,7 +25,7 @@ Say “done for the day” to save your own handoff. Your next project chat star
 
 ## Tasks
 
-### swerv313-028 · Twilight ruins · In progress
+### swerv313-028 · Twilight ruins · Done
 - **Owner** RLGSwerve (@swerv313) · main and RNG DUNGEON · Arena 2 Blender kit, renderer, map and collisions, HUD, server routing, combat, intro, tests, docs and build · Depends on Team Create 41
 - 2026-12-19 15:19 UTC · Planned · Playtest feedback: Blender lighting, knights, landscaping, sky, labels, cutscene and automatic exit.
 - 2026-12-19 15:19 UTC · In progress · Inspecting shared sources and preparing geometry, timing and reward checks.
@@ -34,6 +34,7 @@ Say “done for the day” to save your own handoff. Your next project chat star
 - 2026-12-19 15:26 UTC · In progress · Fixed mesh budget via fixed topology in ruins_render.lua. Live Studio confirmed loaded Vigil, WatchHelm and Oathstone meshes. Adjusting dome edge, fog, bridge light and reliquary gap in ForestHud and RuinsMap before final checks.
 - 2026-12-19 15:28 UTC · In progress · Live Studio staged intro restored camera, control and health. Verified horizon gap closed, 48 fire baskets and 3 shrines rendered. Adding spiral highlights to the portal in ruins_render.lua and rebuilding.
 - 2026-12-19 15:29 UTC · In progress · Team Create 43 saved and sources verified. Live Studio staged tracking and portal spiral passed. Updating README, docs/AREA_2.md, docs/CHANGELOG.md, release and GitHub.
+- 2026-12-19 15:30 UTC · Done · Team Create 43 and main eb87ea4 verified. All 13 files read back including kit generator, runtime, tests, docs and release. Blender reopened 10 objects. Build, local suites, Studio gates/rail/portal casts, single simulated payout and staged client checks passed. No blockers or data changes. Next RLGSwerve playtest audio, attacks, walk-in exit and rejoin. Mobile, VR and multiplayer pending.
 
 ### swerv313-027 · Night bridge · Done
 - **Owner** RLGSwerve (@swerv313) · main and RNG DUNGEON · Arena 2 Blender kit, renderer, map and collisions, HUD, server routing, combat, intro, tests, docs and build · Depends on Team Create 38

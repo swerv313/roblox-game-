@@ -74,8 +74,43 @@ local function tickEnemy(r,e,t,now,dt,spawn)
 			end
 		end
 	end
+	if boss and (e.state=="Dormant" or e.state=="Awakening") then
+		local d=t.pos-e.home
+		if e.state=="Dormant" then
+			if v(d.X,0,d.Z).Magnitude>57 then return true end
+			e.awake=now
+			e.state="Awakening"
+			e.model:SetAttribute("State",e.state)
+			r.note("The Ruined Sentinel awakens")
+		end
+		local age=now-e.awake
+		local walk=math.clamp((age-1.25)/4.8,0,1)
+		local stride=walk*math.pi*12
+		local distance=52*(1-walk)
+		local y=14*math.clamp((distance-24)/24,0,1)
+		e.pos=e.home+v(0,y+math.abs(math.sin(stride))*.48,-distance)
+		e.model:PivotTo(CFrame.lookAt(e.pos,e.pos+v(0,0,1))*CFrame.Angles(-.32*math.max(0,1-age/1.25),0,.035*math.sin(stride)))
+		for _,a in e.model:GetChildren() do
+			local rest=a:GetAttribute("Stride")
+			if rest then
+				local side=math.sign(rest.X)
+				local k=math.sin(stride)*side
+				local sit=math.max(0,1-age/1.25)
+				a.CFrame=e.model.PrimaryPart.CFrame*CFrame.new(0,math.max(0,k)*.75+sit*1.7,-1.6*k-2.4*sit)*rest
+			end
+		end
+		if walk==1 then
+			e.state,e.invulnerable,e.untilTime="Idle",false,now+.65
+			e.model:SetAttribute("State","Idle")
+		end
+		return true
+	end
 	if boss and not r.barrier and e.hp<=e.spec.health*def.shieldAt then
 		r.barrier=true
+		r.dispel.Enabled=true
+		e.state="Shielded"
+		e.model:SetAttribute("State",e.state)
+		e.display(e.hp,e.state)
 		e.invulnerable=true
 		r.shell=effect(r,"Ancient Barrier",e.pos,v(17,17,17),"46FBF1")
 		r.shell.Shape,r.shell.Transparency=Enum.PartType.Ball,.66
@@ -84,6 +119,7 @@ local function tickEnemy(r,e,t,now,dt,spawn)
 		r.note("Destroy three crystals, then use the central rune")
 	end
 	if e.invulnerable then return true end
+	if e.state=="Shielded" then e.state="Idle" e.untilTime=now+.55 end
 	local delta=t.pos-e.pos
 	local flat=v(delta.X,0,delta.Z)
 	if flat.Magnitude>61 then return true end

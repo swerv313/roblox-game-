@@ -59,7 +59,7 @@ return function(engine,canAct,send,refresh,fx,arena,stats)
 		return true
 	end
 	local function spawn(r,kind,x,z,group)
-		local e=arena.spawn(r.folder,r.def.enemies[kind],r.origin+v(x,if kind=="slime" then 1.55 else 2.9,z),group)
+		local e=arena.spawn(r.folder,r.def.enemies[kind],r.origin+v(x,rules.floorAt(r.def,z)+(if kind=="slime" then 1.55 else 2.9),z),group)
 		table.insert(r.slots,e)
 		return e
 	end
@@ -73,7 +73,14 @@ return function(engine,canAct,send,refresh,fx,arena,stats)
 				local x=if i==4 then 11+(j%2)*6 else (j-(#room.wave+1)/2)*6
 				local z=if i==6 then 0 else (j%3-1)*10
 				local e=spawn(r,kind,room.x+x,room.z+z,"path")
-				if i==6 then r.boss=e end
+				if i==6 then
+					r.boss=e
+					e.invulnerable=true
+					e.state="Dormant"
+					e.pos=e.home+v(0,14,-52)
+					e.model:PivotTo(CFrame.lookAt(e.pos,e.pos+Vector3.zAxis))
+					e.model:SetAttribute("State",e.state)
+				end
 			end
 			r.note(room.name)
 			return
@@ -115,13 +122,16 @@ return function(engine,canAct,send,refresh,fx,arena,stats)
 			end
 			local lift
 			lift=prompt(r.altar,"Dispel","Central rune",function(who)
-				if who~=p or not r.boss or not r.boss.invulnerable or not valid(r,r.altar) then return end
+				if who~=p or not r.shell or not r.boss or not r.boss.invulnerable or not valid(r,r.altar) then return end
 				if rules.remaining(r.slots,"crystal")>0 then r.note("Break the remaining crystals") return end
 				r.boss.invulnerable=false
 				r.shell:Destroy()
+				r.shell=nil
 				lift.Enabled=false
 				r.note("Barrier shattered")
 			end)
+			lift.Enabled=false
+			r.dispel=lift
 			r.drops.relic=drop(def.rewards.chest,rng:NextNumber())
 			local mimic=rng:NextNumber()<def.mimicChance
 			local button
@@ -231,7 +241,7 @@ return function(engine,canAct,send,refresh,fx,arena,stats)
 		end
 		local slot=1
 		while occupied[slot] do slot+=1 end
-		local r={def=def,ruins=def==ruins,player=p,char=char,hum=hum,slot=slot,origin=v(600+slot*300,0,0),id=Http:GenerateGUID(false),
+		local r={def=def,ruins=def==ruins,player=p,char=char,hum=hum,slot=slot,origin=v(600+slot*300,if def==ruins then 180 else 0,0),id=Http:GenerateGUID(false),
 			slots={},shrines={},keys={},doors={},chests={},gates={},paid={},drops={},folder=Instance.new("Folder"),
 			total={gold=0,xp=0,essence=0,kills=0,chests=0,items={}}}
 		r.note=function(msg) remote:FireClient(p,"Note",msg) end
@@ -322,7 +332,7 @@ return function(engine,canAct,send,refresh,fx,arena,stats)
 			r.gates[r.index]:Destroy()
 			t.hum.Health=math.min(t.hum.MaxHealth,t.hum.Health+12)
 		end
-		local shield=r.boss and r.boss.invulnerable and (rules.remaining(r.slots,"crystal")+1) or 0
+		local shield=r.shell and r.boss and r.boss.invulnerable and (rules.remaining(r.slots,"crystal")+1) or 0
 		if r.lastShield~=shield or r.lastOpen~=r.open or r.lastN~=n or r.fighting~=fighting or r.lastIndex~=r.index then
 			r.lastN,r.fighting,r.lastIndex,r.lastOpen=n,fighting,r.index,r.open
 			r.lastShield=shield

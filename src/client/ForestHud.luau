@@ -71,6 +71,8 @@ return function(gui,top,bar,bag,resize,panel,label,button)
 	local note=label(toast,"",6,0,328,42,14,gold,true)
 	local player=game.Players.LocalPlayer
 	local stopClearance
+	local muted={}
+	local rays,brightness,soft,shadows
 	local previousAmbient,skyFog,outdoor,bloom
 	local zoom,oldFog,oldStart,oldColor
 	local id,start,theme,count,tint,music,stop,oldTime
@@ -124,7 +126,11 @@ return function(gui,top,bar,bag,resize,panel,label,button)
 				local folder=workspace:WaitForChild("Forest_"..player.UserId,5)
 				if id==a and folder then
 					stopClearance=cameraClearance(folder,player)
-					task.spawn(require(script.Parent.ForestArt),folder)
+					local ruins=selected=="overgrownRuins"
+					local unload=require(if ruins then script.Parent.ForestArt else script.Parent.RuinsArt)
+					unload(false)
+					if id~=a then return end
+					task.spawn(require(if ruins then script.Parent.RuinsArt else script.Parent.ForestArt),folder)
 					require(script.Parent.Twistwood)(folder)
 				end
 			end)
@@ -145,6 +151,22 @@ return function(gui,top,bar,bag,resize,panel,label,button)
 			oldFog,oldStart,oldColor=light.FogEnd,light.FogStart,light.FogColor
 			light.FogStart,light.FogEnd,light.FogColor=28,191,rgb("76ACD4")
 			tint=Instance.new("ColorCorrectionEffect",light)
+			if selected=="overgrownRuins" then
+				brightness,soft,shadows=light.Brightness,light.ShadowSoftness,light.GlobalShadows
+				light.Brightness,light.ShadowSoftness,light.GlobalShadows=2.6,.45,true
+				light.Ambient,light.OutdoorAmbient=rgb("657596"),rgb("A1BDC7")
+				light.FogStart,light.FogEnd,light.FogColor=47,281,rgb("79BAD6")
+				for _,a in light:GetChildren() do
+					if a~=bloom and (a:IsA("BloomEffect") or a:IsA("SunRaysEffect")) and a.Enabled then
+						a.Enabled=false
+						table.insert(muted,a)
+					end
+				end
+				rays=Instance.new("SunRaysEffect")
+				rays.Intensity,rays.Spread,rays.Parent=.085,.8,light
+				bloom.Intensity,bloom.Threshold=.105,1.75
+				player.CameraMaxZoomDistance=math.min(zoom,20)
+			end
 			music,stop=score(gui)
 			resize()
 			task.spawn(function()
@@ -167,6 +189,10 @@ return function(gui,top,bar,bag,resize,panel,label,button)
 			light.ClockTime=({Sunlit=13.2,Mystical=14.6,Twilight=16.2})[theme]+t*0.6
 			tint.TintColor=rgb(({Sunlit="FFF4D8",Mystical="C7EEFF",Twilight="F4DEFF"})[theme]):Lerp(rgb("EFBDFF"),t*0.68)
 			tint.Contrast=0.06+t*0.07
+			if rays then
+				light.ClockTime=13.7+t*.6
+				tint.TintColor,tint.Contrast,tint.Saturation=rgb("FFF9EE"),.09,.19
+			end
 			music(c)
 		elseif action=="Result" then
 			if stopClearance then stopClearance() stopClearance=nil end
@@ -176,6 +202,13 @@ return function(gui,top,bar,bag,resize,panel,label,button)
 				light.ClockTime=oldTime
 				light.Ambient,light.OutdoorAmbient=previousAmbient,outdoor
 				bloom:Destroy()
+				if rays then
+					for _,a in muted do if a.Parent then a.Enabled=true end end
+					table.clear(muted)
+					rays:Destroy()
+					rays=nil
+					light.Brightness,light.ShadowSoftness,light.GlobalShadows=brightness,soft,shadows
+				end
 				player.CameraMaxZoomDistance=zoom
 				if skyFog then skyFog.Parent=light end
 				light.FogStart,light.FogEnd,light.FogColor=oldStart,oldFog,oldColor

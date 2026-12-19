@@ -7,7 +7,7 @@ local function room(name,x,z,gate,wave)
 	return {name=name,x=x,z=z,gate=gate,wave=wave}
 end
 return {
-	id="overgrownRuins",area="Overgrown Ruins",level=1,themes={"Twilight"},
+	terraces={10,4,20,12,24,32},throneGate=72,id="overgrownRuins",area="Overgrown Ruins",level=1,themes={"Twilight"},
 	rooms={
 		room("Forgotten Gateway",-28,-116,10,{"guard","guard","guard"}),
 		room("Sunken Courtyard",42,-336,-10,{"archer","guard","guard","archer","crawler"}),

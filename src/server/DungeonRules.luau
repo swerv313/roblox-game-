@@ -30,12 +30,42 @@ function Rules.center(def,z)
 	end
 	return px
 end
+-- Battle floors are flat. Walk between them on two-stud treads.
+function Rules.floorAt(def,z)
+	if not def.terraces then return 0 end
+	local prev=0
+	for i,r in def.rooms do
+		local y=def.terraces[i]
+		local steps=math.ceil(math.abs(y-prev)/.55)
+		local lead=if i==1 then 77 else 95
+		local progress=r.z+lead+steps-z
+		if progress<=0 then return prev end
+		if progress<2*steps then return prev+(y-prev)*math.ceil(progress/2)/steps end
+		prev=y
+	end
+	return prev
+end
+function Rules.gateDepth(def,i)
+	return if def.throneGate and i==#def.rooms then def.throneGate else 43
+end
+function Rules.path(def,z)
+	local x=Rules.center(def,z)
+	for i,room in def.rooms do
+		local delta=math.abs(z-room.z+Rules.gateDepth(def,i))
+		if delta<45 then
+			local t=math.clamp((45-delta)/36,0,1)
+			return x+(room.x+room.gate-x)*t*t*(3-2*t)
+		end
+	end
+	return x
+end
 -- The play volume is enclosed physically. This check only gates gameplay actions.
 Rules.canopy=96
 function Rules.inBounds(def,index,open,q)
 	local room=def.rooms[index]
-	return q.Y>=-6 and q.Y<=Rules.canopy+2 and q.Z<17
-		and q.Z>=(if open then room.z-67 else room.z-44)
+	local depth=Rules.gateDepth(def,index)
+	return q.Y>=Rules.floorAt(def,q.Z)-6 and q.Y<=Rules.canopy+2 and q.Z<17
+		and q.Z>=(if open then room.z-depth-24 else room.z-depth-1)
 		and math.abs(q.X-Rules.center(def,q.Z))<76
 end
 function Rules.remaining(slots,group)

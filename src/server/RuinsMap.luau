@@ -23,138 +23,302 @@ return function(r,def,rng)
 		l.Color,l.Range,l.Brightness,l.Parent=a.Color,14,1.2,a
 		return a
 	end
-	local function tower(p,h)
-		for j=1,h do
-			add("Old limestone",p+v(0,2*j-1,0),v(4,2,4),if j%2==0 then "52626A" else "667376",stone,rot(0,.045*math.sin(j),0))
-		end
-		add("Capital",p+v(0,2*h,0),v(5,1,5),"8B987D")
-		add("Moss",p+v(0,2*h+.64,0),v(5.2,.5,5.2),"497340",moss)
-		for j=-1,1 do
-			local a=add("ForestRelic",p+v(j,2*h,2.42),v(1,1,1),"42683E",moss,nil,true)
-			a.Transparency=1
-			a:SetAttribute("Kind","Drape")
-		end
+	local tau=math.pi*2
+	local function art(name,p,k,angle,color)
+		local a=add(name,p,if typeof(k)=="number" then Vector3.one*k else k,color or "FFFFFF",stone,angle,true)
+		a.Transparency=1
+		return a
 	end
-	local function arch(p)
+	local function proxy(a,offset,size,color,mat,decor)
+		local f=add("Fallback",a.Position-r.origin+offset,size,color,mat,nil,decor)
+		f.Parent=a
+		return f
+	end
+	local function slab(p,size,tone,angle)
+		local a=art("Ashlar",p,size,angle,tone or "E6F2F8")
+		a.Transparency,a.CanCollide,a.CanQuery=0,true,true
+		return a
+	end
+	local function line(p,q,w,color)
+		return add("Inlay",(p+q)/2,v(w,w,(p-q).Magnitude+.03),color or "43F9F0",neon,cf(p,q).Rotation,true)
+	end
+	local function rune(p,k)
 		for _,s in {-1,1} do
-			tower(p+v(12*s,0,0),8)
-			lamp(p+v(12*s,6,2.5))
-		end
-		for j=-7,7 do
-			local t=j*math.pi/15
-			add("Arch stone",p+v(12*math.sin(t),16+12*math.cos(t),0),v(2.7,3.6,5),"64727A",stone,rot(0,0,-t))
-		end
-	end
-	local last=def.rooms[#def.rooms].z-64
-	add("Sunken road",v(0,-2,last/2),v(274,4,100-last),"425C50",Enum.Material.Ground)
-	bound(v(0,97,last/2),v(274,2,100-last))
-	for _,z in {15,last} do
-		add("Temple end",v(rules.center(def,z),45,z),v(118,104,4),"364057")
-	end
-	arch(v(0,0,-16))
-	for z=15,last,-10 do
-		local x,nx=rules.center(def,z),rules.center(def,z-10)
-		local mid=v((x+nx)/2,0,z-5)
-		local dir=v(nx-x,0,-10)
-		local facing=CFrame.lookAt(Vector3.zero,dir)
-		for _,s in {-1,1} do
-			local side=mid+v(s*41,0,0)
-			bound(side+v(0,47,0),v(3,104,dir.Magnitude+3),facing)
-			local h=rng:NextInteger(23,45)
-			add("Buried city",side+v(0,h/2-1,0),v(9,h,dir.Magnitude+6),"354C58",stone,facing)
-			add("Canopy",side+v(0,h,0),v(16,5,19),"254F48",moss,facing)
-			if z%40==15 then
-				local tree=add("Rootstock",side+v(-s*3,0,0),v(1.4,1.4,1.4),"493843",Enum.Material.Wood,nil,true)
-				tree.Transparency=1
-				add("Trunk",side+v(-s*3,15,0),v(9,32,9),"433437",Enum.Material.Wood)
-				for _,j in {-1,1} do
-					add("Breaking root",side+v(-s*8,2,j*3),v(11,4,4),"4C3935",Enum.Material.Wood,rot(0,j*.48,.35*s))
-				end
-				add("Moonleaf",side+v(-s*5,h,0),v(32,14,32),"234737",moss)
-			elseif z%40==35 then
-				tower(side+v(-s*10,0,0),rng:NextInteger(3,8))
+			local a=p+v(1.7*s*k,0,0)
+			for _,t in {-1,1} do
+				line(a,p+v(0,3*t*k,0),.17*k)
+				line(p+v(0,2*t*k,0),p+v(s*k,3*t*k,0),.13*k)
 			end
 		end
-		for j=-1,1 do
-			add("Processional stone",mid+v(j*5.7,-.36,0),v(5.6,1,dir.Magnitude-.15),if j==0 then "6C7775" else "586462",stone,facing)
+		add("Eye",p,v(.94,.94,.25)*k,"88FFF8",neon,rot(0,0,.785),true)
+	end
+	local function pillar(p,k)
+		local a=art("Stele",p,k)
+		proxy(a,v(0,8,0)*k,v(4.6,16,4.6)*k,"526172")
+		proxy(a,v(0,15,0)*k,v(6,1.6,6)*k,"798375")
+		art("Ivyfall",p+v(1,16,2.8)*k,k*.68)
+	end
+	local function arch(p,k)
+		for _,s in {-1,1} do pillar(p+v(9*k*s,0,0),k) end
+		local a=art("Archivolt",p+v(0,15*k,0),k)
+		proxy(a,v(0,1,0)*k,v(18,2,4)*k,"64727B")
+	end
+	local function knight(p,k,s)
+		slab(p+v(0,1.5,0),v(12*k,3,9*k))
+		local a=art("Warden",p+v(0,3,0),k,rot(0,-s*.23,0))
+		proxy(a,v(0,7,0)*k,v(7,14,6)*k,"657181")
+		proxy(a,v(0,16,0)*k,v(4,4,4)*k,"829396")
+		proxy(a,v(0,16,2)*k,v(3,.35,.3)*k,"70EFF4",neon,true)
+		proxy(a,v(0,5,4)*k,v(1,10,1)*k,"ABB4B4")
+	end
+	local function torch(p)
+		slab(p+v(0,1.65,0),v(3,3.3,3))
+		add("Bronze",p+v(0,3.6,0),v(.7,3.8,3.8),"623E2D",Enum.Material.Metal,rot(0,0,1.571)).Shape=Enum.PartType.Cylinder
+		local a=lamp(p+v(0,4.15,0),"FFB33A")
+		a.Shape=Enum.PartType.Ball
+		local f=Instance.new("Fire",a)
+		f.Size,f.Heat=4,5
+		a.PointLight.Range,a.PointLight.Brightness=18,1.8
+	end
+	local function banner(p,red)
+		add("Silk",p,v(6,16,.25),if red then "682548" else "125368",Enum.Material.Fabric,nil,true)
+		local c="FFC980"
+		local q=p+v(0,0,.19)
+		line(q-v(0,4,0),q+v(0,4,0),.23,c)
+		for _,s in {-1,1} do
+			line(q+v(s*2.9,-8,0),q+v(s*2.9,8,0),.11,c)
+			for j=-1,1 do
+				local a=q+v(0,2*j-1,0)
+				line(a,a+v(s*1.85,1.6,0),.16,c)
+				line(a+v(s*1.85,1.6,0),a+v(s*1.85,2.5,0),.12,c)
+			end
+		end
+	end
+	local function pool(p,s,h)
+		add("Lagoon",p-v(0,.32,0),v(20,.9,48),"159CAE",Enum.Material.Ice)
+		local q=p+v(s*7,0,0)
+		for _,t in {-1,1} do
+			art("Ivyfall",q+v(-s*3,h,10*t),1.6,rot(0,-s*1.57,0))
+			for j=1,3 do
+				local b=q+v(-s*j*2,0,t*(9+j*3))
+				slab(b,v(6,3+j,6),"587584",rot(.21,.5,.1))
+				art("FernBank",b+v(0,(3+j)*.43,0),1.15)
+			end
+		end
+		local spray=add("Spray",q+v(-2*s,h,0),v(1,.2,16),"FFFFFF",stone,nil,true)
+		spray.Transparency=1
+		local drops=Instance.new("ParticleEmitter",spray)
+		drops.Texture="rbxasset://textures/particles/smoke_main.dds"
+		drops.EmissionDirection=Enum.NormalId.Bottom
+		drops.Speed=NumberRange.new(19,23)
+		drops.Lifetime=NumberRange.new(h/23,h/20)
+		drops.Rate=27
+		drops.Size=NumberSequence.new(2,4)
+		drops.Transparency=NumberSequence.new(.72,1)
+		drops.Color=ColorSequence.new(Color3.fromHex("ADF2FF"))
+		add("Lip",q+v(4*s,h*.5,0),v(7,h,23),"394D5C")
+		for j=-5,5 do
+			local a=add("Cascade",q+v(-s*rng:NextNumber(0,1),h/2,1.55*j),v(1,h,1.54),if j%3==0 then "A8E8FF" else "5CB7DD",Enum.Material.Ice,rot(0,0,-s*.046),true)
+			a.Transparency=.22
+			add("Surf",q+v(-2*s,.5,1.55*j),v(4,rng:NextNumber(1,3),3),"B2E9F4",Enum.Material.Ice,nil,true).Shape=Enum.PartType.Ball
+		end
+		local a=lamp(q+v(-3*s,1,0))
+		local mist=Instance.new("Smoke",a)
+		mist.Size,mist.Opacity,mist.RiseVelocity=13,.24,3
+		mist.Color=Color3.fromHex("A4DDFC")
+	end
+	local function seal(p,radius,sky)
+		local function pt(t)
+			return p+v(math.cos(t),if sky then math.sin(t) else 0,if sky then 0 else math.sin(t))*radius
+		end
+		for j=1,48 do
+			if sky and j%8==0 then continue end
+			local a,b=pt((j-1)*tau/48),pt(j*tau/48)
+			if sky then
+				add("Crown",(a+b)/2,v(3.9,4,(b-a).Magnitude-.07),"45576A",stone,cf(a,b).Rotation)
+				a+=v(0,0,2.05)
+				b+=v(0,0,2.05)
+			end
+			line(a,b,if sky then .42 else .23)
+			if j%6==0 then line(a,p+(a-p)*.87,.35) end
+		end
+	end
+	-- Slice on every stair edge. All adjacent footprints share a seam.
+	bound(v(0,97,-645),v(260,2,1330))
+	bound(v(0,48,18),v(250,96,2))
+	bound(v(0,48,-1306),v(250,96,2))
+	local z=17
+	while z> -1305 do
+		local y=rules.floorAt(def,z-.5)
+		local n=1
+		while n<7 and rules.floorAt(def,z-n-.5)==y do n+=1 end
+		local mid=z-n*.5
+		local x=rules.center(def,mid)
+		local wide=mid< -1110
+		local w=if wide then 66 else 52
+		add("Foundation",v(x,y-5,mid),v(146,10,n),"445D42",moss)
+		local walk=rules.path(def,mid)
+		local width=if wide then 60 else 34
+		if mid< -1240 then width=22 end
+		local stair=n<=2
+		local size=if stair then 1 else 3
+		for col=1,size do
+			local px=walk+(col-(size+1)/2)*width/size
+			slab(v(px,y-.31,mid),v(width/size-.035,.94,n-.025),if rng:NextNumber()<.4 then "879BAB" else "A4B5BF")
+		end
+		for _,s in {-1,1} do
+			bound(v(x+s*(w+4),48,mid),v(8,96,n+.1))
+		end
+		z-=n
+	end
+	-- A second skyline behind the playable walls gives depth through the arches.
+	for j=0,53 do
+		local depth=-24*j
+		local y=rules.floorAt(def,depth)
+		local w=if depth< -1100 then 66 else 52
+		for _,s in {-1,1} do
+			local q=v(rules.center(def,depth)+s*w,y,depth)
+			local h=rng:NextNumber(20,43)
+			add("Crag",q+v(s*10,h/2-8,0),v(26,h+16,36),"37485B",stone,rot(.09,.13,.12*s))
+			art("Ivyfall",q+v(-s*4,h,0),2.4)
+			local k=rng:NextNumber(1.1,1.9)
+			if depth< -1200 and depth> -1270 then continue end
+			if depth< -1160 then k=2.17 end
+			local base=q+v(-s*6,0,0)
+			art("Rootstock",base,k,nil,"513738")
+			add("Heartwood",base+v(0,12,0),v(4,25,4),"513738",Enum.Material.Wood)
+			for t=1,3 do
+				local a=art("Bower",base+v((t-2)*18,25*k+6*t,-t*3),v(36,19,35),nil,if t==3 then "BAE4BE" else "F4FFDA")
+				proxy(a,Vector3.zero,v(34,19,34),"26624B",moss,true).Shape=Enum.PartType.Ball
+			end
+			art("FernBank",q-v(s*17,0,0),1.65)
+			art("FernBank",q-v(s*26,0,9),1)
 		end
 	end
 	r.glyphs={}
+	arch(v(rules.path(def,-15),0,-15),1.45)
 	for i,room in def.rooms do
-		local p=v(room.x,0,room.z)
-		local gate=p+v(room.gate,0,-43)
-		arch(gate)
-		local seal=add("Seal",gate+v(0,9,0),v(21,18,1),"268783",neon)
-		seal.Transparency=.38
-		bound(p+v(0,50,-43),v(96,102,2)).Parent=seal
-		r.gates[i]=seal
+		local p=v(room.x,def.terraces[i],room.z)
+		local boss=i==6
+		local g=p+v(room.gate,if boss then 14 else 0,-rules.gateDepth(def,i))
+		arch(g,1.35)
+		local gate=add("Ward",g+v(0,11,0),v(20,22,1),"137E94",neon)
+		gate.Transparency=.68
+		for j=-3,3 do
+			line(g+v(j*2.5,0,.55),g+v(j*2.5,22,.55),.095,"46CADA").Parent=gate
+		end
+		bound(g+v(0,65,0),v(20,87,1)).Parent=gate
+		r.gates[i]=gate
 		for _,s in {-1,1} do
-			local edge=room.x+44*s
-			local inside=gate.X+11*s
-			local wide=math.abs(edge-inside)
-			add("Battlement",v((inside+edge)/2,9,gate.Z),v(wide,20,5),"465766")
-			bound(v((inside+edge)/2,49,gate.Z),v(wide,102,4))
-			lamp(gate+v(9*s,2,4),"FFB95F")
+			local wing=g+v(45*s,0,0)
+			bound(wing,v(70,160,5))
+			add("Rampart",wing+v(0,3,0),v(70,17,5),"48596A")
+			add("Green cornice",wing+v(0,12,0),v(70,1,6),"718A39",moss)
+			for j=1,2 do
+				arch(g+v(s*(12+18*j),12,0),1)
+				art("Ivyfall",g+v(s*(12+16*j),12,3),1.5)
+			end
+			rune(g+v(12.15*s,10,3.75),1.2)
+			torch(g+v(12*s,0,7))
+			if not boss then
+				banner(g+v(s*21,13,3.2),i==5)
+				torch(p+v(s*16,0,32))
+				pillar(p+v(s*23,0,24),1.2)
+				rune(p+v(s*23,10,27.4),1)
+				if i==1 or i==3 then knight(p+v(23*s,0,-19),1.16,s) end
+			end
+			if i~=4 then
+				pool(p+v((if boss then 52 else 39)*s,0,3),s,if boss then 39 else 26)
+			end
+			local q=p+v((if boss then 43 else 28)*s,0,14)
 			for j=-1,1 do
-				local q=p+v(24*s,0,j*22)
-				if i~=4 then tower(q,5+((i+j)%4)) end
+				add("Prism",q+v(j*1.5,2,0),v(1.4,7-math.abs(j)*2,1.4),"2BDAEB",neon,rot(.12,.78,-.46*j)).Shape=Enum.PartType.Block
 			end
-			if i==2 or i==4 then
-				local a=add("Waterfall",p+v(31*s,12,9),v(1,24,12),"51BDC4",Enum.Material.Glass)
-				a.Transparency=.26
-				add("Pool",p+v(27*s,.1,9),v(10,.28,18),"337F91",Enum.Material.Glass)
-				for j=-2,2 do
-					add("Foam",p+v(30*s,.56,9+j*2),v(2,1,2),"C4FFFE",Enum.Material.Ice,nil,true).Shape=Enum.PartType.Ball
-				end
-			end
-			if i==1 or i==6 then
-				local q=p+v(17*s,0,-23)
-				add("Forgotten statue",q+v(0,5,0),v(6,10,5),"657474")
-				add("Helmet",q+v(0,12,0),v(5,5,5),"86908A")
-				add("Visor",q+v(0,12,2.5),v(4,.4,.2),"6BFFE0",neon)
-				add("Stone spear",q+v(4*s,8,0),v(.8,16,.8),"AE946C")
-			end
-			if i==3 then
-				table.insert(r.glyphs,lamp(p+v(17*s,2,9),"FFA860"))
-			end
+			art("FernBank",q+v(0,0,2),1.2)
+			if i==3 then table.insert(r.glyphs,lamp(p+v(17*s,2,9),"FFA860")) end
 		end
 		if i==2 then
-			-- Broken aqueduct above the flooded court. Keep a clear combat lane below.
-			add("Floodwater",p+v(0,.02,9),v(56,.12,16),"328FA3",Enum.Material.Glass)
 			for _,s in {-1,1} do
-				for j=0,4 do
-					local q=p+v((26-j*4)*s,13-j*.38,9)
-					add("Aqueduct",q,v(4,2,8),"758486",stone,rot(0,0,s*.09))
-					add("Chipped rim",q+v(0,1.4,-3.5),v(4,1,1),"74945D",moss)
+				for j=1,3 do
+					local q=p+v(30*s,0,33-22*j)
+					pillar(q,1.2)
+					art("Ivyfall",q+v(-3*s,17,0),1.6)
+					if j<3 then art("Archivolt",q+v(0,18,-11),1.22,rot(0,1.571,0)) end
 				end
-				add("Broken span",p+v(s*6,9,9),v(5,2,8),"535D66",stone,rot(0,0,s*.69))
-				add("Bridge support",p+v(22*s,6,9),v(4,12,7),"526571")
 			end
+		end
+		if i==2 or i==3 then
+			seal(p+v(0,.28,0),14,false)
+			arch(p+v(0,0,38),1.96)
 		end
 		if i==3 then table.insert(r.glyphs,lamp(p+v(0,2,-22),"FFA860")) end
 		if i==4 then
-			-- The raised west gallery runs over a lower treasure chamber.
 			add("Collapsed nave",p+v(0,7,0),v(14,14,34),"424854")
-			add("Vault ceiling",p+v(-18,10,0),v(24,3,32),"596359")
-			add("Vault wall",p+v(-28,5,0),v(3,10,32),"475365")
+			slab(p+v(-18,10,0),v(24,3,32))
+			add("Vault wall",p+v(-29,5,0),v(3,10,32),"475365")
 			for _,s in {-1,1} do
 				for j=1,18 do
-					add("Gallery stair",p+v(-11,j*.32,s*(42-1.5*j)),v(8,j*.64,1.55),"77817B")
+					slab(p+v(-11,j*.32,s*(42.25-1.5*j)),v(8,j*.64,1.5))
 				end
-				add("Gallery rail",p+v(-16,13,s*8),v(1,3,16),"69787C")
+				slab(p+v(-16,13,s*8),v(1,3,16))
 				lamp(p+v(-23,3,14*s),"FFBE60")
+				art("Ivyfall",p+v(-22,11,s*16),.6)
 			end
 			r.cache=add("Reliquary",p+v(-22,1.5,0),v(5,3,3),"8E6438",Enum.Material.Wood)
 			add("Latch",p+v(-22,2,1.55),v(1,1,.3),"FFD483",neon).Parent=r.cache
 		end
-		if i==6 then
-			r.altar=lamp(p+v(0,1.8,20),"8F71EF")
-			for j=1,12 do
-				local t=j*math.pi/6
-				add("Throne inlay",p+v(19*math.sin(t),.2,19*math.cos(t)),v(6,.2,.6),"3AB7B6",neon,rot(0,t,0),true)
+		if boss then
+			-- Crown silhouette and a taller grove beyond the rear boundary.
+			for j=-5,5 do
+				local base=p+v(15*j,0,-110-7*math.cos(j*5))
+				art("Rootstock",base,2.5,nil,"443337")
+				for n=1,2 do
+					local a=art("Bower",base+v(8*n,47+16*n+9*math.cos(j*4),0),v(45,31,45),nil,"BFDCC4")
+					proxy(a,Vector3.zero,v(41,29,41),"22614B",moss,true).Shape=Enum.PartType.Ball
+				end
 			end
+			r.altar=lamp(p+v(0,1.8,20),"8F71EF")
+			seal(p+v(0,.28,0),22,false)
+			seal(p+v(0,.29,0),18,false)
+			for j=1,8 do
+				local t=j*tau/8
+				line(p+v(12*math.cos(t),.29,12*math.sin(t)),p+v(6*math.cos(t+.393),.29,6*math.sin(t+.393)),.41)
+				line(p+v(12*math.cos(t),.29,12*math.sin(t)),p+v(6*math.cos(t-.393),.29,6*math.sin(t-.393)),.41)
+			end
+			for j=1,26 do
+				local h=14*j/26
+				slab(p+v(0,h/2,-24-(j-.5)*24/26),v(25,h,24/26))
+			end
+			add("Dais",p+v(0,6.9,-69),v(146,14.2,42),"475865")
+			slab(p+v(0,15,-53),v(10,2,8))
+			slab(p+v(0,30,-58),v(13,32,4))
+			rune(p+v(0,36,-55.85),2.68)
+			seal(p+v(0,38,-62),24,true)
+			for _,s in {-1,1} do
+				banner(p+v(26*s,33,-44),true)
+				arch(p+v(42*s,14,-65),1.64)
+				for j=1,4 do
+					local q=p+v(s*(14+7*j),14,-47)
+					art("Ivyfall",q,1.25)
+					art("FernBank",q-v(0,0,2),1.3)
+					slab(q+v(0,-7,-.3),v(6.9,13,2),"647C89")
+				end
+				for j=0,6 do
+					local q=p+v(13.6*s,2*j,-24-3.95*j)
+					slab(q+v(0,.65,0),v(2.2,3,4.1),"879DA9")
+					art("FernBank",q+v(2*s,.6,0),.75)
+				end
+				knight(p+v(36*s,0,-30),1.96,s)
+				slab(p+v(5*s,17,-52),v(2,6,9))
+				pillar(p+v(20*s,14,-54),1.6)
+				rune(p+v(20*s,30,-49.4),1.5)
+				torch(p+v(15*s,14,-51))
+				torch(p+v(15*s,0,-24))
+				pillar(p+v(40*s,0,30),2.25)
+				banner(p+v(40*s,21,36.5),true)
+				torch(p+v(31*s,0,29))
+			end
+			return lamp(p+v(0,17,-80),"FFCF66")
 		end
 	end
-	local room=def.rooms[6]
-	return lamp(v(room.x,3,room.z-51),"FFCF66")
 end

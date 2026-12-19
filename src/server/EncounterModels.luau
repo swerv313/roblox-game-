@@ -105,12 +105,18 @@ local function create(folder,spec,position)
 	elseif spec.kind=="crystal" then
 		piece("Core",vec(0,0,0),vec(3.2,4.1,3.2),"52EBFA",nil,neon).Orientation=vec(20,45,30)
 	elseif spec.kind=="ruined" then
-		local body=piece("Shell",vec(0,2,0),vec(6,9,5),"354455",nil,Enum.Material.Slate)
+		local body=piece("Shell",vec(0,2,0),vec(6,6,5),"354455",nil,Enum.Material.Slate)
 		body.CanCollide=true
 		piece("Rune",vec(0,3,-2.6),vec(2,2,.36),"65FFE9",nil,neon).Orientation=vec(0,0,45)
 		piece("Mask",vec(0,9,0),vec(5,4,4),"75877B")
 		piece("Eye",vec(0,9,-2),vec(4,.6,.5),"5DFFF6",nil,neon)
 		for _,s in {-1,1} do
+			local foot=piece("Greave",vec(s*1.78,-1.35,-.32),vec(2.69,3.1,3.74),"536676",nil,Enum.Material.Slate)
+			foot:SetAttribute("Stride",root.CFrame:ToObjectSpace(foot.CFrame))
+			piece("Cheek",vec(s*1.88,8.34,-2),vec(.72,3.55,.62),"82918C").Orientation=vec(0,0,s*12)
+			for j=1,3 do
+				piece("Plates",vec(s*(2.9-j*.22),j+1,-1.6),vec(2.2,1.25,2.22),"536B70",nil,Enum.Material.Slate).Orientation=vec(0,0,-s*21)
+			end
 			local mantle=piece("Mantle",vec(s*5,6,0),vec(4,4,5),"536563",nil,Enum.Material.Slate)
 			mantle.Orientation=vec(0,0,-s*20)
 			mantle:SetAttribute("Rest",root.CFrame:ToObjectSpace(mantle.CFrame))

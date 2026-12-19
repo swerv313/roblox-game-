@@ -28,7 +28,7 @@ local function run()
 	local create=require(src.EncounterModels)
 	local arena={slots={},stepOne=function() end,spawn=function(parent,spec,pos,group)
 		local model,display=create(parent,spec,pos)
-		return {model=model,display=display,group=group,spec=spec,hp=spec.health,pos=pos,look=Vector3.zAxis,state="Idle",untilTime=0}
+		return {model=model,display=display,group=group,spec=spec,hp=spec.health,pos=pos,home=pos,look=Vector3.zAxis,state="Idle",untilTime=0}
 	end}
 	local paid=0
 	local profile={level=5,items={{uid="a"}},equipped="a",clearedArena=0}
@@ -63,16 +63,21 @@ local function run()
 	for i,room in def.rooms do
 		if i>1 then
 			local prev=def.rooms[i-1]
-			root.Position=r.origin+Vector3.new(prev.x,3,prev.z-50)
+			root.Position=r.origin+Vector3.new(prev.x,def.terraces[i-1]+3,prev.z-50)
 			tick()
 		end
 		assert(r.index==i,"wave "..i)
-		root.Position=r.origin+Vector3.new(room.x+9,3,room.z+8)
+		root.Position=r.origin+Vector3.new(room.x+9,def.terraces[i]+3,room.z+8)
 		tick()
 		tick()
 		if i==2 then assert(#r.shots>0,"projectiles") end
 		if i==6 then
-			assert(r.ring,"slam")
+			assert(r.boss.state=="Awakening" and r.boss.invulnerable,"awakening")
+			root.Position=r.altar.Position
+			service.prompts[r.altar](p)
+			assert(r.boss.invulnerable,"early dispel")
+			for j=1,8 do if r.ring then break end tick() end
+			assert(not r.boss.invulnerable and r.ring,"slam")
 			r.boss.hp=1000
 			tick()
 			assert(r.boss.invulnerable)
@@ -85,7 +90,7 @@ local function run()
 			service.prompts[r.altar](p)
 			assert(not r.boss.invulnerable)
 			r.boss.hp=300
-			for j=1,4 do tick() end
+			for j=1,6 do tick() end
 			assert(require(src.DungeonRules).remaining(r.slots,"path")>=3,"summon")
 		end
 		kill("path")

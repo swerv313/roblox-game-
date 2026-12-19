@@ -157,6 +157,13 @@ end
 
 local state="cold"
 return function(folder)
+	if folder==false then
+		while state=="loading" do task.wait() end
+		for _,entry in library do entry[1]:Destroy() entry[2]:Destroy() end
+		table.clear(library)
+		state="cold"
+		return
+	end
 	if not folder then return end
 	if state=="cold" then
 		state="loading"

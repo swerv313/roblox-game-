@@ -10,23 +10,29 @@ local function probe()
 	task.wait()
 	local params=RaycastParams.new()
 	params.RespectCanCollide=true
-	for z=10,-1270,-2 do
+	for z=10,-1300,-2 do
 		local p=Vector3.new(rules.center(def,z),70,z)
 		for _,dx in {-1,1} do
-			assert(world:Raycast(p,Vector3.new(dx*50,0,0),params),"Wall "..z)
+			assert(world:Raycast(p,Vector3.new(dx*75,0,0),params),"Wall "..z)
 		end
 		assert(world:Raycast(p,Vector3.new(0,30,0),params),"Ceiling "..z)
 	end
 	for i,room in def.rooms do
-		local start=Vector3.new(room.x+room.gate,4,room.z-36)
+		local start=Vector3.new(room.x+room.gate,def.terraces[i]+(if i==6 then 18 else 4),room.z-rules.gateDepth(def,i)+7)
 		local step=Vector3.new(0,0,-14)
 		assert(world:Raycast(start,step,params),"Missing gate")
 		r.gates[i]:Destroy()
 		task.wait()
 		assert(not world:Raycast(start,step,params),"Blocked gate "..i)
 	end
+	for z=12,-1239,-1 do
+		local y=rules.floorAt(def,z-.5)
+		local p=Vector3.new(rules.path(def,z-.5),y+.8,z-.5)
+		assert(world:Raycast(p,Vector3.new(0,-1,0),params),"Missing floor "..z)
+		assert(math.abs(y-rules.floorAt(def,z+.5))<=.56,"Step "..z)
+	end
 	assert(#r.glyphs==3 and exit and r.cache and r.altar)
-	return "PASS six gates, roof, 1282 wall casts, interaction anchors"
+	return "PASS six gates, roof, 1312 wall casts, 1252 floor and riser samples, interaction anchors"
 end
 local ok,msg=pcall(probe)
 world:Destroy()

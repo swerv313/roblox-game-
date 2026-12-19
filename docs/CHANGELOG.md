@@ -1,5 +1,9 @@
 # Changes
 
+## World 1 · Ruins terraces · Team Create 37
+
+RLGSwerve rebuilt the six courts above the baseplate. The road follows the ward centers and rises or falls in steps. Added seven reusable Blender models, local lighting, waterfall spray, knight statues and a high throne with a protected Sentinel entrance. The dispel prompt now waits for the barrier. Arena rewards and save formats are unchanged. [Verification and checklist](AREA_2.md).
+
 ## World 1 · Overgrown Ruins · Team Create 34
 
 Added six encounters, arena selection, permanent unlocks, five dungeon-exclusive weapon definitions, a guarded relic and a crystal-and-rune boss shield. No streak bonus or achievement. [Report](AREA_2.md).

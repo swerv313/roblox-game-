@@ -29,6 +29,7 @@ Say “done for the day” to save your own handoff. Your next project chat star
 - **Owner** RLGSwerve (@swerv313) · main and RNG DUNGEON · dungeon, combat, equipment, progression, HUD, map, tests, docs and release · Depends on version 32
 - 2026-12-19 03:58 UTC · Planned · Arena 2, hybrid shield and replay/next/lobby, no streak payout or achievement.
 - 2026-12-19 03:58 UTC · In progress · Check Studio parity and current gameplay contracts. Build and test six encounters and persistent unlocks.
+- 2026-12-19 04:03 UTC · In progress · Local RuinsConfig/Map/Combat, DungeonService/Config, CombatService/Config, Catalog, Equipment, Appearance, EncounterModels, Bootstrap.server, ForestHud, Hud and tests/ruins.luau. All local suites passed, including 10k roll checks and persistent unlock. Next verify Team Create and mechanics.
 
 ### swerv313-023 · Forest exploration boundaries · Done
 - **Owner** RLGSwerve (@swerv313) · main and RNG DUNGEON · ForestMap, DungeonService, DungeonRules, CombatService, tests, docs and Memory release · Depends on version 31

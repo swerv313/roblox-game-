@@ -25,9 +25,10 @@ Say “done for the day” to save your own handoff. Your next project chat star
 
 ## Tasks
 
-### swerv313-030 · Asset lifecycle and migration preparation · Planned
+### swerv313-030 · Asset lifecycle and migration preparation · In progress
 - **Owner** RLGSwerve (@swerv313) · main and RNG DUNGEON · Blender pipeline, renderers, shared modules and build targets, profile handoff preparation, tests, documentation and release · Team Create 43 baseline
 - 2026-12-19 15:41 UTC · Planned · Measure and optimize Forest and Ruins assets, prepare approved migration stages 1–3 only. No new places, Arena 3, publication or production changes.
+- 2026-12-19 15:41 UTC · In progress · Inspecting Blender and mesh ownership, verifying baseline and designing isolated transfer tests.
 
 ### swerv313-029 · Multi-place investigation · Done
 - **Owner** RLGSwerve (@swerv313) · main · docs/MULTI_PLACE_PLAN.md and WORKLOAD.md only · Review Team Create 43 and current source, no migration or publishing

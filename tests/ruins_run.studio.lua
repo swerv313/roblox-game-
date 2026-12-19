@@ -1,0 +1,117 @@
+-- Studio command bar, Edit mode. Private clone with fake transport and in-memory rewards.
+local src=game.ServerScriptService.DungeonServer:Clone()
+local folder=Instance.new("Folder")
+local function run()
+	local m=src.DungeonService
+	local code=m.Source
+	local function swap(a,b)
+		local i,j=code:find(a,1,true)
+		assert(i,a)
+		code=code:sub(1,i-1)..b..code:sub(j+1)
+	end
+	swap("local function prompt","local prompts={} local function prompt")
+	swap("p.Triggered:Connect(callback)","prompts[part]=callback")
+	swap('local remote=Instance.new("RemoteEvent")','local remote={FireClient=function() end,OnServerEvent={Connect=function() end},Destroy=function() end}')
+	swap("local portal=workspace.Phase01Courtyard.TrailMap","local portal=Instance.new('Part')")
+	swap("r.folder.Parent=workspace","r.folder.Parent=script.Parent")
+	swap("return {incoming=","return {enter=enter,prompts=prompts,incoming=")
+	m.Source=code:gsub("workspace:GetServerTimeNow%(%)","os.clock()")
+	local char=Instance.new("Model")
+	local hum=Instance.new("Humanoid",char)
+	local root=Instance.new("Part",char)
+	root.Name,root.Anchored="HumanoidRootPart",true
+	char.PrimaryPart=root
+	char.Parent=folder
+	local p={Character=char,UserId=7,Presence=Enum.PlayerPresence.Connected}
+	local def=require(src.RuinsConfig)
+	local stats=require(src.StatService)
+	local create=require(src.EncounterModels)
+	local arena={slots={},stepOne=function() end,spawn=function(parent,spec,pos,group)
+		local model,display=create(parent,spec,pos)
+		return {model=model,display=display,group=group,spec=spec,hp=spec.health,pos=pos,look=Vector3.zAxis,state="Idle",untilTime=0}
+	end}
+	local paid=0
+	local profile={level=5,items={{uid="a"}},equipped="a",clearedArena=0}
+	local function noop() end
+	local service=require(m)({profiles={get=function() return profile end},reward=function(_,_,spec,id)
+		assert(id and spec==def.rewards.exit)
+		paid+=1
+		return {gold=65,essence=10,xp=100,item=id}
+	end},function() return true end,noop,noop,{FireClient=noop},arena,stats)
+	service.enter(p,def)
+	assert(not service.get(p))
+	profile.clearedArena=1
+	service.enter(p,def)
+	local r=assert(service.get(p),"entry")
+	local now=1
+	local function tick()
+		now+=2
+		service.step(now,.1,function()
+			assert(service.allowed(p,root.Position),"bounds")
+			return {character=char,hum=hum,pos=root.Position,defence=12}
+		end)
+		assert(service.get(p),"unexpected end")
+	end
+	local function kill(group)
+		for _,e in r.slots do
+			if not e.dead and e.group==group then
+				e.dead=true
+				service.kill(r,e)
+			end
+		end
+	end
+	for i,room in def.rooms do
+		if i>1 then
+			local prev=def.rooms[i-1]
+			root.Position=r.origin+Vector3.new(prev.x,3,prev.z-50)
+			tick()
+		end
+		assert(r.index==i,"wave "..i)
+		root.Position=r.origin+Vector3.new(room.x+9,3,room.z+8)
+		tick()
+		tick()
+		if i==2 then assert(#r.shots>0,"projectiles") end
+		if i==6 then
+			assert(r.ring,"slam")
+			r.boss.hp=1000
+			tick()
+			assert(r.boss.invulnerable)
+			root.Position=r.altar.Position
+			service.prompts[r.altar](p)
+			assert(r.boss.invulnerable)
+			kill("crystal")
+			tick()
+			assert(r.boss.invulnerable)
+			service.prompts[r.altar](p)
+			assert(not r.boss.invulnerable)
+			r.boss.hp=300
+			for j=1,4 do tick() end
+			assert(require(src.DungeonRules).remaining(r.slots,"path")>=3,"summon")
+		end
+		kill("path")
+		tick()
+		if i==3 then
+			assert(not r.open)
+			for _,glyph in r.glyphs do root.Position=glyph.Position service.prompts[glyph](p) end
+			tick()
+		end
+		assert(r.open and not r.gates[i].Parent,"locked "..i)
+	end
+	for a,callback in service.prompts do
+		local prompt=a:FindFirstChildOfClass("ProximityPrompt")
+		if prompt and prompt.ActionText=="Finish area" then
+			root.Position=a.Position
+			callback(p)
+			callback(p)
+			break
+		end
+	end
+	assert(paid==1 and not service.get(p))
+	service.stop()
+	return "PASS six waves, lock, projectiles, runes, shield, summon, one payout"
+end
+local ok,result=pcall(run)
+src:Destroy()
+folder:Destroy()
+assert(ok,result)
+return result

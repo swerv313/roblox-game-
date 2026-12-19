@@ -1,7 +1,10 @@
 -- Solo, server-owned route. A client can only start or leave its own session.
 local Players=game:GetService("Players")
 local Http=game:GetService("HttpService")
-local def=require(script.Parent.DungeonConfig)
+local forest=require(script.Parent.DungeonConfig)
+local ruins=require(script.Parent.RuinsConfig)
+local buildRuins=require(script.Parent.RuinsMap)
+local combat=require(script.Parent.RuinsCombat)
 local rules=require(script.Parent.DungeonRules)
 local map=require(script.Parent.ForestMap)
 local drop=require(script.Parent.AbilityService).drop
@@ -22,7 +25,7 @@ return function(engine,canAct,send,refresh,fx,arena,stats)
 	local function allowed(player,pos)
 		local r=runs[player]
 		if not r then return pos.Magnitude<90 end
-		return rules.inBounds(def,r.index,r.open,pos-r.origin)
+		return rules.inBounds(r.def,r.index,r.open,pos-r.origin)
 	end
 	local function valid(r,part)
 		local p=r.player
@@ -56,14 +59,25 @@ return function(engine,canAct,send,refresh,fx,arena,stats)
 		return true
 	end
 	local function spawn(r,kind,x,z,group)
-		local e=arena.spawn(r.folder,def.enemies[kind],r.origin+v(x,if kind=="slime" then 1.55 else 2.9,z),group)
+		local e=arena.spawn(r.folder,r.def.enemies[kind],r.origin+v(x,if kind=="slime" then 1.55 else 2.9,z),group)
 		table.insert(r.slots,e)
 		return e
 	end
 	local function wave(r,i)
+		local def=r.def
 		r.index,r.open,r.reinforce=i,false,def.rooms[i].reinforce
 		r.attuned=false
 		local room,plan=def.rooms[i],r.plan[i]
+		if r.ruins then
+			for j,kind in room.wave do
+				local x=if i==4 then 11+(j%2)*6 else (j-(#room.wave+1)/2)*6
+				local z=if i==6 then 0 else (j%3-1)*10
+				local e=spawn(r,kind,room.x+x,room.z+z,"path")
+				if i==6 then r.boss=e end
+			end
+			r.note(room.name)
+			return
+		end
 		for j,kind in plan.wave do
 			spawn(r,kind,room.x+(j-(#plan.wave+1)/2)*5+rng:NextNumber(-2,2),room.z+rng:NextNumber(-12,9),"path")
 		end
@@ -78,12 +92,53 @@ return function(engine,canAct,send,refresh,fx,arena,stats)
 		end
 	end
 	local function start(r)
+		local def=r.def
 		local p=r.player
 		r.folder.Name="Forest_"..p.UserId
-		r.plan=rules.plan(def,function(a,b) return rng:NextInteger(a,b) end,function() return rng:NextNumber() end)
+		r.plan=if r.ruins then {} else rules.plan(def,function(a,b) return rng:NextInteger(a,b) end,function() return rng:NextNumber() end)
 		r.theme=def.themes[rng:NextInteger(1,#def.themes)]
 		r.fx={FireAllClients=function(_,...) fx:FireClient(p,...) end}
-		local exit=map(r,def,rng)
+		local exit=(if r.ruins then buildRuins else map)(r,def,rng)
+		if r.ruins then
+			r.shots={}
+			local remaining=3
+			for _,glyph in r.glyphs do
+				local button
+				button=prompt(glyph,"Attune","Ancient rune",function(who)
+					if who~=p or not button.Enabled or r.index~=3 or not valid(r,glyph) then return end
+					button.Enabled=false
+					glyph.Color=Color3.fromHex("59FFDD")
+					remaining-=1
+					r.attuned=remaining==0
+					r.note("Temple runes  ·  "..(3-remaining).." / 3")
+				end)
+			end
+			local lift
+			lift=prompt(r.altar,"Dispel","Central rune",function(who)
+				if who~=p or not r.boss or not r.boss.invulnerable or not valid(r,r.altar) then return end
+				if rules.remaining(r.slots,"crystal")>0 then r.note("Break the remaining crystals") return end
+				r.boss.invulnerable=false
+				r.shell:Destroy()
+				lift.Enabled=false
+				r.note("Barrier shattered")
+			end)
+			r.drops.relic=drop(def.rewards.chest,rng:NextNumber())
+			local mimic=rng:NextNumber()<def.mimicChance
+			local button
+			button=prompt(r.cache,"Open","Sunken reliquary",function(who)
+				if who~=p or not button.Enabled or r.index<4 or not valid(r,r.cache) then return end
+				if mimic then
+					mimic=false
+					local q=r.cache.Position-r.origin
+					spawn(r,"mimic",q.X,q.Z+6,"mimic")
+					r.note("Stone Mimic · defeat it to claim the cache")
+				elseif rules.remaining(r.slots,"mimic")==0 and grant(r,"relic",def.rewards.chest) then
+					button.Enabled=false
+					r.total.chests+=1
+					r.cache:Destroy()
+				end
+			end)
+		end
 		for i,room in def.rooms do
 			if room.cave then
 				assert((r.plan[i].cache~=nil)==(r.chests[i]~=nil),"Cave layout mismatch")
@@ -144,7 +199,7 @@ return function(engine,canAct,send,refresh,fx,arena,stats)
 				end
 			end)
 		end
-		r.drops.carrier=drop(def.rewards.carrier,rng:NextNumber())
+		if not r.ruins then r.drops.carrier=drop(def.rewards.carrier,rng:NextNumber()) end
 		-- Roll once per instance. Retry the same item if the transaction fails.
 		r.drops.exit=assert(drop(def.rewards.exit,rng:NextNumber()) or def.rewards.exit.drops[#def.rewards.exit.drops].id)
 		prompt(exit,"Finish area","Trailstone",function(who)
@@ -157,9 +212,9 @@ return function(engine,canAct,send,refresh,fx,arena,stats)
 		r.char:PivotTo(CFrame.new(r.origin+v(0,4,0)))
 		for _,e in arena.slots do e.credit[p]=nil end
 		r.start=workspace:GetServerTimeNow()
-		remote:FireClient(p,"Start",r.id,r.start,r.theme,#def.rooms)
+		remote:FireClient(p,"Start",r.id,r.start,r.theme,#def.rooms,def.id)
 	end
-	local function enter(p)
+	local function enter(p,def)
 		if runs[p] or not canAct(p) or p.Presence~=Enum.PlayerPresence.Connected then return end
 		local char=p.Character
 		local hum=char and char:FindFirstChildOfClass("Humanoid")
@@ -170,11 +225,16 @@ return function(engine,canAct,send,refresh,fx,arena,stats)
 			remote:FireClient(p,"Note","Return to the lobby with a weapon equipped")
 			return
 		end
+		if def==ruins and (profile.clearedArena or 0)<1 then
+			remote:FireClient(p,"Note","Clear Forest Entrance first")
+			return
+		end
 		local slot=1
 		while occupied[slot] do slot+=1 end
-		local r={player=p,char=char,hum=hum,slot=slot,origin=v(600+slot*300,0,0),id=Http:GenerateGUID(false),
+		local r={def=def,ruins=def==ruins,player=p,char=char,hum=hum,slot=slot,origin=v(600+slot*300,0,0),id=Http:GenerateGUID(false),
 			slots={},shrines={},keys={},doors={},chests={},gates={},paid={},drops={},folder=Instance.new("Folder"),
 			total={gold=0,xp=0,essence=0,kills=0,chests=0,items={}}}
+		r.note=function(msg) remote:FireClient(p,"Note",msg) end
 		occupied[slot],runs[p]=true,r
 		local ok,err=pcall(start,r)
 		if not ok then
@@ -191,7 +251,8 @@ return function(engine,canAct,send,refresh,fx,arena,stats)
 	remote.OnServerEvent:Connect(function(p,action,id,...)
 		if select("#",...)>0 or os.clock()<(rate[p] or 0) then return end
 		rate[p]=os.clock()+0.45
-		if action=="Enter" and id==def.id then enter(p)
+		if action=="Enter" and id==forest.id then enter(p,forest)
+		elseif action=="Enter" and id==ruins.id then enter(p,ruins)
 		elseif action=="Leave" and runs[p] and runs[p].id==id then finish(runs[p],"Left early") end
 	end)
 	remote.Parent=game.ReplicatedStorage
@@ -202,7 +263,7 @@ return function(engine,canAct,send,refresh,fx,arena,stats)
 	local function flee(r,e,t,now,dt)
 		local delta=(e.pos-t.pos)*v(1,0,1)
 		if not e.escape and (delta.Magnitude<23 or e.hp<e.spec.health) then
-			e.escape=now+def.escapeSeconds
+			e.escape=now+r.def.escapeSeconds
 			remote:FireClient(r.player,"Note","Treasure Carrier fleeing!  20 seconds")
 		end
 		if not e.escape then return end
@@ -229,13 +290,17 @@ return function(engine,canAct,send,refresh,fx,arena,stats)
 		-- A rejected movement sample is not a death. Keep the same run, pose,
 		-- gates and receipts, and resume on the next valid combat sample.
 		if not t then return end
+		local def=r.def
 		local room=def.rooms[r.index]
 		if r.open and r.index<#def.rooms and t.pos.Z<room.z-46 then wave(r,r.index+1) end
+		if r.ruins then combat.update(r,t,dt) end
 		local fighting=false
 		for _,e in r.slots do
 			if e.dead then continue end
 			if not e.model.Parent or not e.model.PrimaryPart then finish(r,"Encounter interrupted") return end
-			if e.group=="bonus" then flee(r,e,t,now,dt)
+			if r.ruins and combat.tickEnemy(r,e,t,now,dt,spawn) then
+				if e.state=="Windup" then fighting=true end
+			elseif e.group=="bonus" then flee(r,e,t,now,dt)
 			else
 				arena.stepOne(e,{[p]=t},now,dt,r.fx)
 				if e.state~="Idle" and e.state~="Return" then fighting=true end
@@ -251,18 +316,20 @@ return function(engine,canAct,send,refresh,fx,arena,stats)
 			n,r.reinforce=r.reinforce,nil
 			remote:FireClient(p,"Note","Reinforcements at the arch!")
 		end
-		local needsRune=n==0 and def.rooms[r.index].shrine and not r.attuned
+		local needsRune=(if r.ruins then r.index==3 else n==0 and def.rooms[r.index].shrine) and not r.attuned
 		if n==0 and not needsRune and not r.open and t.hum.Health>0 then
 			r.open=true
 			r.gates[r.index]:Destroy()
 			t.hum.Health=math.min(t.hum.MaxHealth,t.hum.Health+12)
 		end
-		if r.lastOpen~=r.open or r.lastN~=n or r.fighting~=fighting or r.lastIndex~=r.index then
+		local shield=r.boss and r.boss.invulnerable and (rules.remaining(r.slots,"crystal")+1) or 0
+		if r.lastShield~=shield or r.lastOpen~=r.open or r.lastN~=n or r.fighting~=fighting or r.lastIndex~=r.index then
 			r.lastN,r.fighting,r.lastIndex,r.lastOpen=n,fighting,r.index,r.open
-			remote:FireClient(p,"Progress",r.index,n,fighting,needsRune)
+			r.lastShield=shield
+			remote:FireClient(p,"Progress",r.index,n,fighting,needsRune,def.rooms[r.index].name,shield)
 		end
 	end
-	return {get=function(p) return runs[p] end,allowed=allowed,
+	return {incoming=combat.incoming,get=function(p) return runs[p] end,allowed=allowed,
 		kill=function(r,e)
 			e.model:Destroy()
 			r.total.kills+=1

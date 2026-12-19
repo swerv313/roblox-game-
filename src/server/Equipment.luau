@@ -53,6 +53,13 @@ local function create(catalog, data, currency, adapter, nextId, sample)
 			p.version=3
 		end
 		assert(p.version==3,"Unsupported version")
+		-- Earlier forest clears have server-generated GUID + exit receipts.
+		if p.clearedArena==nil then
+			p.clearedArena=0
+			for _,key in p.receipts do
+				if #key==40 and key:sub(-4)=="exit" then p.clearedArena=1 break end
+			end
+		end
 	end
 	local function insert(p, id)
 		local uid = nextId()
@@ -63,13 +70,14 @@ local function create(catalog, data, currency, adapter, nextId, sample)
 		return uid
 	end
 	local function fresh(owner)
-		local p = {version=3, level=1, xp=0, dropCount=0, receipts={}, starterClaimed=true, luck={multiplier=1,modifiers={}}, owner=owner, gold=0, essence=0, rolls=0, items={},
+		local p = {version=3, clearedArena=0, level=1, xp=0, dropCount=0, receipts={}, starterClaimed=true, luck={multiplier=1,modifiers={}}, owner=owner, gold=0, essence=0, rolls=0, items={},
 			discovered={}, settings={compact=false}, nextRoll=0}
 		p.equipped = insert(p, settings.starter)
 		return p
 	end
 	local function validate(p, owner)
 		assert(p.version==3 and p.starterClaimed==true and p.owner==owner, "unsupported schema or owner")
+		assert(currency.valid(p.clearedArena) and p.clearedArena<=2)
 		assert(type(p.luck.multiplier)=="number" and p.luck.multiplier>=1 and p.luck.multiplier<=10)
 		for key,value in p.luck.modifiers do
 			assert(type(key)=="string" and #key>0 and type(value)=="number" and value>=1 and value<=10)
@@ -189,6 +197,7 @@ local function create(catalog, data, currency, adapter, nextId, sample)
 					result.full=true
 				end
 			end
+			if spec.arena then p.clearedArena=math.max(p.clearedArena,spec.arena) end
 			if #p.receipts==64 then table.remove(p.receipts,1) end
 			table.insert(p.receipts,receipt)
 			return nil

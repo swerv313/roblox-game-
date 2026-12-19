@@ -123,7 +123,14 @@ return function(character,item)
 	local vec=Vector3.new
 	local glow=if item.style=="Focus" then "55E7FF" else item.color
 	piece("Grip",vec(0.19,0.19,1.15),0,"523642")
-	if item.style=="Focus" then
+	if item.id=="longbow" then
+		piece("Bow",vec(.23,4.3,.28),.3,"98613E")
+		piece("String",vec(.04,4.3,.04),-.36,"EADFC8")
+		piece("Arrow",vec(.1,.1,3.6),1,glow,Enum.Material.Neon)
+	elseif item.id=="cleaver" then
+		piece("Haft",vec(.23,.23,3.5),1.3,"604336")
+		piece("Axe",vec(.29,2.1,1.1),2.8,glow)
+	elseif item.style=="Focus" then
 		piece("Rod",vec(0.21,0.21,2.1),1.3,"BF9759")
 		piece("Core",vec(0.82,0.82,0.82),2.45,glow,Enum.Material.Neon).Shape=Enum.PartType.Ball
 	else
@@ -198,7 +205,7 @@ local function sync(player: Player, action: string)
 		return
 	end
 	-- Explicit projection. Future private fields never hitch a ride on a HUD snapshot.
-	local public={exclusive=catalog.active.byId.thorn,gold=p.gold,essence=p.essence,rolls=p.rolls,items={},equipped=p.equipped,nextRoll=p.nextRoll,
+	local public={ruinsGear=catalog.exclusive,clearedArena=p.clearedArena,exclusive=catalog.active.byId.thorn,gold=p.gold,essence=p.essence,rolls=p.rolls,items={},equipped=p.equipped,nextRoll=p.nextRoll,
 		luck=engine.luck(p),level=p.level,xp=p.xp,xpNeeded=40+20*p.level,
 		stats=stats.calculate(combatConfig,p.level,stats.equipped(p))}
 	for _,item in p.items do
@@ -417,6 +424,19 @@ local function draw(rows: {Row}, unit: number): Row
 end
 
 -- Higher tiers have progressively greater sensitivity. Common stays at base weight.
+local ruins={
+	{"cleaver","Ruined Cleaver","Epic","C4A0FF",32,1.12},
+	{"longbow","Forgotten Longbow","Epic","C4A0FF",24,1.42},
+	{"runestaff","Runebound Staff","Legendary","FFB842",36,1.15},
+	{"sentinelBlade","Sentinel's Blade","Legendary","FFB842",31,1.58},
+	{"colossus","Ancient Colossus","Mythical","FF7995",58,.92},
+}
+local exclusive: {[string]: Row}={}
+for _,a in ruins do
+	local row: any={id=a[1],name=a[2],rarity=a[3],color=a[4],power=a[5],speed=a[6],chance=0,rarityChance=0,upper=0}
+	exclusive[row.id]=table.freeze(row)
+end
+table.freeze(exclusive)
 local function forLuck(luck: number)
 	assert(luck>=1 and luck<=10, "luck outside supported range")
 	local adjusted: {Rarity} = {}
@@ -427,13 +447,14 @@ local function forLuck(luck: number)
 	end
 	local pool=compile(adjusted,items)
 	local byId=table.clone(pool.byId)
+	for id,item in exclusive do byId[id]=item end
 	byId.thorn=table.freeze({id="thorn",name="Thornblade",rarity="Epic",color="C4A0FF",
 		power=22,speed=1.5,chance=0,rarityChance=0,upper=0})
 	return {rows=pool.rows,byId=table.freeze(byId)}
 end
 local active = forLuck(1)
 assert(active.byId.reed, "starter must be enabled")
-return table.freeze({active=active, forLuck=forLuck, compile=compile, draw=draw})
+return table.freeze({exclusive=exclusive,active=active, forLuck=forLuck, compile=compile, draw=draw})
 ]]></string>
         </Properties>
       </Item>
@@ -447,6 +468,9 @@ local function kit(style: string, reach: number, crit: number, ability: string)
 end
 return {
 	weapons={
+		cleaver=kit("Cleave",12,.15,"Burst"), longbow=kit("Focus",55,.21,"Spark"),
+		runestaff=kit("Focus",44,.16,"Burst"), sentinelBlade=kit("Sabre",13,.24,"Spark"),
+		colossus=kit("Cleave",16,.18,"Burst"),
 		thorn=kit("Sabre",11,0.21,"Burst"), reed=kit("Sabre",9,0.12,"Spark"), flint=kit("Sabre",10,0.16,"Spark"),
 		ash=kit("Cleave",12,0.09,"Burst"), vale=kit("Fang",7,0.25,"Spark"),
 		rain=kit("Focus",40,0.14,"Burst"), mist=kit("Fang",8,0.27,"Spark"),
@@ -579,7 +603,7 @@ return function(engine,catalog,canAct,send)
 	local function targetList(t,aim,move,range,run)
 		local matches={}
 		for _,e in (if run then run.slots else arena.slots) do
-			if e.dead or e.state=="Return" then continue end
+			if e.dead or e.invulnerable or e.state=="Return" then continue end
 			if e.spec.kind~="dummy" and Vector3.new(t.pos.X,0,t.pos.Z).Magnitude<=config.sanctuary then continue end
 			local delta=e.pos-t.pos
 			local flat=Vector3.new(delta.X,0,delta.Z)
@@ -617,6 +641,7 @@ return function(engine,catalog,canAct,send)
 		for i=1,math.min(move.limit,#matches) do
 			local e=matches[i].enemy
 			local amount,critical=stats.damage(v.damage,move.mult,e.spec.defence,v.crit,rng:NextNumber())
+			if run and run.ruins then amount=dungeon.incoming(run,e,amount) end
 			local hit,killed=rules.strike(e,amount,player,now)
 			if hit>0 then
 				if e.spec.kind=="dummy" and not killed then e.untilTime=now+5 end
@@ -713,7 +738,7 @@ return {
 	rewards={
 		chest={kind="cache",gold=18,essence=3,xp=8,drops={{id="thorn",chance=0.02}}},
 		carrier={kind="bonus",gold=32,essence=5,xp=14,drops={{id="mist",chance=0.12}}},
-		exit={kind="area",gold=40,essence=6,xp=65,guaranteed=true,
+		exit={kind="area",arena=1,gold=40,essence=6,xp=65,guaranteed=true,
 			drops={{id="ash",chance=.50},{id="vale",chance=.25},{id="rain",chance=.20},{id="tide",chance=.05}}},
 	},
 }
@@ -789,7 +814,10 @@ return Rules
           <string name="Source"><![CDATA[-- Solo, server-owned route. A client can only start or leave its own session.
 local Players=game:GetService("Players")
 local Http=game:GetService("HttpService")
-local def=require(script.Parent.DungeonConfig)
+local forest=require(script.Parent.DungeonConfig)
+local ruins=require(script.Parent.RuinsConfig)
+local buildRuins=require(script.Parent.RuinsMap)
+local combat=require(script.Parent.RuinsCombat)
 local rules=require(script.Parent.DungeonRules)
 local map=require(script.Parent.ForestMap)
 local drop=require(script.Parent.AbilityService).drop
@@ -810,7 +838,7 @@ return function(engine,canAct,send,refresh,fx,arena,stats)
 	local function allowed(player,pos)
 		local r=runs[player]
 		if not r then return pos.Magnitude<90 end
-		return rules.inBounds(def,r.index,r.open,pos-r.origin)
+		return rules.inBounds(r.def,r.index,r.open,pos-r.origin)
 	end
 	local function valid(r,part)
 		local p=r.player
@@ -844,14 +872,25 @@ return function(engine,canAct,send,refresh,fx,arena,stats)
 		return true
 	end
 	local function spawn(r,kind,x,z,group)
-		local e=arena.spawn(r.folder,def.enemies[kind],r.origin+v(x,if kind=="slime" then 1.55 else 2.9,z),group)
+		local e=arena.spawn(r.folder,r.def.enemies[kind],r.origin+v(x,if kind=="slime" then 1.55 else 2.9,z),group)
 		table.insert(r.slots,e)
 		return e
 	end
 	local function wave(r,i)
+		local def=r.def
 		r.index,r.open,r.reinforce=i,false,def.rooms[i].reinforce
 		r.attuned=false
 		local room,plan=def.rooms[i],r.plan[i]
+		if r.ruins then
+			for j,kind in room.wave do
+				local x=if i==4 then 11+(j%2)*6 else (j-(#room.wave+1)/2)*6
+				local z=if i==6 then 0 else (j%3-1)*10
+				local e=spawn(r,kind,room.x+x,room.z+z,"path")
+				if i==6 then r.boss=e end
+			end
+			r.note(room.name)
+			return
+		end
 		for j,kind in plan.wave do
 			spawn(r,kind,room.x+(j-(#plan.wave+1)/2)*5+rng:NextNumber(-2,2),room.z+rng:NextNumber(-12,9),"path")
 		end
@@ -866,12 +905,53 @@ return function(engine,canAct,send,refresh,fx,arena,stats)
 		end
 	end
 	local function start(r)
+		local def=r.def
 		local p=r.player
 		r.folder.Name="Forest_"..p.UserId
-		r.plan=rules.plan(def,function(a,b) return rng:NextInteger(a,b) end,function() return rng:NextNumber() end)
+		r.plan=if r.ruins then {} else rules.plan(def,function(a,b) return rng:NextInteger(a,b) end,function() return rng:NextNumber() end)
 		r.theme=def.themes[rng:NextInteger(1,#def.themes)]
 		r.fx={FireAllClients=function(_,...) fx:FireClient(p,...) end}
-		local exit=map(r,def,rng)
+		local exit=(if r.ruins then buildRuins else map)(r,def,rng)
+		if r.ruins then
+			r.shots={}
+			local remaining=3
+			for _,glyph in r.glyphs do
+				local button
+				button=prompt(glyph,"Attune","Ancient rune",function(who)
+					if who~=p or not button.Enabled or r.index~=3 or not valid(r,glyph) then return end
+					button.Enabled=false
+					glyph.Color=Color3.fromHex("59FFDD")
+					remaining-=1
+					r.attuned=remaining==0
+					r.note("Temple runes  ·  "..(3-remaining).." / 3")
+				end)
+			end
+			local lift
+			lift=prompt(r.altar,"Dispel","Central rune",function(who)
+				if who~=p or not r.boss or not r.boss.invulnerable or not valid(r,r.altar) then return end
+				if rules.remaining(r.slots,"crystal")>0 then r.note("Break the remaining crystals") return end
+				r.boss.invulnerable=false
+				r.shell:Destroy()
+				lift.Enabled=false
+				r.note("Barrier shattered")
+			end)
+			r.drops.relic=drop(def.rewards.chest,rng:NextNumber())
+			local mimic=rng:NextNumber()<def.mimicChance
+			local button
+			button=prompt(r.cache,"Open","Sunken reliquary",function(who)
+				if who~=p or not button.Enabled or r.index<4 or not valid(r,r.cache) then return end
+				if mimic then
+					mimic=false
+					local q=r.cache.Position-r.origin
+					spawn(r,"mimic",q.X,q.Z+6,"mimic")
+					r.note("Stone Mimic · defeat it to claim the cache")
+				elseif rules.remaining(r.slots,"mimic")==0 and grant(r,"relic",def.rewards.chest) then
+					button.Enabled=false
+					r.total.chests+=1
+					r.cache:Destroy()
+				end
+			end)
+		end
 		for i,room in def.rooms do
 			if room.cave then
 				assert((r.plan[i].cache~=nil)==(r.chests[i]~=nil),"Cave layout mismatch")
@@ -932,7 +1012,7 @@ return function(engine,canAct,send,refresh,fx,arena,stats)
 				end
 			end)
 		end
-		r.drops.carrier=drop(def.rewards.carrier,rng:NextNumber())
+		if not r.ruins then r.drops.carrier=drop(def.rewards.carrier,rng:NextNumber()) end
 		-- Roll once per instance. Retry the same item if the transaction fails.
 		r.drops.exit=assert(drop(def.rewards.exit,rng:NextNumber()) or def.rewards.exit.drops[#def.rewards.exit.drops].id)
 		prompt(exit,"Finish area","Trailstone",function(who)
@@ -945,9 +1025,9 @@ return function(engine,canAct,send,refresh,fx,arena,stats)
 		r.char:PivotTo(CFrame.new(r.origin+v(0,4,0)))
 		for _,e in arena.slots do e.credit[p]=nil end
 		r.start=workspace:GetServerTimeNow()
-		remote:FireClient(p,"Start",r.id,r.start,r.theme,#def.rooms)
+		remote:FireClient(p,"Start",r.id,r.start,r.theme,#def.rooms,def.id)
 	end
-	local function enter(p)
+	local function enter(p,def)
 		if runs[p] or not canAct(p) or p.Presence~=Enum.PlayerPresence.Connected then return end
 		local char=p.Character
 		local hum=char and char:FindFirstChildOfClass("Humanoid")
@@ -958,11 +1038,16 @@ return function(engine,canAct,send,refresh,fx,arena,stats)
 			remote:FireClient(p,"Note","Return to the lobby with a weapon equipped")
 			return
 		end
+		if def==ruins and (profile.clearedArena or 0)<1 then
+			remote:FireClient(p,"Note","Clear Forest Entrance first")
+			return
+		end
 		local slot=1
 		while occupied[slot] do slot+=1 end
-		local r={player=p,char=char,hum=hum,slot=slot,origin=v(600+slot*300,0,0),id=Http:GenerateGUID(false),
+		local r={def=def,ruins=def==ruins,player=p,char=char,hum=hum,slot=slot,origin=v(600+slot*300,0,0),id=Http:GenerateGUID(false),
 			slots={},shrines={},keys={},doors={},chests={},gates={},paid={},drops={},folder=Instance.new("Folder"),
 			total={gold=0,xp=0,essence=0,kills=0,chests=0,items={}}}
+		r.note=function(msg) remote:FireClient(p,"Note",msg) end
 		occupied[slot],runs[p]=true,r
 		local ok,err=pcall(start,r)
 		if not ok then
@@ -979,7 +1064,8 @@ return function(engine,canAct,send,refresh,fx,arena,stats)
 	remote.OnServerEvent:Connect(function(p,action,id,...)
 		if select("#",...)>0 or os.clock()<(rate[p] or 0) then return end
 		rate[p]=os.clock()+0.45
-		if action=="Enter" and id==def.id then enter(p)
+		if action=="Enter" and id==forest.id then enter(p,forest)
+		elseif action=="Enter" and id==ruins.id then enter(p,ruins)
 		elseif action=="Leave" and runs[p] and runs[p].id==id then finish(runs[p],"Left early") end
 	end)
 	remote.Parent=game.ReplicatedStorage
@@ -990,7 +1076,7 @@ return function(engine,canAct,send,refresh,fx,arena,stats)
 	local function flee(r,e,t,now,dt)
 		local delta=(e.pos-t.pos)*v(1,0,1)
 		if not e.escape and (delta.Magnitude<23 or e.hp<e.spec.health) then
-			e.escape=now+def.escapeSeconds
+			e.escape=now+r.def.escapeSeconds
 			remote:FireClient(r.player,"Note","Treasure Carrier fleeing!  20 seconds")
 		end
 		if not e.escape then return end
@@ -1017,13 +1103,17 @@ return function(engine,canAct,send,refresh,fx,arena,stats)
 		-- A rejected movement sample is not a death. Keep the same run, pose,
 		-- gates and receipts, and resume on the next valid combat sample.
 		if not t then return end
+		local def=r.def
 		local room=def.rooms[r.index]
 		if r.open and r.index<#def.rooms and t.pos.Z<room.z-46 then wave(r,r.index+1) end
+		if r.ruins then combat.update(r,t,dt) end
 		local fighting=false
 		for _,e in r.slots do
 			if e.dead then continue end
 			if not e.model.Parent or not e.model.PrimaryPart then finish(r,"Encounter interrupted") return end
-			if e.group=="bonus" then flee(r,e,t,now,dt)
+			if r.ruins and combat.tickEnemy(r,e,t,now,dt,spawn) then
+				if e.state=="Windup" then fighting=true end
+			elseif e.group=="bonus" then flee(r,e,t,now,dt)
 			else
 				arena.stepOne(e,{[p]=t},now,dt,r.fx)
 				if e.state~="Idle" and e.state~="Return" then fighting=true end
@@ -1039,18 +1129,20 @@ return function(engine,canAct,send,refresh,fx,arena,stats)
 			n,r.reinforce=r.reinforce,nil
 			remote:FireClient(p,"Note","Reinforcements at the arch!")
 		end
-		local needsRune=n==0 and def.rooms[r.index].shrine and not r.attuned
+		local needsRune=(if r.ruins then r.index==3 else n==0 and def.rooms[r.index].shrine) and not r.attuned
 		if n==0 and not needsRune and not r.open and t.hum.Health>0 then
 			r.open=true
 			r.gates[r.index]:Destroy()
 			t.hum.Health=math.min(t.hum.MaxHealth,t.hum.Health+12)
 		end
-		if r.lastOpen~=r.open or r.lastN~=n or r.fighting~=fighting or r.lastIndex~=r.index then
+		local shield=r.boss and r.boss.invulnerable and (rules.remaining(r.slots,"crystal")+1) or 0
+		if r.lastShield~=shield or r.lastOpen~=r.open or r.lastN~=n or r.fighting~=fighting or r.lastIndex~=r.index then
 			r.lastN,r.fighting,r.lastIndex,r.lastOpen=n,fighting,r.index,r.open
-			remote:FireClient(p,"Progress",r.index,n,fighting,needsRune)
+			r.lastShield=shield
+			remote:FireClient(p,"Progress",r.index,n,fighting,needsRune,def.rooms[r.index].name,shield)
 		end
 	end
-	return {get=function(p) return runs[p] end,allowed=allowed,
+	return {incoming=combat.incoming,get=function(p) return runs[p] end,allowed=allowed,
 		kill=function(r,e)
 			e.model:Destroy()
 			r.total.kills+=1
@@ -1178,7 +1270,37 @@ local function create(folder,spec,position)
 			piece("Guard",vec(1.44,-1,-.58),vec(.4,1,.3),"EBB761",ball)
 			piece("Knife",vec(1.44,-1,-1.3),vec(0.25,0.5,2.3),"CBEBEE")
 		end
+	elseif spec.kind=="crystal" then
+		piece("Core",vec(0,0,0),vec(3.2,4.1,3.2),"52EBFA",nil,neon).Orientation=vec(20,45,30)
+	elseif spec.kind=="ruined" then
+		local body=piece("Shell",vec(0,2,0),vec(6,9,5),"354455",nil,Enum.Material.Slate)
+		body.CanCollide=true
+		piece("Rune",vec(0,3,-2.6),vec(2,2,.36),"65FFE9",nil,neon).Orientation=vec(0,0,45)
+		piece("Mask",vec(0,9,0),vec(5,4,4),"75877B")
+		piece("Eye",vec(0,9,-2),vec(4,.6,.5),"5DFFF6",nil,neon)
+		for _,s in {-1,1} do
+			local mantle=piece("Mantle",vec(s*5,6,0),vec(4,4,5),"536563",nil,Enum.Material.Slate)
+			mantle.Orientation=vec(0,0,-s*20)
+			mantle:SetAttribute("Rest",root.CFrame:ToObjectSpace(mantle.CFrame))
+			piece("Fist",vec(s*6,1,0),vec(4,5,4),"475265")
+			for j=1,3 do
+				piece("Ivy",vec(s*(3+j),6-j*.4,-2.6),vec(.5,3+j,.55),"4F843C",ball)
+				piece("Runes",vec(s*6,j-1,-2),vec(2,.24,.28),"63EADB",nil,neon)
+			end
+		end
+	elseif spec.kind=="spirit" or spec.kind=="crawler" then
+		local ghost=spec.kind=="spirit"
+		piece("Core",vec(0,0,0),vec(3,3,3),if ghost then "B782FF" else "557747",ball)
+		for _,s in {-1,1} do
+			piece("Gaze",vec(s*.5,0,-1.4),vec(.55,.34,.3),"EAFFAB",ball,neon)
+			for j=-1,1 do
+				piece("Tendril",vec(s*1.5,-1,j),vec(.5,4,.5),if ghost then "6E4BA3" else "365238",ball).Orientation=vec(0,0,-s*42)
+			end
+		end
 	else
+		if spec.kind=="archer" then piece("Bow",vec(2,1,-1.9),vec(.28,5,.28),"BE9459") end
+		if spec.kind=="keeper" then piece("Aura",vec(0,4,0),vec(1.5,1.5,1.5),"76FFAB",nil,neon).Orientation=vec(0,0,45) end
+		if spec.kind=="mimic" then piece("Jaw",vec(0,1,-1.5),vec(4,1.4,1.5),"DE993B") end
 		piece("Body",vec(0,0,0),vec(3.5,3.3,2.5),"443852",nil,Enum.Material.Slate)
 		piece("Helm",vec(0,2.1,0),vec(2.7,1.8,2.4),"675572")
 		piece("Visor",vec(0,2.1,-1.24),vec(2.1,0.26,0.2),"FF8C40",nil,neon)
@@ -1224,7 +1346,7 @@ local function create(folder,spec,position)
 	end
 	local tag=Instance.new("BillboardGui")
 	tag.Name,tag.Size,tag.MaxDistance="Vitals",UDim2.fromOffset(162,46),65
-	tag.StudsOffsetWorldSpace=vec(0,if spec.kind=="slime" then 3.4 elseif spec.kind=="sentinel" then 8.4 else 5,0)
+	tag.StudsOffsetWorldSpace=vec(0,if spec.kind=="ruined" then 13 elseif spec.kind=="slime" then 3.4 elseif spec.kind=="sentinel" then 8.4 else 5,0)
 	tag.Parent=root
 	local function box(class,parent,pos,size,color)
 		local obj=Instance.new(class)
@@ -1472,6 +1594,13 @@ local function create(catalog, data, currency, adapter, nextId, sample)
 			p.version=3
 		end
 		assert(p.version==3,"Unsupported version")
+		-- Earlier forest clears have server-generated GUID + exit receipts.
+		if p.clearedArena==nil then
+			p.clearedArena=0
+			for _,key in p.receipts do
+				if #key==40 and key:sub(-4)=="exit" then p.clearedArena=1 break end
+			end
+		end
 	end
 	local function insert(p, id)
 		local uid = nextId()
@@ -1482,13 +1611,14 @@ local function create(catalog, data, currency, adapter, nextId, sample)
 		return uid
 	end
 	local function fresh(owner)
-		local p = {version=3, level=1, xp=0, dropCount=0, receipts={}, starterClaimed=true, luck={multiplier=1,modifiers={}}, owner=owner, gold=0, essence=0, rolls=0, items={},
+		local p = {version=3, clearedArena=0, level=1, xp=0, dropCount=0, receipts={}, starterClaimed=true, luck={multiplier=1,modifiers={}}, owner=owner, gold=0, essence=0, rolls=0, items={},
 			discovered={}, settings={compact=false}, nextRoll=0}
 		p.equipped = insert(p, settings.starter)
 		return p
 	end
 	local function validate(p, owner)
 		assert(p.version==3 and p.starterClaimed==true and p.owner==owner, "unsupported schema or owner")
+		assert(currency.valid(p.clearedArena) and p.clearedArena<=2)
 		assert(type(p.luck.multiplier)=="number" and p.luck.multiplier>=1 and p.luck.multiplier<=10)
 		for key,value in p.luck.modifiers do
 			assert(type(key)=="string" and #key>0 and type(value)=="number" and value>=1 and value<=10)
@@ -1608,6 +1738,7 @@ local function create(catalog, data, currency, adapter, nextId, sample)
 					result.full=true
 				end
 			end
+			if spec.arena then p.clearedArena=math.max(p.clearedArena,spec.arena) end
 			if #p.receipts==64 then table.remove(p.receipts,1) end
 			table.insert(p.receipts,receipt)
 			return nil
@@ -2507,6 +2638,368 @@ end
       </Item>
       <Item class="ModuleScript" referent="22">
         <Properties>
+          <string name="Name">RuinsCombat</string>
+          <string name="Source"><![CDATA[local def=if script then require(script.Parent.RuinsConfig) else require('./RuinsConfig')
+local v=if Vector3 then Vector3.new else vector.create
+local function effect(r,name,p,size,hex)
+	local a=Instance.new("Part")
+	a.Anchored,a.CanCollide,a.CanQuery,a.CanTouch=true,false,false,false
+	a.Name,a.Color,a.Size,a.Position=name,Color3.fromHex(hex),size,p
+	a.Material=Enum.Material.Neon
+	a.Parent=r.folder
+	return a
+end
+local function harm(r,t,power)
+	if t.hum.Health<=0 or t.character:FindFirstChildOfClass("ForceField") then return end
+	local damage=math.max(1,math.round(power*100/(100+t.defence)))
+	t.hum:TakeDamage(damage)
+	r.fx:FireAllClients("Hit",t.pos,damage,false,"Incoming")
+end
+local function shot(r,e,dest,angle,speed)
+	local dir=dest-e.pos
+	if dir.Magnitude<.01 then return end
+	local arrow=e.spec.kind=="archer"
+	local a=effect(r,"Rune bolt",e.pos,if arrow then v(.32,.32,3) else v(1.5,1.5,1.5),if arrow then "FFBD64" else "D78AFF")
+	if not arrow then a.Shape=Enum.PartType.Ball end
+	table.insert(r.shots,{a=a,velocity=CFrame.Angles(0,angle,0):VectorToWorldSpace(dir.Unit)*speed,
+		life=2.6,damage=e.spec.damage,source=e.model})
+end
+local function update(r,t,dt)
+	local params=RaycastParams.new()
+	params.RespectCanCollide=true
+	for i=#r.shots,1,-1 do
+		local b=r.shots[i]
+		local delta=b.velocity*dt
+		local p=b.a.Position
+		local offset=t.pos-p
+		local along=math.clamp(offset:Dot(delta.Unit),0,delta.Magnitude)
+		params.FilterDescendantsInstances={b.source,t.character}
+		local hit=workspace:Raycast(p,delta,params)
+		local landed=(offset-delta.Unit*along).Magnitude<2.1 and (not hit or hit.Distance>=along)
+		b.life-=dt
+		if landed then harm(r,t,b.damage) end
+		if landed or hit or b.life<=0 then
+			b.a:Destroy()
+			table.remove(r.shots,i)
+		else b.a.CFrame=CFrame.lookAt(p+delta,p+delta*2) end
+	end
+	local ring=r.ring
+	if ring then
+		ring.radius+=dt*26
+		for i,a in ring.parts do
+			local angle=i*math.pi/16
+			a.CFrame=CFrame.new(ring.pos+v(math.sin(angle),0,math.cos(angle))*ring.radius)*CFrame.Angles(0,angle,0)
+			a.Size=v(ring.radius*.2,.48,1.4)
+		end
+		local d=t.pos-ring.pos
+		if not ring.hit and d.Y<5 and math.abs(v(d.X,0,d.Z).Magnitude-ring.radius)<2.7 then
+			ring.hit=true
+			harm(r,t,26)
+		end
+		if ring.radius>39 then
+			for _,a in ring.parts do a:Destroy() end
+			r.ring=nil
+		end
+	end
+end
+local function tickEnemy(r,e,t,now,dt,spawn)
+	local k=e.spec.kind
+	if k=="crystal" then return true end
+	if k~="ruined" and k~="spirit" and k~="archer" and k~="keeper" then return false end
+	local boss=k=="ruined"
+	if boss then
+		for _,part in e.model:GetChildren() do
+			if part.Name=="Mantle" then
+				local rest=part:GetAttribute("Rest")
+				part.CFrame=e.model.PrimaryPart.CFrame*CFrame.new(0,math.sin(now*2.2+rest.X)*.55,0)*rest
+			end
+		end
+	end
+	if boss and not r.barrier and e.hp<=e.spec.health*def.shieldAt then
+		r.barrier=true
+		e.invulnerable=true
+		r.shell=effect(r,"Ancient Barrier",e.pos,v(17,17,17),"46FBF1")
+		r.shell.Shape,r.shell.Transparency=Enum.PartType.Ball,.66
+		local room=def.rooms[6]
+		for _,off in {{-18,10},{18,10},{0,-22}} do spawn(r,"shard",room.x+off[1],room.z+off[2],"crystal") end
+		r.note("Destroy three crystals, then use the central rune")
+	end
+	if e.invulnerable then return true end
+	local delta=t.pos-e.pos
+	local flat=v(delta.X,0,delta.Z)
+	if flat.Magnitude>61 then return true end
+	local fury=boss and e.hp<=e.spec.health*def.overload
+	if flat.Magnitude>.1 then e.look=flat.Unit end
+	if e.state=="Windup" then
+		if now>=e.untilTime then
+			if e.attack==1 then
+				local ring={pos=e.pos-v(0,2.45,0),radius=0,parts={}}
+				for j=1,32 do ring.parts[j]=effect(r,"Seismic wave",ring.pos,v(1,1,1),"FF7454") end
+				r.ring=ring
+			elseif e.attack==3 then
+				local room=def.rooms[6]
+				local live=0
+				for _,slot in r.slots do if slot.spec.kind=="add" and not slot.dead then live+=1 end end
+				if live<3 then
+					for _,side in {-1,1} do spawn(r,"add",room.x+side*12,room.z-10,"path") end
+				end
+			else
+				local n=if boss then (if fury then 3 else 2) elseif k=="spirit" then 1 else 0
+				for j=-n,n do shot(r,e,e.aim,j*.19,if k=="archer" then 48 else 31) end
+			end
+			e.state,e.untilTime="Recover",now+e.spec.recover*(if fury then .56 else 1)
+		end
+	elseif now>=e.untilTime then
+		if flat.Magnitude>e.spec.reach and not boss then
+			e.state="Pursue"
+			local shift=e.look*dt*e.spec.speed
+			local params=RaycastParams.new()
+			params.RespectCanCollide=true
+			params.FilterDescendantsInstances={e.model,t.character}
+			if not workspace:Raycast(e.pos,shift+e.look*1.6,params) then e.pos+=shift end
+		else
+			e.attack=if boss then (e.cycle or 0)%4+1 else 2
+			e.cycle=(e.cycle or 0)+1
+			local duration=e.spec.windup*(if fury then .62 else 1)
+			e.state,e.untilTime,e.aim="Windup",now+duration,t.pos
+			r.fx:FireAllClients("Warn",if e.attack==1 then e.pos else t.pos,if e.attack==1 then 16 else 4,duration)
+			if boss then r.note(({ "Seismic slam · jump the wave","Rune barrage · sidestep","Guardian summon","Rune barrage · sidestep" })[e.attack]..(if fury then " · Overload" else "")) end
+		end
+	end
+	e.model:PivotTo(CFrame.lookAt(e.pos,e.pos+e.look))
+	e.display(e.hp,e.state)
+	e.model:SetAttribute("State",e.state)
+	return true
+end
+local function incoming(r,e,amount)
+	if e.invulnerable then return 0 end
+	if e.spec.kind=="ruined" and not r.barrier then
+		return math.min(amount,math.max(0,e.hp-math.floor(e.spec.health*def.shieldAt)))
+	end
+	for _,other in r.slots do
+		if other~=e and not other.dead and other.spec.kind=="keeper" and (other.pos-e.pos).Magnitude<=def.keeperRange then
+			return math.max(1,math.round(amount*.6))
+		end
+	end
+	return amount
+end
+return {update=update,tickEnemy=tickEnemy,incoming=incoming}
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="23">
+        <Properties>
+          <string name="Name">RuinsConfig</string>
+          <string name="Source"><![CDATA[-- World 1, second arena. All positions relative to the player's run.
+local function unit(name,kind,hp,armor,speed,reach,power,windup,recover)
+	return {name=name,kind=kind,health=hp,defence=armor,speed=speed,reach=reach,
+		damage=power,windup=windup,recover=recover,detect=53,leash=84,respawn=0}
+end
+local function room(name,x,z,gate,wave)
+	return {name=name,x=x,z=z,gate=gate,wave=wave}
+end
+return {
+	id="overgrownRuins",area="Overgrown Ruins",level=1,themes={"Twilight"},
+	rooms={
+		room("Forgotten Gateway",-28,-116,10,{"guard","guard","guard"}),
+		room("Sunken Courtyard",42,-336,-10,{"archer","guard","guard","archer","crawler"}),
+		room("Temple of Runes",-41,-556,10,{"spirit","guard","crawler","spirit"}),
+		room("Collapsed Sanctuary",38,-776,-10,{"crawler","archer","guard","crawler","crawler"}),
+		room("Corrupted Chamber",-43,-996,10,{"keeper","guard","spirit","guard","archer","crawler"}),
+		room("Sentinel's Throne",28,-1216,0,{"boss"}),
+	},
+	enemies={
+		guard=unit("Ruined Guardian","guard",186,36,6,8,20,1.08,1.6),
+		archer=unit("Ancient Archer","archer",116,5,7,37,16,.85,1.6),
+		spirit=unit("Corrupted Spirit","spirit",135,6,8,33,17,1.1,1.95),
+		crawler=unit("Vine Crawler","crawler",92,2,16,6,11,.54,1.5),
+		keeper=unit("Rune Keeper","keeper",156,9,5,23,12,1.2,2.2),
+		mimic=unit("Stone Mimic","mimic",196,10,12,7,17,.75,1.5),
+		boss=unit("Ruined Sentinel","ruined",1550,21,7,14,26,1.45,2),
+		shard=unit("Barrier Crystal","crystal",95,0,0,0,0,0,0),
+		add=unit("Guardian Shard","add",84,12,9,6,12,.85,1.6),
+	},
+	mimicChance=.12,shieldAt=.7,overload=.35,keeperRange=28,
+	rewards={
+		chest={kind="cache",gold=28,essence=5,xp=14,drops={{id="mist",chance=.12}}},
+		exit={kind="area",arena=2,guaranteed=true,gold=65,essence=10,xp=100,drops={
+			{id="cleaver",chance=.15},{id="longbow",chance=.08},{id="runestaff",chance=.05},
+			{id="sentinelBlade",chance=.02},{id="colossus",chance=.005},
+			{id="ash",chance=.25},{id="vale",chance=.20},{id="rain",chance=.17},{id="tide",chance=.075},
+		}},
+	},
+}
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="24">
+        <Properties>
+          <string name="Name">RuinsMap</string>
+          <string name="Source"><![CDATA[-- A sunken processional road, with a split sanctuary and buried side vault.
+local rules=require(script.Parent.DungeonRules)
+local v,cf,rot=Vector3.new,CFrame.new,CFrame.Angles
+local stone,moss,neon=Enum.Material.Slate,Enum.Material.Grass,Enum.Material.Neon
+return function(r,def,rng)
+	local function add(name,p,size,color,material,angle,decor)
+		local a=Instance.new("Part")
+		a.Name,a.Size,a.Anchored=name,size,true
+		a.Color,a.Material=Color3.fromHex(color),material or stone
+		a.CanCollide,a.CanTouch,a.CanQuery=not decor,false,not decor
+		a.CFrame=cf(r.origin+p)*(angle or CFrame.identity)
+		a.Parent=r.folder
+		return a
+	end
+	local function bound(p,size,angle)
+		local a=add("Boundary",p,size,"303C46",stone,angle)
+		a.Transparency,a.CastShadow=1,false
+		return a
+	end
+	local function lamp(p,hex)
+		local a=add("Rune",p,v(1.1,2,1.1),hex or "76FBE4",neon,rot(0,.78,.32))
+		local l=Instance.new("PointLight")
+		l.Color,l.Range,l.Brightness,l.Parent=a.Color,14,1.2,a
+		return a
+	end
+	local function tower(p,h)
+		for j=1,h do
+			add("Old limestone",p+v(0,2*j-1,0),v(4,2,4),if j%2==0 then "52626A" else "667376",stone,rot(0,.045*math.sin(j),0))
+		end
+		add("Capital",p+v(0,2*h,0),v(5,1,5),"8B987D")
+		add("Moss",p+v(0,2*h+.64,0),v(5.2,.5,5.2),"497340",moss)
+		for j=-1,1 do
+			local a=add("ForestRelic",p+v(j,2*h,2.42),v(1,1,1),"42683E",moss,nil,true)
+			a.Transparency=1
+			a:SetAttribute("Kind","Drape")
+		end
+	end
+	local function arch(p)
+		for _,s in {-1,1} do
+			tower(p+v(12*s,0,0),8)
+			lamp(p+v(12*s,6,2.5))
+		end
+		for j=-7,7 do
+			local t=j*math.pi/15
+			add("Arch stone",p+v(12*math.sin(t),16+12*math.cos(t),0),v(2.7,3.6,5),"64727A",stone,rot(0,0,-t))
+		end
+	end
+	local last=def.rooms[#def.rooms].z-64
+	add("Sunken road",v(0,-2,last/2),v(274,4,100-last),"425C50",Enum.Material.Ground)
+	bound(v(0,97,last/2),v(274,2,100-last))
+	for _,z in {15,last} do
+		add("Temple end",v(rules.center(def,z),45,z),v(118,104,4),"364057")
+	end
+	arch(v(0,0,-16))
+	for z=15,last,-10 do
+		local x,nx=rules.center(def,z),rules.center(def,z-10)
+		local mid=v((x+nx)/2,0,z-5)
+		local dir=v(nx-x,0,-10)
+		local facing=CFrame.lookAt(Vector3.zero,dir)
+		for _,s in {-1,1} do
+			local side=mid+v(s*41,0,0)
+			bound(side+v(0,47,0),v(3,104,dir.Magnitude+3),facing)
+			local h=rng:NextInteger(23,45)
+			add("Buried city",side+v(0,h/2-1,0),v(9,h,dir.Magnitude+6),"354C58",stone,facing)
+			add("Canopy",side+v(0,h,0),v(16,5,19),"254F48",moss,facing)
+			if z%40==15 then
+				local tree=add("Rootstock",side+v(-s*3,0,0),v(1.4,1.4,1.4),"493843",Enum.Material.Wood,nil,true)
+				tree.Transparency=1
+				add("Trunk",side+v(-s*3,15,0),v(9,32,9),"433437",Enum.Material.Wood)
+				for _,j in {-1,1} do
+					add("Breaking root",side+v(-s*8,2,j*3),v(11,4,4),"4C3935",Enum.Material.Wood,rot(0,j*.48,.35*s))
+				end
+				add("Moonleaf",side+v(-s*5,h,0),v(32,14,32),"234737",moss)
+			elseif z%40==35 then
+				tower(side+v(-s*10,0,0),rng:NextInteger(3,8))
+			end
+		end
+		for j=-1,1 do
+			add("Processional stone",mid+v(j*5.7,-.36,0),v(5.6,1,dir.Magnitude-.15),if j==0 then "6C7775" else "586462",stone,facing)
+		end
+	end
+	r.glyphs={}
+	for i,room in def.rooms do
+		local p=v(room.x,0,room.z)
+		local gate=p+v(room.gate,0,-43)
+		arch(gate)
+		local seal=add("Seal",gate+v(0,9,0),v(21,18,1),"268783",neon)
+		seal.Transparency=.38
+		bound(p+v(0,50,-43),v(96,102,2)).Parent=seal
+		r.gates[i]=seal
+		for _,s in {-1,1} do
+			local edge=room.x+44*s
+			local inside=gate.X+11*s
+			local wide=math.abs(edge-inside)
+			add("Battlement",v((inside+edge)/2,9,gate.Z),v(wide,20,5),"465766")
+			bound(v((inside+edge)/2,49,gate.Z),v(wide,102,4))
+			lamp(gate+v(9*s,2,4),"FFB95F")
+			for j=-1,1 do
+				local q=p+v(24*s,0,j*22)
+				if i~=4 then tower(q,5+((i+j)%4)) end
+			end
+			if i==2 or i==4 then
+				local a=add("Waterfall",p+v(31*s,12,9),v(1,24,12),"51BDC4",Enum.Material.Glass)
+				a.Transparency=.26
+				add("Pool",p+v(27*s,.1,9),v(10,.28,18),"337F91",Enum.Material.Glass)
+				for j=-2,2 do
+					add("Foam",p+v(30*s,.56,9+j*2),v(2,1,2),"C4FFFE",Enum.Material.Ice,nil,true).Shape=Enum.PartType.Ball
+				end
+			end
+			if i==1 or i==6 then
+				local q=p+v(17*s,0,-23)
+				add("Forgotten statue",q+v(0,5,0),v(6,10,5),"657474")
+				add("Helmet",q+v(0,12,0),v(5,5,5),"86908A")
+				add("Visor",q+v(0,12,2.5),v(4,.4,.2),"6BFFE0",neon)
+				add("Stone spear",q+v(4*s,8,0),v(.8,16,.8),"AE946C")
+			end
+			if i==3 then
+				table.insert(r.glyphs,lamp(p+v(17*s,2,9),"FFA860"))
+			end
+		end
+		if i==2 then
+			-- Broken aqueduct above the flooded court. Keep a clear combat lane below.
+			add("Floodwater",p+v(0,.02,9),v(56,.12,16),"328FA3",Enum.Material.Glass)
+			for _,s in {-1,1} do
+				for j=0,4 do
+					local q=p+v((26-j*4)*s,13-j*.38,9)
+					add("Aqueduct",q,v(4,2,8),"758486",stone,rot(0,0,s*.09))
+					add("Chipped rim",q+v(0,1.4,-3.5),v(4,1,1),"74945D",moss)
+				end
+				add("Broken span",p+v(s*6,9,9),v(5,2,8),"535D66",stone,rot(0,0,s*.69))
+				add("Bridge support",p+v(22*s,6,9),v(4,12,7),"526571")
+			end
+		end
+		if i==3 then table.insert(r.glyphs,lamp(p+v(0,2,-22),"FFA860")) end
+		if i==4 then
+			-- The raised west gallery runs over a lower treasure chamber.
+			add("Collapsed nave",p+v(0,7,0),v(14,14,34),"424854")
+			add("Vault ceiling",p+v(-18,10,0),v(24,3,32),"596359")
+			add("Vault wall",p+v(-28,5,0),v(3,10,32),"475365")
+			for _,s in {-1,1} do
+				for j=1,18 do
+					add("Gallery stair",p+v(-11,j*.32,s*(42-1.5*j)),v(8,j*.64,1.55),"77817B")
+				end
+				add("Gallery rail",p+v(-16,13,s*8),v(1,3,16),"69787C")
+				lamp(p+v(-23,3,14*s),"FFBE60")
+			end
+			r.cache=add("Reliquary",p+v(-22,1.5,0),v(5,3,3),"8E6438",Enum.Material.Wood)
+			add("Latch",p+v(-22,2,1.55),v(1,1,.3),"FFD483",neon).Parent=r.cache
+		end
+		if i==6 then
+			r.altar=lamp(p+v(0,1.8,20),"8F71EF")
+			for j=1,12 do
+				local t=j*math.pi/6
+				add("Throne inlay",p+v(19*math.sin(t),.2,19*math.cos(t)),v(6,.2,.6),"3AB7B6",neon,rot(0,t,0),true)
+			end
+		end
+	end
+	local room=def.rooms[6]
+	return lamp(v(room.x,3,room.z-51),"FFCF66")
+end
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="25">
+        <Properties>
           <string name="Name">SessionStore</string>
           <string name="Source"><![CDATA[--!nonstrict
 -- Store-neutral policy. The injected update operation must atomically compare and write.
@@ -2609,7 +3102,7 @@ return table.freeze({namespace=namespace,new=new})
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="23">
+      <Item class="ModuleScript" referent="26">
         <Properties>
           <string name="Name">StatService</string>
           <string name="Source"><![CDATA[--!nonstrict
@@ -2650,7 +3143,7 @@ return table.freeze({calculate=calculate,equipped=equipped,damage=damage,finite=
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="24">
+      <Item class="ModuleScript" referent="27">
         <Properties>
           <string name="Name">StorageConfig</string>
           <string name="Source"><![CDATA[--!strict
@@ -2668,19 +3161,19 @@ return table.freeze({
       </Item>
     </Item>
   </Item>
-  <Item class="StarterPlayer" referent="25">
+  <Item class="StarterPlayer" referent="28">
     <Properties>
       <string name="Name">StarterPlayer</string>
     </Properties>
-    <Item class="StarterPlayerScripts" referent="26">
+    <Item class="StarterPlayerScripts" referent="29">
       <Properties>
         <string name="Name">StarterPlayerScripts</string>
       </Properties>
-      <Item class="Folder" referent="27">
+      <Item class="Folder" referent="30">
         <Properties>
           <string name="Name">DungeonClient</string>
         </Properties>
-        <Item class="ModuleScript" referent="28">
+        <Item class="ModuleScript" referent="31">
           <Properties>
             <string name="Name">AdminPanel</string>
             <string name="Source"><![CDATA[--!nonstrict
@@ -2792,7 +3285,7 @@ end
 ]]></string>
           </Properties>
         </Item>
-        <Item class="LocalScript" referent="29">
+        <Item class="LocalScript" referent="32">
           <Properties>
             <string name="Name">Bootstrap</string>
             <string name="Source"><![CDATA[--!strict
@@ -2808,7 +3301,7 @@ print("[Dungeon RNG][Client] Ready | protocol " .. ready.Value)
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="30">
+        <Item class="ModuleScript" referent="33">
           <Properties>
             <string name="Name">CombatClient</string>
             <string name="Source"><![CDATA[--!nonstrict
@@ -2983,7 +3476,7 @@ end
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="31">
+        <Item class="ModuleScript" referent="34">
           <Properties>
             <string name="Name">CombatEffects</string>
             <string name="Source"><![CDATA[--!nonstrict
@@ -3154,7 +3647,7 @@ end}
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="32">
+        <Item class="ModuleScript" referent="35">
           <Properties>
             <string name="Name">ForestArt</string>
             <string name="Source"><![CDATA[-- Generated by forest_kit.py from forest_render.lua. Local decoration only.
@@ -3346,7 +3839,7 @@ end
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="33">
+        <Item class="ModuleScript" referent="36">
           <Properties>
             <string name="Name">ForestHud</string>
             <string name="Source"><![CDATA[-- Area playtest. Environment changes are local to the participant.
@@ -3404,12 +3897,12 @@ return function(gui,top,bar,bag,resize,panel,label,button)
 	local card=panel("ForestBrief",428,322)
 	card.AnchorPoint,card.Position=Vector2.new(0.5,0.5),UDim2.fromScale(0.5,0.5)
 	card.Visible=false
-	label(card,"FORGOTTEN FOREST    /    EASY    •    SOLO",20,14,390,25,13,mint)
+	label(card,"INTO THE FOREST    /    EASY    •    SOLO",20,14,390,25,13,mint)
 	local title=label(card,"",20,42,390,40,26,gold)
 	local body=label(card,"",20,85,390,158,16,pale)
 	body.TextWrapped,body.TextTruncate=true,Enum.TextTruncate.None
-	local enter=button(card,"Enter",20,250,188,50,mint,ink)
-	local close=button(card,"Lobby",220,250,188,50,ink,pale)
+	local enter=button(card,"Enter",16,250,126,50,mint,ink)
+	local close=button(card,"Lobby",292,250,120,50,ink,pale)
 	local hud=panel("Trail",344,90)
 	hud.Visible=false
 	local header=label(hud,"",13,7,250,23,13,mint)
@@ -3426,19 +3919,41 @@ return function(gui,top,bar,bag,resize,panel,label,button)
 	local zoom,oldFog,oldStart,oldColor
 	local id,start,theme,count,tint,music,stop,oldTime
 	local serial=0
+	local nextArena=button(card,"Ruins",150,250,134,50,ink,gold)
+	local selected="forestEntrance"
+	local results=false
 	local function preview()
 		if id or bag.Visible or not bar.Visible then return end
 		card.Visible=true
+		results=false
+		selected="forestEntrance"
+		nextArena.Visible=true
+		nextArena.Text=if (gui:GetAttribute("ClearedArena") or 0)>=1 then "Ruins" else "Ruins locked"
 		title.Text="Forest Entrance"
-		body.Text="Area 1 playtest   /   Level 1+   /   3–5 min\n\nClear six seals and face the Briar Sentinel.\nFollow the stones to the golden trailstone.\n\n40 Gold  ·  6 Essence  ·  65 XP on finish\nSecret caches  ·  2% Epic Thornblade each"
+		body.Text="Arena 1   /   Level 1+   /   2–4 min\n\nClear six seals and face the Briar Sentinel.\nFollow the stones to the golden trailstone.\n\nOne weapon  ·  40 Gold  ·  6 Essence  ·  65 XP\nSecret caches  ·  2% Epic Thornblade each"
 		enter.Text="Enter forest"
 		resize()
 	end
 	launch.Activated:Connect(preview)
 	close.Activated:Connect(function() card.Visible=false resize() end)
-	enter.Activated:Connect(function() remote:FireServer("Enter","forestEntrance") end)
+	enter.Activated:Connect(function() remote:FireServer("Enter",selected) end)
+	nextArena.Activated:Connect(function()
+		if results then
+			if selected=="forestEntrance" then remote:FireServer("Enter","overgrownRuins") end
+			return
+		end
+		if (gui:GetAttribute("ClearedArena") or 0)<1 then
+			title.Text="Clear Forest Entrance first"
+			return
+		end
+		selected="overgrownRuins"
+		title.Text="Overgrown Ruins"
+		body.Text="Arena 2   /   4–6 min   /   The Ruined Sentinel\n\nOne weapon  ·  65 Gold  ·  10 Essence  ·  100 XP\nRuined Cleaver 15%   ·   Forgotten Longbow 8%\nRunebound Staff 5%   ·   Sentinel's Blade 2%\nAncient Colossus 0.5%   ·   Standard 69.5%"
+		enter.Text="Enter ruins"
+		nextArena.Visible=false
+	end)
 	leave.Activated:Connect(function() if id then remote:FireServer("Leave",id) end end)
-	remote.OnClientEvent:Connect(function(action,a,b,c,d)
+	remote.OnClientEvent:Connect(function(action,a,b,c,d,e,f)
 		if action=="Preview" then preview()
 		elseif action=="Note" then
 			serial+=1
@@ -3446,6 +3961,7 @@ return function(gui,top,bar,bag,resize,panel,label,button)
 			note.Text,toast.Visible=a,true
 			task.delay(3,function() if n==serial then toast.Visible=false end end)
 		elseif action=="Start" then
+			selected=e or "forestEntrance"
 			id,start,theme,count=a,b,c,d
 			card.Visible,hud.Visible,bag.Visible=false,true,false
 			task.spawn(function()
@@ -3484,6 +4000,13 @@ return function(gui,top,bar,bag,resize,panel,label,button)
 		elseif action=="Progress" and id then
 			header.Text=("FOREST ENTRANCE    /    %d OF %d"):format(a,count)
 			objective.Text=if d then "Awaken the blue Moonwell" elseif a==count and b>0 then "Defeat the Briar Sentinel" elseif b>0 then "Break the seal  ·  "..b..(if b==1 then " enemy" else " enemies") elseif a<count then "Gate open  ·  follow the path" else "Use the golden trailstone"
+			if selected=="overgrownRuins" then
+				header.Text=("%d/6   %s"):format(a,e)
+				if f>0 then objective.Text=if f==1 then "Activate the central rune" else "Break crystals  ·  "..(f-1).." left"
+				elseif d then objective.Text="Activate all three amber runes"
+				elseif a==6 and b>0 then objective.Text="Defeat the Ruined Sentinel"
+				elseif a==5 and b>0 then objective.Text="Break the Keeper’s protection" end
+			end
 			local t=(a-1)/math.max(1,count-1)
 			light.ClockTime=({Sunlit=13.2,Mystical=14.6,Twilight=16.2})[theme]+t*0.6
 			tint.TintColor=rgb(({Sunlit="FFF4D8",Mystical="C7EEFF",Twilight="F4DEFF"})[theme]):Lerp(rgb("EFBDFF"),t*0.68)
@@ -3505,7 +4028,10 @@ return function(gui,top,bar,bag,resize,panel,label,button)
 			id=nil
 			hud.Visible,card.Visible=false,true
 			title.Text=a
-			body.Text=("Forest Entrance   /   %s\n\n%d defeated    ·    %d caches opened\n%d XP    ·    %d Gold    ·    %d Essence\n\n%s\nArea preview only  ·  No dungeon unlock"):format(timeText(c),b.kills,b.chests,b.xp,b.gold,b.essence,if #b.items>0 then table.concat(b.items,", ") else "No equipment found")
+			results=true
+			nextArena.Visible=a=="Trail cleared" and selected=="forestEntrance"
+			nextArena.Text="Next Arena"
+			body.Text=("%s   /   %s\n\n%d defeated    ·    %d caches opened\n%d XP    ·    %d Gold    ·    %d Essence\n\n%s"):format(if selected=="overgrownRuins" then "Overgrown Ruins" else "Forest Entrance",timeText(c),b.kills,b.chests,b.xp,b.gold,b.essence,if #b.items>0 then table.concat(b.items,", ") else "No equipment found")
 			enter.Text="Retry"
 			resize()
 		end
@@ -3531,7 +4057,7 @@ end
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="34">
+        <Item class="ModuleScript" referent="37">
           <Properties>
             <string name="Name">Hud</string>
             <string name="Source"><![CDATA[--!nonstrict
@@ -3789,6 +4315,7 @@ return function(remote)
 		if action=="Sync" or action=="Tuned" then
 			rows, config = definitions, settings
 			lookup[data.exclusive.id]=data.exclusive
+			for key,row in data.ruinsGear or {} do lookup[key]=row end
 			for _, row in rows do lookup[row.id] = row end
 			if owner and not adminUpdate then
 				local tuning = game:GetService("ReplicatedStorage"):WaitForChild("DungeonTuning",5)
@@ -3811,6 +4338,7 @@ return function(remote)
 		state = data
 		fight(data)
 		loading, blocked = false,false
+		gui:SetAttribute("ClearedArena",state.clearedArena or 0)
 		wallet.Text = string.format("%d Gold     /     %d Essence",state.gold,state.essence)
 		stats.Text = string.format("Luck  %.2fx      Rolls  %d      Bag  %d/%d",state.luck or config.baseLuck,state.rolls,#state.items,config.capacity)
 		equipped.Text = "Weapon   /   None"
@@ -3830,7 +4358,7 @@ end
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="35">
+        <Item class="ModuleScript" referent="38">
           <Properties>
             <string name="Name">Twistwood</string>
             <string name="Source"><![CDATA[-- Geometry exported by twistwood.py. Consecutive rings have twelve vertices.
@@ -3906,12 +4434,12 @@ end
       </Item>
     </Item>
   </Item>
-  <Item class="Workspace" referent="36">
+  <Item class="Workspace" referent="39">
     <Properties>
       <string name="Name">Workspace</string>
       <bool name="NeedsPivotMigration">false</bool>
     </Properties>
-    <Item class="Part" referent="37">
+    <Item class="Part" referent="40">
       <Properties>
         <string name="Name">Phase01Floor</string>
         <bool name="Anchored">true</bool>
@@ -3928,7 +4456,7 @@ end
         </Vector3>
       </Properties>
     </Item>
-    <Item class="SpawnLocation" referent="38">
+    <Item class="SpawnLocation" referent="41">
       <Properties>
         <string name="Name">Phase01Spawn</string>
         <bool name="Anchored">true</bool>

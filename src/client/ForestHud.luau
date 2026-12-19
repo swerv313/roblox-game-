@@ -53,12 +53,12 @@ return function(gui,top,bar,bag,resize,panel,label,button)
 	local card=panel("ForestBrief",428,322)
 	card.AnchorPoint,card.Position=Vector2.new(0.5,0.5),UDim2.fromScale(0.5,0.5)
 	card.Visible=false
-	label(card,"FORGOTTEN FOREST    /    EASY    •    SOLO",20,14,390,25,13,mint)
+	label(card,"INTO THE FOREST    /    EASY    •    SOLO",20,14,390,25,13,mint)
 	local title=label(card,"",20,42,390,40,26,gold)
 	local body=label(card,"",20,85,390,158,16,pale)
 	body.TextWrapped,body.TextTruncate=true,Enum.TextTruncate.None
-	local enter=button(card,"Enter",20,250,188,50,mint,ink)
-	local close=button(card,"Lobby",220,250,188,50,ink,pale)
+	local enter=button(card,"Enter",16,250,126,50,mint,ink)
+	local close=button(card,"Lobby",292,250,120,50,ink,pale)
 	local hud=panel("Trail",344,90)
 	hud.Visible=false
 	local header=label(hud,"",13,7,250,23,13,mint)
@@ -75,19 +75,41 @@ return function(gui,top,bar,bag,resize,panel,label,button)
 	local zoom,oldFog,oldStart,oldColor
 	local id,start,theme,count,tint,music,stop,oldTime
 	local serial=0
+	local nextArena=button(card,"Ruins",150,250,134,50,ink,gold)
+	local selected="forestEntrance"
+	local results=false
 	local function preview()
 		if id or bag.Visible or not bar.Visible then return end
 		card.Visible=true
+		results=false
+		selected="forestEntrance"
+		nextArena.Visible=true
+		nextArena.Text=if (gui:GetAttribute("ClearedArena") or 0)>=1 then "Ruins" else "Ruins locked"
 		title.Text="Forest Entrance"
-		body.Text="Area 1 playtest   /   Level 1+   /   3–5 min\n\nClear six seals and face the Briar Sentinel.\nFollow the stones to the golden trailstone.\n\n40 Gold  ·  6 Essence  ·  65 XP on finish\nSecret caches  ·  2% Epic Thornblade each"
+		body.Text="Arena 1   /   Level 1+   /   2–4 min\n\nClear six seals and face the Briar Sentinel.\nFollow the stones to the golden trailstone.\n\nOne weapon  ·  40 Gold  ·  6 Essence  ·  65 XP\nSecret caches  ·  2% Epic Thornblade each"
 		enter.Text="Enter forest"
 		resize()
 	end
 	launch.Activated:Connect(preview)
 	close.Activated:Connect(function() card.Visible=false resize() end)
-	enter.Activated:Connect(function() remote:FireServer("Enter","forestEntrance") end)
+	enter.Activated:Connect(function() remote:FireServer("Enter",selected) end)
+	nextArena.Activated:Connect(function()
+		if results then
+			if selected=="forestEntrance" then remote:FireServer("Enter","overgrownRuins") end
+			return
+		end
+		if (gui:GetAttribute("ClearedArena") or 0)<1 then
+			title.Text="Clear Forest Entrance first"
+			return
+		end
+		selected="overgrownRuins"
+		title.Text="Overgrown Ruins"
+		body.Text="Arena 2   /   4–6 min   /   The Ruined Sentinel\n\nOne weapon  ·  65 Gold  ·  10 Essence  ·  100 XP\nRuined Cleaver 15%   ·   Forgotten Longbow 8%\nRunebound Staff 5%   ·   Sentinel's Blade 2%\nAncient Colossus 0.5%   ·   Standard 69.5%"
+		enter.Text="Enter ruins"
+		nextArena.Visible=false
+	end)
 	leave.Activated:Connect(function() if id then remote:FireServer("Leave",id) end end)
-	remote.OnClientEvent:Connect(function(action,a,b,c,d)
+	remote.OnClientEvent:Connect(function(action,a,b,c,d,e,f)
 		if action=="Preview" then preview()
 		elseif action=="Note" then
 			serial+=1
@@ -95,6 +117,7 @@ return function(gui,top,bar,bag,resize,panel,label,button)
 			note.Text,toast.Visible=a,true
 			task.delay(3,function() if n==serial then toast.Visible=false end end)
 		elseif action=="Start" then
+			selected=e or "forestEntrance"
 			id,start,theme,count=a,b,c,d
 			card.Visible,hud.Visible,bag.Visible=false,true,false
 			task.spawn(function()
@@ -133,6 +156,13 @@ return function(gui,top,bar,bag,resize,panel,label,button)
 		elseif action=="Progress" and id then
 			header.Text=("FOREST ENTRANCE    /    %d OF %d"):format(a,count)
 			objective.Text=if d then "Awaken the blue Moonwell" elseif a==count and b>0 then "Defeat the Briar Sentinel" elseif b>0 then "Break the seal  ·  "..b..(if b==1 then " enemy" else " enemies") elseif a<count then "Gate open  ·  follow the path" else "Use the golden trailstone"
+			if selected=="overgrownRuins" then
+				header.Text=("%d/6   %s"):format(a,e)
+				if f>0 then objective.Text=if f==1 then "Activate the central rune" else "Break crystals  ·  "..(f-1).." left"
+				elseif d then objective.Text="Activate all three amber runes"
+				elseif a==6 and b>0 then objective.Text="Defeat the Ruined Sentinel"
+				elseif a==5 and b>0 then objective.Text="Break the Keeper’s protection" end
+			end
 			local t=(a-1)/math.max(1,count-1)
 			light.ClockTime=({Sunlit=13.2,Mystical=14.6,Twilight=16.2})[theme]+t*0.6
 			tint.TintColor=rgb(({Sunlit="FFF4D8",Mystical="C7EEFF",Twilight="F4DEFF"})[theme]):Lerp(rgb("EFBDFF"),t*0.68)
@@ -154,7 +184,10 @@ return function(gui,top,bar,bag,resize,panel,label,button)
 			id=nil
 			hud.Visible,card.Visible=false,true
 			title.Text=a
-			body.Text=("Forest Entrance   /   %s\n\n%d defeated    ·    %d caches opened\n%d XP    ·    %d Gold    ·    %d Essence\n\n%s\nArea preview only  ·  No dungeon unlock"):format(timeText(c),b.kills,b.chests,b.xp,b.gold,b.essence,if #b.items>0 then table.concat(b.items,", ") else "No equipment found")
+			results=true
+			nextArena.Visible=a=="Trail cleared" and selected=="forestEntrance"
+			nextArena.Text="Next Arena"
+			body.Text=("%s   /   %s\n\n%d defeated    ·    %d caches opened\n%d XP    ·    %d Gold    ·    %d Essence\n\n%s"):format(if selected=="overgrownRuins" then "Overgrown Ruins" else "Forest Entrance",timeText(c),b.kills,b.chests,b.xp,b.gold,b.essence,if #b.items>0 then table.concat(b.items,", ") else "No equipment found")
 			enter.Text="Retry"
 			resize()
 		end

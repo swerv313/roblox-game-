@@ -8,10 +8,10 @@
 
 ## Phase 03 · Active
 
-1. [Forest Entrance](AREA_1.md) awaits the owner's second playtest. Record build, weapon, level, time, damage, secrets found unaided, performance and whether the route is readable. Revisit chest pity only after real runs. The Sentinel ends this preview.
-2. After explicit approval, design Overgrown Ruins with the owner. Test stronger packs, ruined structures and magical barriers. Stop for feedback.
+1. [Forest Entrance](AREA_1.md) passed the climbing and boundary retest. The owner's 2:35 clear awarded Vale Thorn.
+2. [Overgrown Ruins](AREA_2.md) is ready for owner playtesting. Target 4–6 minutes. Check target priority, split paths, rune activation, balance and the crystal barrier. Stop for owner feedback before the next arena. No extra reward for consecutive clears. A one-time achievement remains an idea only.
 3. Review Guardian’s Path separately. Test forest spirits and elite guardians on the approach.
-4. Test the Ancient Forest Guardian, including phase transitions, summons, special attacks, exclusive rewards and replay protection. Confirm the complete dungeon before Phase 04.
+4. In Heart of the Forest, test the Ancient Forest Guardian, including phase transitions, summons, special attacks, exclusive rewards and replay protection. Confirm the complete dungeon before Phase 04.
 
 Each area needs turns, distinct encounter spaces, readable exits and seals released by objectives. Keep a clear main route without a minimap. Later difficulty expansion can add paths, elites and boss mechanics. Previous clears and level gate access. Power is guidance only.
 

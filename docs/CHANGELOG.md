@@ -1,5 +1,9 @@
 # Changes
 
+## World 1 · Overgrown Ruins · Team Create 34
+
+Added six encounters, arena selection, permanent unlocks, five dungeon-exclusive weapon definitions, a guarded relic and a crystal-and-rune boss shield. No streak bonus or achievement. [Report](AREA_2.md).
+
 ## 18 December 2026 · Team Create 32
 
 Climbing above 17 studs no longer ends a Forest run. High perimeter walls, a ceiling at 96 studs and barriers over locked arches contain exploration. A rejected position suspends interaction and progression until the next valid sample without teleporting the player or destroying the run. Death, leaving and completion still work as before.

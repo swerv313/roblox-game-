@@ -102,7 +102,37 @@ local function create(folder,spec,position)
 			piece("Guard",vec(1.44,-1,-.58),vec(.4,1,.3),"EBB761",ball)
 			piece("Knife",vec(1.44,-1,-1.3),vec(0.25,0.5,2.3),"CBEBEE")
 		end
+	elseif spec.kind=="crystal" then
+		piece("Core",vec(0,0,0),vec(3.2,4.1,3.2),"52EBFA",nil,neon).Orientation=vec(20,45,30)
+	elseif spec.kind=="ruined" then
+		local body=piece("Shell",vec(0,2,0),vec(6,9,5),"354455",nil,Enum.Material.Slate)
+		body.CanCollide=true
+		piece("Rune",vec(0,3,-2.6),vec(2,2,.36),"65FFE9",nil,neon).Orientation=vec(0,0,45)
+		piece("Mask",vec(0,9,0),vec(5,4,4),"75877B")
+		piece("Eye",vec(0,9,-2),vec(4,.6,.5),"5DFFF6",nil,neon)
+		for _,s in {-1,1} do
+			local mantle=piece("Mantle",vec(s*5,6,0),vec(4,4,5),"536563",nil,Enum.Material.Slate)
+			mantle.Orientation=vec(0,0,-s*20)
+			mantle:SetAttribute("Rest",root.CFrame:ToObjectSpace(mantle.CFrame))
+			piece("Fist",vec(s*6,1,0),vec(4,5,4),"475265")
+			for j=1,3 do
+				piece("Ivy",vec(s*(3+j),6-j*.4,-2.6),vec(.5,3+j,.55),"4F843C",ball)
+				piece("Runes",vec(s*6,j-1,-2),vec(2,.24,.28),"63EADB",nil,neon)
+			end
+		end
+	elseif spec.kind=="spirit" or spec.kind=="crawler" then
+		local ghost=spec.kind=="spirit"
+		piece("Core",vec(0,0,0),vec(3,3,3),if ghost then "B782FF" else "557747",ball)
+		for _,s in {-1,1} do
+			piece("Gaze",vec(s*.5,0,-1.4),vec(.55,.34,.3),"EAFFAB",ball,neon)
+			for j=-1,1 do
+				piece("Tendril",vec(s*1.5,-1,j),vec(.5,4,.5),if ghost then "6E4BA3" else "365238",ball).Orientation=vec(0,0,-s*42)
+			end
+		end
 	else
+		if spec.kind=="archer" then piece("Bow",vec(2,1,-1.9),vec(.28,5,.28),"BE9459") end
+		if spec.kind=="keeper" then piece("Aura",vec(0,4,0),vec(1.5,1.5,1.5),"76FFAB",nil,neon).Orientation=vec(0,0,45) end
+		if spec.kind=="mimic" then piece("Jaw",vec(0,1,-1.5),vec(4,1.4,1.5),"DE993B") end
 		piece("Body",vec(0,0,0),vec(3.5,3.3,2.5),"443852",nil,Enum.Material.Slate)
 		piece("Helm",vec(0,2.1,0),vec(2.7,1.8,2.4),"675572")
 		piece("Visor",vec(0,2.1,-1.24),vec(2.1,0.26,0.2),"FF8C40",nil,neon)
@@ -148,7 +178,7 @@ local function create(folder,spec,position)
 	end
 	local tag=Instance.new("BillboardGui")
 	tag.Name,tag.Size,tag.MaxDistance="Vitals",UDim2.fromOffset(162,46),65
-	tag.StudsOffsetWorldSpace=vec(0,if spec.kind=="slime" then 3.4 elseif spec.kind=="sentinel" then 8.4 else 5,0)
+	tag.StudsOffsetWorldSpace=vec(0,if spec.kind=="ruined" then 13 elseif spec.kind=="slime" then 3.4 elseif spec.kind=="sentinel" then 8.4 else 5,0)
 	tag.Parent=root
 	local function box(class,parent,pos,size,color)
 		local obj=Instance.new(class)

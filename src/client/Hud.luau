@@ -253,6 +253,7 @@ return function(remote)
 		if action=="Sync" or action=="Tuned" then
 			rows, config = definitions, settings
 			lookup[data.exclusive.id]=data.exclusive
+			for key,row in data.ruinsGear or {} do lookup[key]=row end
 			for _, row in rows do lookup[row.id] = row end
 			if owner and not adminUpdate then
 				local tuning = game:GetService("ReplicatedStorage"):WaitForChild("DungeonTuning",5)
@@ -275,6 +276,7 @@ return function(remote)
 		state = data
 		fight(data)
 		loading, blocked = false,false
+		gui:SetAttribute("ClearedArena",state.clearedArena or 0)
 		wallet.Text = string.format("%d Gold     /     %d Essence",state.gold,state.essence)
 		stats.Text = string.format("Luck  %.2fx      Rolls  %d      Bag  %d/%d",state.luck or config.baseLuck,state.rolls,#state.items,config.capacity)
 		equipped.Text = "Weapon   /   None"

@@ -96,7 +96,7 @@ return function(engine,catalog,canAct,send)
 	local function targetList(t,aim,move,range,run)
 		local matches={}
 		for _,e in (if run then run.slots else arena.slots) do
-			if e.dead or e.state=="Return" then continue end
+			if e.dead or e.invulnerable or e.state=="Return" then continue end
 			if e.spec.kind~="dummy" and Vector3.new(t.pos.X,0,t.pos.Z).Magnitude<=config.sanctuary then continue end
 			local delta=e.pos-t.pos
 			local flat=Vector3.new(delta.X,0,delta.Z)
@@ -134,6 +134,7 @@ return function(engine,catalog,canAct,send)
 		for i=1,math.min(move.limit,#matches) do
 			local e=matches[i].enemy
 			local amount,critical=stats.damage(v.damage,move.mult,e.spec.defence,v.crit,rng:NextNumber())
+			if run and run.ruins then amount=dungeon.incoming(run,e,amount) end
 			local hit,killed=rules.strike(e,amount,player,now)
 			if hit>0 then
 				if e.spec.kind=="dummy" and not killed then e.untilTime=now+5 end

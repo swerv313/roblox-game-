@@ -83,6 +83,19 @@ local function draw(rows: {Row}, unit: number): Row
 end
 
 -- Higher tiers have progressively greater sensitivity. Common stays at base weight.
+local ruins={
+	{"cleaver","Ruined Cleaver","Epic","C4A0FF",32,1.12},
+	{"longbow","Forgotten Longbow","Epic","C4A0FF",24,1.42},
+	{"runestaff","Runebound Staff","Legendary","FFB842",36,1.15},
+	{"sentinelBlade","Sentinel's Blade","Legendary","FFB842",31,1.58},
+	{"colossus","Ancient Colossus","Mythical","FF7995",58,.92},
+}
+local exclusive: {[string]: Row}={}
+for _,a in ruins do
+	local row: any={id=a[1],name=a[2],rarity=a[3],color=a[4],power=a[5],speed=a[6],chance=0,rarityChance=0,upper=0}
+	exclusive[row.id]=table.freeze(row)
+end
+table.freeze(exclusive)
 local function forLuck(luck: number)
 	assert(luck>=1 and luck<=10, "luck outside supported range")
 	local adjusted: {Rarity} = {}
@@ -93,10 +106,11 @@ local function forLuck(luck: number)
 	end
 	local pool=compile(adjusted,items)
 	local byId=table.clone(pool.byId)
+	for id,item in exclusive do byId[id]=item end
 	byId.thorn=table.freeze({id="thorn",name="Thornblade",rarity="Epic",color="C4A0FF",
 		power=22,speed=1.5,chance=0,rarityChance=0,upper=0})
 	return {rows=pool.rows,byId=table.freeze(byId)}
 end
 local active = forLuck(1)
 assert(active.byId.reed, "starter must be enabled")
-return table.freeze({active=active, forLuck=forLuck, compile=compile, draw=draw})
+return table.freeze({exclusive=exclusive,active=active, forLuck=forLuck, compile=compile, draw=draw})

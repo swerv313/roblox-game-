@@ -5,6 +5,9 @@ local function kit(style: string, reach: number, crit: number, ability: string)
 end
 return {
 	weapons={
+		cleaver=kit("Cleave",12,.15,"Burst"), longbow=kit("Focus",55,.21,"Spark"),
+		runestaff=kit("Focus",44,.16,"Burst"), sentinelBlade=kit("Sabre",13,.24,"Spark"),
+		colossus=kit("Cleave",16,.18,"Burst"),
 		thorn=kit("Sabre",11,0.21,"Burst"), reed=kit("Sabre",9,0.12,"Spark"), flint=kit("Sabre",10,0.16,"Spark"),
 		ash=kit("Cleave",12,0.09,"Burst"), vale=kit("Fang",7,0.25,"Spark"),
 		rain=kit("Focus",40,0.14,"Burst"), mist=kit("Fang",8,0.27,"Spark"),

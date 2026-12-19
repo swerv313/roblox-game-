@@ -25,13 +25,14 @@ Say “done for the day” to save your own handoff. Your next project chat star
 
 ## Tasks
 
-### swerv313-024 · Overgrown Ruins · In progress
+### swerv313-024 · Overgrown Ruins · Done
 - **Owner** RLGSwerve (@swerv313) · main and RNG DUNGEON · dungeon, combat, equipment, progression, HUD, map, tests, docs and release · Depends on version 32
 - 2026-12-19 03:58 UTC · Planned · Arena 2, hybrid shield and replay/next/lobby, no streak payout or achievement.
 - 2026-12-19 03:58 UTC · In progress · Check Studio parity and current gameplay contracts. Build and test six encounters and persistent unlocks.
 - 2026-12-19 04:03 UTC · In progress · Local RuinsConfig/Map/Combat, DungeonService/Config, CombatService/Config, Catalog, Equipment, Appearance, EncounterModels, Bootstrap.server, ForestHud, Hud and tests/ruins.luau. All local suites passed, including 10k roll checks and persistent unlock. Next verify Team Create and mechanics.
 - 2026-12-19 04:06 UTC · In progress · Shared Studio accepted prior clear and loaded Gateway. Defeated 3 Guardians and opened seal. Direct test jump to second room exceeded normal travel bounds. Isolated six-wave simulation passed. Adding tests/ruins_run.studio.lua, collapsed aqueduct, floating shoulders and summon cap before final build.
 - 2026-12-19 04:08 UTC · In progress · Saved Team Create 34 and verified source. Development re-entry and first seal passed. Live play ended at second pack. Isolated six encounters, shield, duplicate payout and tests/ruins_geometry.studio.lua passed. Updating README, docs/AREA_2, CHANGELOG, DEVELOPMENT_ROADMAP, Memory release. Full owner run and permanent Arena 2 reward still pending.
+- 2026-12-19 04:09 UTC · Done · Verified all 22 files on main 005fd24 and Team Create 34. Next owner playtest via Forest → Ruins. Full live completion, reward restart, pacing and device feedback pending. No Arena 3, streak reward or public publish.
 
 ### swerv313-023 · Forest exploration boundaries · Done
 - **Owner** RLGSwerve (@swerv313) · main and RNG DUNGEON · ForestMap, DungeonService, DungeonRules, CombatService, tests, docs and Memory release · Depends on version 31

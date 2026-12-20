@@ -1,5 +1,9 @@
 # Forest and Ruins asset review
 
+## Current deployment
+
+[Team Create 51](NATIVE_RESULTS.md) uses all 17 imported Blender MeshParts. The following sections describe the prior conversion baseline and fallback.
+
 ## Decision
 
 Use ordinary imported MeshParts for finished assets as they pass visual and permission review. Preserve the current Blender geometry through an immutable conversion path until then. Fixed topology still charges a device-dependent editable budget. It cannot guarantee enough headroom for a growing catalog. Packed Luau modules also stay loaded after require. Splitting build roles addresses that separate cost.
@@ -43,7 +47,7 @@ The separate Studio Edit harness tests eight full server progressions using fres
 
 Generate the original .blend libraries with Blender background mode from the project root. For each of forest_kit.py, ruins_kit.py and twistwood.py run `blender -b --factory-startup -P SCRIPT -- OUTPUT_DIRECTORY`. Run `blender -b --factory-startup --python-exit-code 1 -P export_native.py -- OUTPUT_DIRECTORY` against those files. The exporter converts palette materials to corner colors, preserves atlas UV bands, removes layout translations and checks each GLB for a single primitive, colors, UVs and triangle count. Seventeen local exports matched [the manifest](native-manifest.json). Source generators and manifest are versioned. Binary exports are local.
 
-In a private test copy, import the GLBs under the experience owner with vertex colors preserved. Verify orientation, raw size in studs and pivots against the manifest before enabling any template. Compare trunk bases, helmet centers, leaf wind, weapon silhouettes and cave clearance at player height. Use one URI-backed MeshPart per name in StarterPlayerScripts/DungeonClient/NativeArt/{Forest,Ruins,Shared}. Keep names case-sensitive. The template should have unit placement transforms and the manifest dimensions. Use the shared Ruins texture atlas or let the runtime assign it. Ivyfall reuses Bower. A six-face Sky named RuinsSky directly under NativeArt replaces the procedural sky. Check all six asset permissions, horizon seams, hue and lighting restoration. Add explicit native folder mappings to role projects only after validation. No IDs were invented and no uploads made.
+In a private test copy, import the GLBs under the experience owner with vertex colors preserved. Verify orientation, raw size in studs and pivots against the manifest before enabling any template. Compare trunk bases, helmet centers, leaf wind, weapon silhouettes and cave clearance at player height. Use one URI-backed MeshPart per name in StarterPlayerScripts/DungeonClient/NativeArt/{Forest,Ruins,Shared}. Keep names case-sensitive. The template should have unit placement transforms and the manifest dimensions. Use the shared Ruins texture atlas or let the runtime assign it. Ivyfall reuses Bower. A six-face Sky named RuinsSky directly under NativeArt replaces the procedural sky. Check all six asset permissions, horizon seams, hue and lighting restoration. Add explicit native folder mappings to role projects only after validation. The owner subsequently imported the 17 GLBs. Refer to the linked deployment report and checked-in manifest.
 
 ## Review on real devices
 

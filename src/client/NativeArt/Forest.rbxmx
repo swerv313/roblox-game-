@@ -1,0 +1,88 @@
+<roblox version="4">
+<Item class="Folder" referent="RBX0"><Properties><string name="Name">Forest</string></Properties>
+<Item class="MeshPart" referent="RBX1">
+<Properties>
+<string name="Name">Flag0</string>
+<Content name="MeshId"><url>rbxassetid://88009448752920</url></Content>
+<Vector3 name="InitialSize"><X>1.1230435371398926</X><Y>0.9553048610687256</Y><Z>0.9887967109680176</Z></Vector3>
+<Vector3 name="size"><X>1.1230435371398926</X><Y>0.9553048610687256</Y><Z>0.9887967109680176</Z></Vector3>
+<bool name="Anchored">true</bool>
+<bool name="CanCollide">false</bool>
+<bool name="CanTouch">false</bool>
+<bool name="CanQuery">false</bool>
+</Properties>
+</Item>
+<Item class="MeshPart" referent="RBX2">
+<Properties>
+<string name="Name">Bluff0</string>
+<Content name="MeshId"><url>rbxassetid://73352466444388</url></Content>
+<Vector3 name="InitialSize"><X>1.0751078128814697</X><Y>1.0738630294799805</Y><Z>1.146167278289795</Z></Vector3>
+<Vector3 name="size"><X>1.0751078128814697</X><Y>1.0738630294799805</Y><Z>1.146167278289795</Z></Vector3>
+<bool name="Anchored">true</bool>
+<bool name="CanCollide">false</bool>
+<bool name="CanTouch">false</bool>
+<bool name="CanQuery">false</bool>
+</Properties>
+</Item>
+<Item class="MeshPart" referent="RBX3">
+<Properties>
+<string name="Name">Crown0</string>
+<Content name="MeshId"><url>rbxassetid://132509894533308</url></Content>
+<Vector3 name="InitialSize"><X>1.3415203094482422</X><Y>1.1394124031066895</Y><Z>1.2573893070220947</Z></Vector3>
+<Vector3 name="size"><X>1.3415203094482422</X><Y>1.1394124031066895</Y><Z>1.2573893070220947</Z></Vector3>
+<bool name="Anchored">true</bool>
+<bool name="CanCollide">false</bool>
+<bool name="CanTouch">false</bool>
+<bool name="CanQuery">false</bool>
+</Properties>
+</Item>
+<Item class="MeshPart" referent="RBX4">
+<Properties>
+<string name="Name">Brush0</string>
+<Content name="MeshId"><url>rbxassetid://95769791586173</url></Content>
+<Vector3 name="InitialSize"><X>6.233543872833252</X><Y>1.7392116785049438</Y><Z>4.510035991668701</Z></Vector3>
+<Vector3 name="size"><X>6.233543872833252</X><Y>1.7392116785049438</Y><Z>4.510035991668701</Z></Vector3>
+<bool name="Anchored">true</bool>
+<bool name="CanCollide">false</bool>
+<bool name="CanTouch">false</bool>
+<bool name="CanQuery">false</bool>
+</Properties>
+</Item>
+<Item class="MeshPart" referent="RBX5">
+<Properties>
+<string name="Name">Drape</string>
+<Content name="MeshId"><url>rbxassetid://119661636846900</url></Content>
+<Vector3 name="InitialSize"><X>3.8397059440612793</X><Y>5.630573749542236</Y><Z>0.9545356035232544</Z></Vector3>
+<Vector3 name="size"><X>3.8397059440612793</X><Y>5.630573749542236</Y><Z>0.9545356035232544</Z></Vector3>
+<bool name="Anchored">true</bool>
+<bool name="CanCollide">false</bool>
+<bool name="CanTouch">false</bool>
+<bool name="CanQuery">false</bool>
+</Properties>
+</Item>
+<Item class="MeshPart" referent="RBX6">
+<Properties>
+<string name="Name">Arcade</string>
+<Content name="MeshId"><url>rbxassetid://135562366474721</url></Content>
+<Vector3 name="InitialSize"><X>6.216519355773926</X><Y>20.959388732910156</Y><Z>4.416473388671875</Z></Vector3>
+<Vector3 name="size"><X>6.216519355773926</X><Y>20.959388732910156</Y><Z>4.416473388671875</Z></Vector3>
+<bool name="Anchored">true</bool>
+<bool name="CanCollide">false</bool>
+<bool name="CanTouch">false</bool>
+<bool name="CanQuery">false</bool>
+</Properties>
+</Item>
+<Item class="MeshPart" referent="RBX7">
+<Properties>
+<string name="Name">Mycena</string>
+<Content name="MeshId"><url>rbxassetid://124802652651597</url></Content>
+<Vector3 name="InitialSize"><X>2.6700000762939453</X><Y>2.099403142929077</Y><Z>2</Z></Vector3>
+<Vector3 name="size"><X>2.6700000762939453</X><Y>2.099403142929077</Y><Z>2</Z></Vector3>
+<bool name="Anchored">true</bool>
+<bool name="CanCollide">false</bool>
+<bool name="CanTouch">false</bool>
+<bool name="CanQuery">false</bool>
+</Properties>
+</Item>
+</Item>
+</roblox>

@@ -36,7 +36,7 @@ return function(folder,scope)
 		tree.Color=anchor.Color
 		tree.Size=proto.Size*k
 		-- Blender exported the vertices relative to the base of the trunk.
-		tree.CFrame=anchor.CFrame
+		scope:align(tree,anchor.CFrame)
 		tree.Parent=anchor
 		local function hide(b)
 			if b.Name=="Bough" then b.LocalTransparencyModifier=1 end

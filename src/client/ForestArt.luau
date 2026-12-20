@@ -96,6 +96,7 @@ local function dress(a)
 			end
 		end
 		if p.Z < -470 and key~="Crest" then obj.Color=Color3.new(obj.Color.R*.95,obj.Color.G*.69,obj.Color.B*.96) end
+		scope:align(obj,obj.CFrame)
 		obj.Parent=a
 		if replace then a.LocalTransparencyModifier=1 end
 		a:SetAttribute("ArtPlaced",true)

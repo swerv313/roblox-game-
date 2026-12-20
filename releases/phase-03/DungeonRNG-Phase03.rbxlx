@@ -4024,13 +4024,36 @@ local function bake(edit)
 		return content
 	end
 end
+-- Imported mesh vertices are centered by Studio. Restore each Blender anchor
+-- in local space after scaling, including when the watch helmets turn.
+local origins={
+	Flag0=Vector3.new(0.0375,-0.01875,-0.01875),
+	Bluff0=Vector3.new(0.0125,-0.01875,0),
+	Crown0=Vector3.new(-0.09375,0.00625,0.01875),
+	Brush0=Vector3.new(-0.225,0.75,0.05625),
+	Drape=Vector3.new(-0.1125,-2.8125,0.3375),
+	Arcade=Vector3.new(0.925,10.49375,0.20625),
+	Mycena=Vector3.new(0.40625,1.0375,0),
+	Warden=Vector3.new(0,6.95625,0.4625),
+	WatchHelm=Vector3.new(0,14.925,0.1125),
+	Archivolt=Vector3.new(0,5.075,0.38125),
+	Stele=Vector3.new(-0.09375,8.19375,0.0625),
+	Ashlar=Vector3.new(0,0,0),
+	Bower=Vector3.new(0,-0.15625,-0.00625),
+	FernBank=Vector3.new(0.08125,0.69375,0.05),
+	Vigil=Vector3.new(0,2.7625,0),
+	Oathstone=Vector3.new(0.0875,3.2125,0.025),
+	Twistwood=Vector3.new(3.355,13.07,-0.13),
+}
 local function native(group,key)
 	local templates=script.Parent:FindFirstChild("NativeArt")
 	local kit=templates and templates:FindFirstChild(group)
 	local m=kit and kit:FindFirstChild(key)
 	if m and m:IsA("MeshPart") and m.MeshContent.SourceType==Enum.ContentSourceType.Uri and m.MeshId~="" then
 		counters.native+=1
-		return m:Clone()
+		local part=m:Clone()
+		if origins[key] then part:SetAttribute("AnchorShift",origins[key]/m.Size) end
+		return part
 	end
 end
 local function close(s)
@@ -4080,6 +4103,10 @@ function methods:own(obj)
 	if not self:alive() then obj:Destroy() error("run ended") end
 	table.insert(self.objects,obj)
 	return obj
+end
+function methods:align(part,frame)
+	local shift=part:GetAttribute("AnchorShift")
+	part.CFrame=if shift then frame*CFrame.new(shift*part.Size) else frame
 end
 function methods:asset(group,key,build,options)
 	-- Serialize creation. A rejected item cannot suppress later assets.
@@ -4626,6 +4653,7 @@ local function dress(a)
 			end
 		end
 		if p.Z < -470 and key~="Crest" then obj.Color=Color3.new(obj.Color.R*.95,obj.Color.G*.69,obj.Color.B*.96) end
+		scope:align(obj,obj.CFrame)
 		obj.Parent=a
 		if replace then a.LocalTransparencyModifier=1 end
 		a:SetAttribute("ArtPlaced",true)
@@ -5354,7 +5382,401 @@ end
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="40">
+        <Item class="Folder" referent="40">
+          <Properties>
+            <string name="Name">NativeArt</string>
+          </Properties>
+          <Item class="Folder" referent="41">
+            <Properties>
+              <string name="Name">Forest</string>
+            </Properties>
+            <Item class="MeshPart" referent="42">
+              <Properties>
+                <string name="Name">Flag0</string>
+                <bool name="Anchored">true</bool>
+                <bool name="CanCollide">false</bool>
+                <bool name="CanQuery">false</bool>
+                <bool name="CanTouch">false</bool>
+                <Vector3 name="InitialSize">
+                  <X>1.1230435</X>
+                  <Y>0.95530486</Y>
+                  <Z>0.9887967</Z>
+                </Vector3>
+                <Content name="MeshContent">
+                  <uri>rbxassetid://88009448752920</uri>
+                </Content>
+                <Vector3 name="size">
+                  <X>1.1230435</X>
+                  <Y>0.95530486</Y>
+                  <Z>0.9887967</Z>
+                </Vector3>
+              </Properties>
+            </Item>
+            <Item class="MeshPart" referent="43">
+              <Properties>
+                <string name="Name">Bluff0</string>
+                <bool name="Anchored">true</bool>
+                <bool name="CanCollide">false</bool>
+                <bool name="CanQuery">false</bool>
+                <bool name="CanTouch">false</bool>
+                <Vector3 name="InitialSize">
+                  <X>1.0751078</X>
+                  <Y>1.073863</Y>
+                  <Z>1.1461673</Z>
+                </Vector3>
+                <Content name="MeshContent">
+                  <uri>rbxassetid://73352466444388</uri>
+                </Content>
+                <Vector3 name="size">
+                  <X>1.0751078</X>
+                  <Y>1.073863</Y>
+                  <Z>1.1461673</Z>
+                </Vector3>
+              </Properties>
+            </Item>
+            <Item class="MeshPart" referent="44">
+              <Properties>
+                <string name="Name">Crown0</string>
+                <bool name="Anchored">true</bool>
+                <bool name="CanCollide">false</bool>
+                <bool name="CanQuery">false</bool>
+                <bool name="CanTouch">false</bool>
+                <Vector3 name="InitialSize">
+                  <X>1.3415203</X>
+                  <Y>1.1394124</Y>
+                  <Z>1.2573893</Z>
+                </Vector3>
+                <Content name="MeshContent">
+                  <uri>rbxassetid://132509894533308</uri>
+                </Content>
+                <Vector3 name="size">
+                  <X>1.3415203</X>
+                  <Y>1.1394124</Y>
+                  <Z>1.2573893</Z>
+                </Vector3>
+              </Properties>
+            </Item>
+            <Item class="MeshPart" referent="45">
+              <Properties>
+                <string name="Name">Brush0</string>
+                <bool name="Anchored">true</bool>
+                <bool name="CanCollide">false</bool>
+                <bool name="CanQuery">false</bool>
+                <bool name="CanTouch">false</bool>
+                <Vector3 name="InitialSize">
+                  <X>6.233544</X>
+                  <Y>1.7392117</Y>
+                  <Z>4.510036</Z>
+                </Vector3>
+                <Content name="MeshContent">
+                  <uri>rbxassetid://95769791586173</uri>
+                </Content>
+                <Vector3 name="size">
+                  <X>6.233544</X>
+                  <Y>1.7392117</Y>
+                  <Z>4.510036</Z>
+                </Vector3>
+              </Properties>
+            </Item>
+            <Item class="MeshPart" referent="46">
+              <Properties>
+                <string name="Name">Drape</string>
+                <bool name="Anchored">true</bool>
+                <bool name="CanCollide">false</bool>
+                <bool name="CanQuery">false</bool>
+                <bool name="CanTouch">false</bool>
+                <Vector3 name="InitialSize">
+                  <X>3.839706</X>
+                  <Y>5.6305737</Y>
+                  <Z>0.9545356</Z>
+                </Vector3>
+                <Content name="MeshContent">
+                  <uri>rbxassetid://119661636846900</uri>
+                </Content>
+                <Vector3 name="size">
+                  <X>3.839706</X>
+                  <Y>5.6305737</Y>
+                  <Z>0.9545356</Z>
+                </Vector3>
+              </Properties>
+            </Item>
+            <Item class="MeshPart" referent="47">
+              <Properties>
+                <string name="Name">Arcade</string>
+                <bool name="Anchored">true</bool>
+                <bool name="CanCollide">false</bool>
+                <bool name="CanQuery">false</bool>
+                <bool name="CanTouch">false</bool>
+                <Vector3 name="InitialSize">
+                  <X>6.2165194</X>
+                  <Y>20.959389</Y>
+                  <Z>4.4164734</Z>
+                </Vector3>
+                <Content name="MeshContent">
+                  <uri>rbxassetid://135562366474721</uri>
+                </Content>
+                <Vector3 name="size">
+                  <X>6.2165194</X>
+                  <Y>20.959389</Y>
+                  <Z>4.4164734</Z>
+                </Vector3>
+              </Properties>
+            </Item>
+            <Item class="MeshPart" referent="48">
+              <Properties>
+                <string name="Name">Mycena</string>
+                <bool name="Anchored">true</bool>
+                <bool name="CanCollide">false</bool>
+                <bool name="CanQuery">false</bool>
+                <bool name="CanTouch">false</bool>
+                <Vector3 name="InitialSize">
+                  <X>2.67</X>
+                  <Y>2.0994031</Y>
+                  <Z>2</Z>
+                </Vector3>
+                <Content name="MeshContent">
+                  <uri>rbxassetid://124802652651597</uri>
+                </Content>
+                <Vector3 name="size">
+                  <X>2.67</X>
+                  <Y>2.0994031</Y>
+                  <Z>2</Z>
+                </Vector3>
+              </Properties>
+            </Item>
+          </Item>
+          <Item class="Folder" referent="49">
+            <Properties>
+              <string name="Name">Ruins</string>
+            </Properties>
+            <Item class="MeshPart" referent="50">
+              <Properties>
+                <string name="Name">Warden</string>
+                <bool name="Anchored">true</bool>
+                <bool name="CanCollide">false</bool>
+                <bool name="CanQuery">false</bool>
+                <bool name="CanTouch">false</bool>
+                <Vector3 name="InitialSize">
+                  <X>11.72</X>
+                  <Y>13.912699</Y>
+                  <Z>7.92</Z>
+                </Vector3>
+                <Content name="MeshContent">
+                  <uri>rbxassetid://94893067464115</uri>
+                </Content>
+                <Vector3 name="size">
+                  <X>11.72</X>
+                  <Y>13.912699</Y>
+                  <Z>7.92</Z>
+                </Vector3>
+              </Properties>
+            </Item>
+            <Item class="MeshPart" referent="51">
+              <Properties>
+                <string name="Name">WatchHelm</string>
+                <bool name="Anchored">true</bool>
+                <bool name="CanCollide">false</bool>
+                <bool name="CanQuery">false</bool>
+                <bool name="CanTouch">false</bool>
+                <Vector3 name="InitialSize">
+                  <X>7.796611</X>
+                  <Y>6.9524364</Y>
+                  <Z>3.9239326</Z>
+                </Vector3>
+                <Content name="MeshContent">
+                  <uri>rbxassetid://132419900844191</uri>
+                </Content>
+                <Vector3 name="size">
+                  <X>7.796611</X>
+                  <Y>6.9524364</Y>
+                  <Z>3.9239326</Z>
+                </Vector3>
+              </Properties>
+            </Item>
+            <Item class="MeshPart" referent="52">
+              <Properties>
+                <string name="Name">Archivolt</string>
+                <bool name="Anchored">true</bool>
+                <bool name="CanCollide">false</bool>
+                <bool name="CanQuery">false</bool>
+                <bool name="CanTouch">false</bool>
+                <Vector3 name="InitialSize">
+                  <X>21.803896</X>
+                  <Y>12.431049</Y>
+                  <Z>5.412897</Z>
+                </Vector3>
+                <Content name="MeshContent">
+                  <uri>rbxassetid://89351894533004</uri>
+                </Content>
+                <Vector3 name="size">
+                  <X>21.803896</X>
+                  <Y>12.431049</Y>
+                  <Z>5.412897</Z>
+                </Vector3>
+              </Properties>
+            </Item>
+            <Item class="MeshPart" referent="53">
+              <Properties>
+                <string name="Name">Stele</string>
+                <bool name="Anchored">true</bool>
+                <bool name="CanCollide">false</bool>
+                <bool name="CanQuery">false</bool>
+                <bool name="CanTouch">false</bool>
+                <Vector3 name="InitialSize">
+                  <X>7.1885276</X>
+                  <Y>16.427402</Y>
+                  <Z>7.5771246</Z>
+                </Vector3>
+                <Content name="MeshContent">
+                  <uri>rbxassetid://93284158771770</uri>
+                </Content>
+                <Vector3 name="size">
+                  <X>7.1885276</X>
+                  <Y>16.427402</Y>
+                  <Z>7.5771246</Z>
+                </Vector3>
+              </Properties>
+            </Item>
+            <Item class="MeshPart" referent="54">
+              <Properties>
+                <string name="Name">Ashlar</string>
+                <bool name="Anchored">true</bool>
+                <bool name="CanCollide">false</bool>
+                <bool name="CanQuery">false</bool>
+                <bool name="CanTouch">false</bool>
+                <Vector3 name="InitialSize">
+                  <X>1.0000001</X>
+                  <Y>1</Y>
+                  <Z>1.0000001</Z>
+                </Vector3>
+                <Content name="MeshContent">
+                  <uri>rbxassetid://77555173411874</uri>
+                </Content>
+                <Vector3 name="size">
+                  <X>1.0000001</X>
+                  <Y>1</Y>
+                  <Z>1.0000001</Z>
+                </Vector3>
+              </Properties>
+            </Item>
+            <Item class="MeshPart" referent="55">
+              <Properties>
+                <string name="Name">Bower</string>
+                <bool name="Anchored">true</bool>
+                <bool name="CanCollide">false</bool>
+                <bool name="CanQuery">false</bool>
+                <bool name="CanTouch">false</bool>
+                <Vector3 name="InitialSize">
+                  <X>1.1995031</X>
+                  <Y>1.2725759</Y>
+                  <Z>1.2384121</Z>
+                </Vector3>
+                <Content name="MeshContent">
+                  <uri>rbxassetid://86171163678161</uri>
+                </Content>
+                <Vector3 name="size">
+                  <X>1.1995031</X>
+                  <Y>1.2725759</Y>
+                  <Z>1.2384121</Z>
+                </Vector3>
+              </Properties>
+            </Item>
+            <Item class="MeshPart" referent="56">
+              <Properties>
+                <string name="Name">FernBank</string>
+                <bool name="Anchored">true</bool>
+                <bool name="CanCollide">false</bool>
+                <bool name="CanQuery">false</bool>
+                <bool name="CanTouch">false</bool>
+                <Vector3 name="InitialSize">
+                  <X>8.64033</X>
+                  <Y>4.091235</Y>
+                  <Z>6.4740143</Z>
+                </Vector3>
+                <Content name="MeshContent">
+                  <uri>rbxassetid://137967561032479</uri>
+                </Content>
+                <Vector3 name="size">
+                  <X>8.64033</X>
+                  <Y>4.091235</Y>
+                  <Z>6.4740143</Z>
+                </Vector3>
+              </Properties>
+            </Item>
+            <Item class="MeshPart" referent="57">
+              <Properties>
+                <string name="Name">Vigil</string>
+                <bool name="Anchored">true</bool>
+                <bool name="CanCollide">false</bool>
+                <bool name="CanQuery">false</bool>
+                <bool name="CanTouch">false</bool>
+                <Vector3 name="InitialSize">
+                  <X>3.7495294</X>
+                  <Y>5.52</Y>
+                  <Z>3.7495294</Z>
+                </Vector3>
+                <Content name="MeshContent">
+                  <uri>rbxassetid://96834397372071</uri>
+                </Content>
+                <Vector3 name="size">
+                  <X>3.7495294</X>
+                  <Y>5.52</Y>
+                  <Z>3.7495294</Z>
+                </Vector3>
+              </Properties>
+            </Item>
+            <Item class="MeshPart" referent="58">
+              <Properties>
+                <string name="Name">Oathstone</string>
+                <bool name="Anchored">true</bool>
+                <bool name="CanCollide">false</bool>
+                <bool name="CanQuery">false</bool>
+                <bool name="CanTouch">false</bool>
+                <Vector3 name="InitialSize">
+                  <X>5.4973397</X>
+                  <Y>7.029041</Y>
+                  <Z>2.882627</Z>
+                </Vector3>
+                <Content name="MeshContent">
+                  <uri>rbxassetid://122160609518061</uri>
+                </Content>
+                <Vector3 name="size">
+                  <X>5.4973397</X>
+                  <Y>7.029041</Y>
+                  <Z>2.882627</Z>
+                </Vector3>
+              </Properties>
+            </Item>
+          </Item>
+          <Item class="Folder" referent="59">
+            <Properties>
+              <string name="Name">Shared</string>
+            </Properties>
+            <Item class="MeshPart" referent="60">
+              <Properties>
+                <string name="Name">Twistwood</string>
+                <bool name="Anchored">true</bool>
+                <bool name="CanCollide">false</bool>
+                <bool name="CanQuery">false</bool>
+                <bool name="CanTouch">false</bool>
+                <Vector3 name="InitialSize">
+                  <X>25.368416</X>
+                  <Y>30.139791</Y>
+                  <Z>21.576952</Z>
+                </Vector3>
+                <Content name="MeshContent">
+                  <uri>rbxassetid://126707500377150</uri>
+                </Content>
+                <Vector3 name="size">
+                  <X>25.368416</X>
+                  <Y>30.139791</Y>
+                  <Z>21.576952</Z>
+                </Vector3>
+              </Properties>
+            </Item>
+          </Item>
+        </Item>
+        <Item class="ModuleScript" referent="61">
           <Properties>
             <string name="Name">RuinsArt</string>
             <string name="Source"><![CDATA[-- Generated by ruins_kit.py from ruins_render.lua. Local decoration only.
@@ -5448,6 +5870,7 @@ local function dress(a)
 		part.Name="Ivyfall"
 	end
 	part.Color=a.Color
+	scope:align(part,a.CFrame)
 	part.Parent=a
 	a:SetAttribute("ArtPlaced",true)
 	a.LocalTransparencyModifier=1
@@ -5571,7 +5994,7 @@ local function animate(folder)
 				h.yaw+=(turn-h.yaw)*(1-math.exp(-2.3*dt))
 				local pose=h.rest*CFrame.Angles(0,h.yaw,0)
 				local m=a:FindFirstChildOfClass("MeshPart")
-				if m then m.CFrame=pose end
+				if m then scope:align(m,pose) end
 				for _,eye in a:GetChildren() do
 					if eye.Name=="Judgement" then
 						h.eyes[eye]=h.eyes[eye] or h.rest:ToObjectSpace(eye.CFrame)
@@ -5683,7 +6106,7 @@ end
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="41">
+        <Item class="ModuleScript" referent="62">
           <Properties>
             <string name="Name">Twistwood</string>
             <string name="Source"><![CDATA[-- Geometry exported by twistwood.py. Consecutive rings have twelve vertices.
@@ -5724,7 +6147,7 @@ return function(folder,scope)
 		tree.Color=anchor.Color
 		tree.Size=proto.Size*k
 		-- Blender exported the vertices relative to the base of the trunk.
-		tree.CFrame=anchor.CFrame
+		scope:align(tree,anchor.CFrame)
 		tree.Parent=anchor
 		local function hide(b)
 			if b.Name=="Bough" then b.LocalTransparencyModifier=1 end
@@ -5742,12 +6165,12 @@ end
       </Item>
     </Item>
   </Item>
-  <Item class="Workspace" referent="42">
+  <Item class="Workspace" referent="63">
     <Properties>
       <string name="Name">Workspace</string>
       <bool name="NeedsPivotMigration">false</bool>
     </Properties>
-    <Item class="Part" referent="43">
+    <Item class="Part" referent="64">
       <Properties>
         <string name="Name">Phase01Floor</string>
         <bool name="Anchored">true</bool>
@@ -5764,7 +6187,7 @@ end
         </Vector3>
       </Properties>
     </Item>
-    <Item class="SpawnLocation" referent="44">
+    <Item class="SpawnLocation" referent="65">
       <Properties>
         <string name="Name">Phase01Spawn</string>
         <bool name="Anchored">true</bool>

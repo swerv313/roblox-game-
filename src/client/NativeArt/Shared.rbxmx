@@ -1,0 +1,16 @@
+<roblox version="4">
+<Item class="Folder" referent="RBX0"><Properties><string name="Name">Shared</string></Properties>
+<Item class="MeshPart" referent="RBX1">
+<Properties>
+<string name="Name">Twistwood</string>
+<Content name="MeshId"><url>rbxassetid://126707500377150</url></Content>
+<Vector3 name="InitialSize"><X>25.36841583251953</X><Y>30.13979148864746</Y><Z>21.57695198059082</Z></Vector3>
+<Vector3 name="size"><X>25.36841583251953</X><Y>30.13979148864746</Y><Z>21.57695198059082</Z></Vector3>
+<bool name="Anchored">true</bool>
+<bool name="CanCollide">false</bool>
+<bool name="CanTouch">false</bool>
+<bool name="CanQuery">false</bool>
+</Properties>
+</Item>
+</Item>
+</roblox>

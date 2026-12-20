@@ -161,6 +161,15 @@
           },
           "Twistwood": {
             "$path": "src/client/Twistwood.luau"
+          },
+          "NativeArt": {
+            "$className": "Folder",
+            "Forest": {
+              "$path": "src/client/NativeArt/Forest.rbxmx"
+            },
+            "Shared": {
+              "$path": "src/client/NativeArt/Shared.rbxmx"
+            }
           }
         }
       }

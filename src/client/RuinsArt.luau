@@ -89,6 +89,7 @@ local function dress(a)
 		part.Name="Ivyfall"
 	end
 	part.Color=a.Color
+	scope:align(part,a.CFrame)
 	part.Parent=a
 	a:SetAttribute("ArtPlaced",true)
 	a.LocalTransparencyModifier=1
@@ -212,7 +213,7 @@ local function animate(folder)
 				h.yaw+=(turn-h.yaw)*(1-math.exp(-2.3*dt))
 				local pose=h.rest*CFrame.Angles(0,h.yaw,0)
 				local m=a:FindFirstChildOfClass("MeshPart")
-				if m then m.CFrame=pose end
+				if m then scope:align(m,pose) end
 				for _,eye in a:GetChildren() do
 					if eye.Name=="Judgement" then
 						h.eyes[eye]=h.eyes[eye] or h.rest:ToObjectSpace(eye.CFrame)

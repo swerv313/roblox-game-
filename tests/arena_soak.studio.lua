@@ -36,6 +36,12 @@ local function measure(folder,start)
 	for _,m in folder:GetDescendants() do
 		if m:IsA("MeshPart") then
 			row.counts[m.Name]=(row.counts[m.Name] or 0)+1
+			local key=if m.Name=="Ivyfall" then "Bower" else m.Name
+			if key~="Violet firmament" then
+				local kit=if key=="Twistwood" then "Shared" elseif area=="forestEntrance" then "Forest" else "Ruins"
+				local native=lib.Parent.NativeArt[kit]:FindFirstChild(key)
+				if not native or m.MeshId=="" or m.MeshId~=native.MeshId then row.mismatch=(row.mismatch or 0)+1 end
+			end
 			local obj=m.MeshContent.Object
 			if obj and not unique[obj] then unique[obj]=true row.refs+=1 end
 		end
@@ -68,6 +74,7 @@ task.wait(1)
 folder=nil
 row.after=memory()
 row.stats=lib:GetAttributes()
+assert(not row.mismatch and row.stats.failed==0,"native mesh mismatch")
 assert(row.left and not row.stats.active and row.stats.live==0 and row.stats.connections==0,"cleanup")
 return row
 end

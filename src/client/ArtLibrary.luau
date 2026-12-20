@@ -42,13 +42,36 @@ local function bake(edit)
 		return content
 	end
 end
+-- Imported mesh vertices are centered by Studio. Restore each Blender anchor
+-- in local space after scaling, including when the watch helmets turn.
+local origins={
+	Flag0=Vector3.new(0.0375,-0.01875,-0.01875),
+	Bluff0=Vector3.new(0.0125,-0.01875,0),
+	Crown0=Vector3.new(-0.09375,0.00625,0.01875),
+	Brush0=Vector3.new(-0.225,0.75,0.05625),
+	Drape=Vector3.new(-0.1125,-2.8125,0.3375),
+	Arcade=Vector3.new(0.925,10.49375,0.20625),
+	Mycena=Vector3.new(0.40625,1.0375,0),
+	Warden=Vector3.new(0,6.95625,0.4625),
+	WatchHelm=Vector3.new(0,14.925,0.1125),
+	Archivolt=Vector3.new(0,5.075,0.38125),
+	Stele=Vector3.new(-0.09375,8.19375,0.0625),
+	Ashlar=Vector3.new(0,0,0),
+	Bower=Vector3.new(0,-0.15625,-0.00625),
+	FernBank=Vector3.new(0.08125,0.69375,0.05),
+	Vigil=Vector3.new(0,2.7625,0),
+	Oathstone=Vector3.new(0.0875,3.2125,0.025),
+	Twistwood=Vector3.new(3.355,13.07,-0.13),
+}
 local function native(group,key)
 	local templates=script.Parent:FindFirstChild("NativeArt")
 	local kit=templates and templates:FindFirstChild(group)
 	local m=kit and kit:FindFirstChild(key)
 	if m and m:IsA("MeshPart") and m.MeshContent.SourceType==Enum.ContentSourceType.Uri and m.MeshId~="" then
 		counters.native+=1
-		return m:Clone()
+		local part=m:Clone()
+		if origins[key] then part:SetAttribute("AnchorShift",origins[key]/m.Size) end
+		return part
 	end
 end
 local function close(s)
@@ -98,6 +121,10 @@ function methods:own(obj)
 	if not self:alive() then obj:Destroy() error("run ended") end
 	table.insert(self.objects,obj)
 	return obj
+end
+function methods:align(part,frame)
+	local shift=part:GetAttribute("AnchorShift")
+	part.CFrame=if shift then frame*CFrame.new(shift*part.Size) else frame
 end
 function methods:asset(group,key,build,options)
 	-- Serialize creation. A rejected item cannot suppress later assets.

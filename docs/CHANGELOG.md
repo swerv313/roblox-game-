@@ -1,5 +1,9 @@
 # Changes
 
+## Team Create 51 · native Blender scenery
+
+Integrated 17 owner-imported MeshParts, restored Blender origins, added Rojo template checks and recorded [native retry and transition measurements](NATIVE_RESULTS.md).
+
 ## Team Create 47 · asset lifecycle and offline previews
 
 Added [immutable scenery conversion, GLB export, budgets and measurements](ASSET_PIPELINE.md), isolated [build roles and simulated handoffs](MIGRATION_1_3.md). No live travel, public release or storage switch.

@@ -33,11 +33,32 @@ return function(engine,canAct,send,refresh,fx,arena,stats)
 		return runs[p]==r and p.Character==r.char and root and r.hum.Health>0 and canAct(p)
 			and allowed(p,root.Position) and (part.Position-root.Position).Magnitude<=9
 	end
+	local function release(r)
+		local root=r.landing
+		if not root then return end
+		r.landing=nil
+		if root.Parent then
+			root.AssemblyLinearVelocity=Vector3.zero
+			root.AssemblyAngularVelocity=Vector3.zero
+			root.Anchored=r.wasAnchored
+		end
+	end
+	local function confirm(p,id)
+		local r=runs[p]
+		if not r or r.id~=id or not r.landing or p.Character~=r.char or r.hum.Health<=0 then return end
+		local params=RaycastParams.new()
+		params.FilterType=Enum.RaycastFilterType.Include
+		params.FilterDescendantsInstances={r.folder}
+		params.RespectCanCollide=true
+		local hit=workspace:Raycast(r.origin+v(0,5,0),v(0,-6,0),params)
+		if hit and math.abs(hit.Position.Y-r.origin.Y)<.7 then release(r) end
+	end
 	local function finish(r,outcome)
 		local p=r.player
 		if runs[p]~=r then return end
 		runs[p],occupied[r.slot]=nil,nil
 		if r.restore then r.restore() end
+		release(r)
 		r.folder:Destroy()
 		if not outcome then return end
 		if p.Character==r.char and r.hum.Health>0 then r.char:PivotTo(CFrame.new(0,5,4)) end
@@ -231,11 +252,17 @@ return function(engine,canAct,send,refresh,fx,arena,stats)
 			end
 		end
 		wave(r,1)
+		r.folder:SetAttribute("RunId",r.id)
 		r.folder.Parent=workspace
+		local root=assert(r.char:FindFirstChild("HumanoidRootPart"))
+		r.landing,r.wasAnchored=root,root.Anchored
+		root.Anchored=true
+		root.AssemblyLinearVelocity=Vector3.zero
+		root.AssemblyAngularVelocity=Vector3.zero
 		r.char:PivotTo(CFrame.new(r.origin+v(0,4,0)))
 		for _,e in arena.slots do e.credit[p]=nil end
 		r.start=workspace:GetServerTimeNow()
-		remote:FireClient(p,"Start",r.id,r.start,r.theme,#def.rooms,def.id)
+		remote:FireClient(p,"Start",r.id,r.start,r.theme,#def.rooms,def.id,r.origin)
 	end
 	local function enter(p,def)
 		if runs[p] or not canAct(p) or p.Presence~=Enum.PlayerPresence.Connected then return end
@@ -274,8 +301,12 @@ return function(engine,canAct,send,refresh,fx,arena,stats)
 	end)
 	end
 	remote.OnServerEvent:Connect(function(p,action,id,...)
-		if select("#",...)>0 or os.clock()<(rate[p] or 0) then return end
-		rate[p]=os.clock()+0.45
+		if select("#",...)>0 then return end
+		if action=="FloorReady" then confirm(p,id) return end
+		if action=="Enter" then
+			if os.clock()<(rate[p] or 0) then return end
+			rate[p]=os.clock()+0.45
+		end
 		if action=="Enter" and forest and id==forest.id then enter(p,forest)
 		elseif action=="Enter" and ruins and id==ruins.id then enter(p,ruins)
 		elseif action=="Leave" and runs[p] and runs[p].id==id then finish(runs[p],"Left early") end
@@ -310,6 +341,10 @@ return function(engine,canAct,send,refresh,fx,arena,stats)
 		local p=r.player
 		if p.Character~=r.char or not r.folder.Parent or r.hum.Health<=0 then
 			finish(r,"Run ended")
+			return
+		end
+		if r.landing then
+			if workspace:GetServerTimeNow()-r.start>20 then finish(r,"Floor load timed out — retry") end
 			return
 		end
 		-- A rejected movement sample is not a death. Keep the same run, pose,

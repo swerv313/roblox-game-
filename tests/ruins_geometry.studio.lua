@@ -49,6 +49,14 @@ local function probe()
 			assert((a.Position.X-28)*a.CFrame.ZVector.X<0,"inward helmet")
 			helmets+=1
 		elseif a.Name=="Vigil" then lanterns+=1
+		elseif a.Name=="Rootstock" then
+			local k=a.Size.X
+			local pos=a.Position+Vector3.yAxis*9*k
+			for _,part in world:GetPartBoundsInBox(CFrame.new(pos),Vector3.new(8*k,17*k,8*k)) do
+				if part.Name=="Grove shelf" or part.Name=="Ridge outcrop" or part.Name=="Crag" or part.Name=="Court wall" or part.Name=="Ravine" or part.Name=="Court backdrop" or part.Name=="Ravine backdrop" or part.Name=="Entrance bluff" then
+					error("Buried tree "..tostring(a.Position).." in "..part.Name)
+				end
+			end
 		elseif a.Name=="Bough" then
 			for _,room in def.rooms do
 				if room.z>-700 or room.z< -1150 then assert(math.abs(a.Position.Z-room.z-3)>=32,"waterfall tree") end

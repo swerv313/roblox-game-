@@ -234,7 +234,7 @@ return function(r,def,rng)
 		local w=if depth< -1100 then 66 else 52
 		for _,s in {-1,1} do
 			local crossing=depth<=-696 and depth>=-1152
-			local q=v(rules.center(def,depth)+s*(if crossing then 108 else w),y,depth)
+			local q=v((if crossing then 28 else rules.center(def,depth))+s*(if crossing then 108 else w),y,depth)
 			local h=rng:NextNumber(20,43)
 			if crossing then add("Ravine",q+v(s*8,-35,0),v(30,78,34),"273958") end
 			add("Crag",q+v(s*10,h/2-8,0),v(26,h+16,36),"37485B",stone,rot(.09,.13,.12*s))
@@ -246,8 +246,17 @@ return function(r,def,rng)
 			end
 			if wet or (crossing and math.abs(depth+1148)<26) then continue end
 			if depth< -1160 then k=2.17 end
-			local base=q+v(s*(if crossing then 6 else 2),0,0)
-			if crossing then base-=v(0,8,0) end
+			-- Root the skyline on the crest. The former ground-level anchors were
+			-- inside the crags, including the tall ravine walls beside the bridge.
+			local crest=50+3*math.sin(j*1.7)
+			local base=q+v(s*(if crossing then -5 else 3),crest,0)
+			local shoulder=rot(0,.035*math.sin(j),0)
+			local width=if crossing then 27 else 32
+			add("Grove shelf",base-v(-s*2,(crest-h+9)/2,0),v(width,crest-h+9,28),"364957",stone,shoulder)
+			add("Grove moss",base-v(-s*2,.45,0),v(width+.4,.92,28.4),"446449",moss,shoulder)
+			local lip=base+shoulder*v(s*(2-width/2),0,3*math.cos(j))
+			art("Ivyfall",lip,2.6,rot(0,-s*math.pi/2,0))
+			add("Ridge outcrop",lip+v(s*2,-11,0),v(10,19,18),"37485B",stone,rot(.12,.24,-s*.17))
 			local tree=art("Rootstock",base,k,nil,"513738")
 			local trunk=add("Heartwood",base+v(0,9*k,0),v(7.6*k,19*k,7.6*k),"513738",Enum.Material.Wood)
 			trunk.Name="Bough"
@@ -432,7 +441,7 @@ return function(r,def,rng)
 		if boss then
 			-- Crown silhouette and a taller grove beyond the rear boundary.
 			for j=-5,5 do
-				local base=p+v(15*j,0,-110-7*math.cos(j*5))
+				local base=p+v(15*j,0,-132-7*math.cos(j*5))
 				art("Rootstock",base,2.5,nil,"443337")
 				for n=1,2 do
 					local a=art("Bower",base+v(8*n,47+16*n+9*math.cos(j*4),0),v(45,31,45),nil,"BFDCC4")

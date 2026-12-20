@@ -14,8 +14,13 @@ local function run()
 	swap("p.Triggered:Connect(callback)","prompts[part]=callback")
 	swap('local remote=Instance.new("RemoteEvent")','local remote={FireClient=function() end,OnServerEvent={Connect=function() end},Destroy=function() end}')
 	swap("local portal=workspace.Phase01Courtyard.TrailMap","local portal=Instance.new('Part')")
-	swap("r.folder.Parent=workspace","r.folder.Parent=script.Parent")
-	swap("return {incoming=","return {enter=enter,prompts=prompts,incoming=")
+	local world=Instance.new("WorldModel",folder)
+	swap("r.folder.Parent=workspace","r.folder.Parent=script.Parent.TestWorld.Value")
+	swap("workspace:Raycast(r.origin","script.Parent.TestWorld.Value:Raycast(r.origin")
+	local ref=Instance.new("ObjectValue",src)
+	ref.Name,ref.Value="TestWorld",world
+	folder.Parent=game.ServerStorage
+	swap("return {incoming=","return {confirm=confirm,enter=enter,prompts=prompts,incoming=")
 	m.Source=code:gsub("workspace:GetServerTimeNow%(%)","os.clock()")
 	local char=Instance.new("Model")
 	local hum=Instance.new("Humanoid",char)
@@ -43,6 +48,12 @@ local function run()
 	profile.clearedArena=1
 	service.enter(p,def)
 	local r=assert(service.get(p),"entry")
+	assert(r.landing==root and root.Anchored and r.folder:GetAttribute("RunId")==r.id)
+	service.confirm(p,"stale")
+	assert(r.landing==root)
+	service.confirm(p,r.id)
+	assert(not r.landing and root.Anchored)
+	service.confirm(p,r.id)
 	local now=1
 	local function tick()
 		now+=2

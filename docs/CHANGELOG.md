@@ -1,5 +1,17 @@
 # Changes
 
+## Team Create 68 · Retry and Next Arena landings
+
+A Ruins retry left the character on the baseplate at Y 2.7 with the floor at Y 180.16. Entry previously released physics immediately on map creation. DungeonService now anchors the root with velocity cleared. ForestHud checks the matching run folder and five collidable ground samples on both sides of a heartbeat. The server checks the run ID and floor before release. Leave and timeout restore the original anchor state. A missing acknowledgement returns the player to the lobby after 20 seconds. No persistence or reward changes.
+
+RuinsMap places boundary trees on mossy ridge shelves above the crags, keeps the ravine aligned to its bridge, and moves the rear grove behind the court. Seven geometry seeds passed trunk clearance, wall, rail and floor checks.
+
+Studio verification on a Development account with both arenas unlocked
+
+- 32 repeated live entry/exit cycles plus six after final shelf adjustments. No falls observed. The last 18 also required a settled height after 1.6 seconds. Run tests/arena_landing.studio.lua from the client lobby for six entries. A preliminary fixed 1.15 second scenery deadline failed once, so the test now waits separately for KitReady.
+- Two actual Retry clicks per arena after Leave and two Next Arena clicks using a simulated Forest completion result. Matching new IDs on both sides, unanchored characters, settled near Y 2.72 and 182.86. No live reward claims. Full clear-to-button runs and physical device testing remain outstanding.
+- Isolated Studio tests passed 24 consecutive clears, eight additional cycles, one Ruins run, stale and duplicate ready messages and missing acknowledgement timeout without extra payment. Rojo main, lobby and forest builds and asset checks passed.
+
 ## Team Create 53 · Forest paths and native scenery alignment
 
 The GLB import turned local X and Z around. Applying the Blender origin alone left trunks and stonework displaced from their server collision. ArtLibrary now corrects the rotation for native templates only. Studio Edit test `tests/native_alignment.studio.lua` compares source vertices to imported geometry at unit scale. Maximum nearest-vertex error across 17 meshes fell from 8.312 to 0.014 studs. This checks geometry, not materials or every collision face.

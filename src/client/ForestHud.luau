@@ -213,8 +213,39 @@ return function(gui,top,bar,bag,resize,panel,label,button)
 			id,start,theme,count=a,b,c,d
 			card.Visible,hud.Visible,bag.Visible=false,true,false
 			task.spawn(function()
-				local folder=workspace:WaitForChild("Forest_"..player.UserId,5)
-				if id==a and folder then
+				-- A previous run can still be replicating out under the same folder name.
+				local origin=f
+				local folder
+				local params=RaycastParams.new()
+				params.FilterType=Enum.RaycastFilterType.Include
+				params.RespectCanCollide=true
+				local function ready()
+					local root=player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+					if not root or (root.Position-origin).Magnitude>8 then return false end
+					for _,child in workspace:GetChildren() do
+						if child.Name=="Forest_"..player.UserId and child:GetAttribute("RunId")==a then
+							folder=child
+							break
+						end
+					end
+					if not folder or not folder.Parent then return false end
+					params.FilterDescendantsInstances={folder}
+					for _,offset in {Vector3.zero,Vector3.xAxis*2,-Vector3.xAxis*2,Vector3.zAxis*2,-Vector3.zAxis*2} do
+						local hit=workspace:Raycast(origin+offset+Vector3.yAxis*5,-Vector3.yAxis*6,params)
+						if not hit or math.abs(hit.Position.Y-origin.Y)>.7 then return false end
+					end
+					return true
+				end
+				local deadline=os.clock()+20
+				while id==a and os.clock()<deadline do
+					if ready() then
+						game:GetService("RunService").Heartbeat:Wait()
+						if id==a and ready() then break end
+					end
+					task.wait(.06)
+				end
+				if id==a and ready() then
+					remote:FireServer("FloorReady",a)
 					stopClearance=cameraClearance(folder,player)
 					local ruins=selected=="overgrownRuins"
 					local renderer=require(if ruins then script.Parent.RuinsArt else script.Parent.ForestArt)

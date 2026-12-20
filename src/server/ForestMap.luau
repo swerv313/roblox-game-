@@ -178,8 +178,12 @@ local function build(run,def,rng)
 		spray.Size,spray.Transparency=NumberSequence.new(2,6),NumberSequence.new(0.62,1)
 		spray.Color=ColorSequence.new(rgb("B5EAFF"))
 		spray.Parent=block("Mist",-18,0.32,0,v(2,0.35,12),"A0F7FF",glow)
-		tree(13,-9,1.15,false)
-		tree(-12,7,1.05,false)
+		-- Frame the spawn without planting trunks in the pool or the approach.
+		tree(22,5,.94,false)
+		tree(-26,9,.88,false)
+		for j=-2,2 do
+			part("Bank",at(23,.15,j*4),v(5,3+math.cos(j),5),"43555B",stone,false,frame.Rotation,ball)
+		end
 	end
 	-- Non-colliding dressing. These placements never consume encounter randomness.
 	local function relic(kind,p,k,yaw)
@@ -326,7 +330,7 @@ local function build(run,def,rng)
 		local x=center(def,z)
 		wall(v(x,middle,z),v(90,height,2))
 		part("Backdrop",v(x,23,z+(if z>0 then 12 else -12)),v(210,66,16),"26334F")
-		for j=-3,3 do tree(x+j*14,z,1.15,z<0) end
+		for j=-3,3 do if z<0 or math.abs(j)<=1 then tree(x+j*14,if z>0 then 21 else z,if z>0 then .89 else 1.15,z<0) end end
 	end
 	for _,s in {-1,1} do
 		part("Horizon",v(137*s,25,last/2),v(8,80,120-last),"242C52")
@@ -350,13 +354,13 @@ local function build(run,def,rng)
 				along("Boundary",36,middle,v(2,height,dir.Magnitude+2),"26324A",true).Transparency=1
 			end
 			if not clearMouth then
-				along("Cliff",49,14,v(15,45,dir.Magnitude+22),"253455",false)
+				along("Cliff",46,14,v(15,45,dir.Magnitude+14),"253455",false)
 			end
 			if (15-z)%16==0 and not gap then
 				local dark=z< -470
 				local pos=v(a+s*36,3,z)
 				local rock=part("Geode",pos,v(14,rng:NextInteger(10,21),19),if dark then "3D3057" else "354365",stone,false,angle(z,13*s),ball)
-				if clearMouth then rock:Destroy() end
+				if clearMouth or z>=-40 then rock:Destroy() end
 				if (15-z)%32==0 and z< -17 then
 					table.insert(sites,{z=z,side=s,offset=rng:NextInteger(23,27),k=rng:NextNumber(0.98,1.28)})
 				end
@@ -370,6 +374,7 @@ local function build(run,def,rng)
 		end
 		relic("Mycena",v(6*s,0,-1),1.16,37*s)
 	end
+	local route={}
 	local prevX,prevZ=0,8
 	for i,r in def.rooms do
 		local dark=i>=3
@@ -403,6 +408,7 @@ local function build(run,def,rng)
 			for _,j in {-1,1} do
 				part("Gilt",p+v(2*j,0,.16),v(.11,10,.09),"D1AA58",Enum.Material.Metal)
 			end
+			part("Banner standard",p-v(0,2.5,.38),v(.42,15,.42),"785433",wood)
 			part("Rod",p+v(0,5,0),v(4.7,0.26,0.4),"B68F50",wood)
 			for j=-1,1 do
 				branch(p+v(0,-2,0.2),p+v(j*1.36,2-math.abs(j),0.2),0.21,"F0BE67",wood)
@@ -418,12 +424,12 @@ local function build(run,def,rng)
 		wall(v(r.x,(top+17)/2,gate),v(80,top-13,3)).Parent=seal
 		run.gates[i]=seal
 		for _,s in {-1,1} do
-			local outside=r.x+36*s
+			local outside=r.x+41*s
 			local inner=nx+8*s
 			wall(v((inner+outside)/2,middle,gate),v(math.abs(inner-outside)+1,height,3))
 			for j=1,3 do
 				local x=inner+(outside-inner)*(j-0.5)/3
-				part("Rampart",v(x,4,gate),v(math.abs(inner-outside)/3+0.5,13+j%2*5,9),"485267",stone,false,angle(0,s*j*4))
+				part("Rampart",v(x,4,gate),v(math.abs(inner-outside)/3+0.5,13+j%2*5,9),"485267",Enum.Material.Cobblestone,true)
 				part("Moss",v(x,10+j%2*2.5,gate),v(math.abs(inner-outside)/3+1,2,10),if dark then "384B5F" else "427054",grass)
 			end
 
@@ -452,22 +458,35 @@ local function build(run,def,rng)
 		for d=prevZ,gate,-4 do
 			local function trail(at)
 				local t=math.clamp((prevZ-at)/(prevZ-gate),0,1)
+				if i==1 then
+					-- Follow both ends of the diagonal causeway, ease back to the room centre.
+					if at>=-11 then return math.min(0,(at+2)*.34) end
+					if at>=-30 then return at+11 end
+					if at>=-46 then return -19+(at+30)*.6875 end
+				end
 				local ox=if i>1 then def.rooms[i-1].gate else 0
-				return center(def,at)+ox*(1-t)^4+r.gate*t^4+6*math.sin(t*2*math.pi)
+				local path=center(def,at)+ox*(1-t)^4+r.gate*t^4+6*math.sin(t*2*math.pi)*(if i==1 then math.clamp((-at-46)/16,0,1) else 1)
+				local function ease(x)
+					local u=math.clamp((x-10)/22,0,1)
+					return u*u*(3-2*u)
+				end
+				if i>1 and prevZ-at<32 then return prevX+(path-prevX)*ease(prevZ-at) end
+				return nx+(path-nx)*ease(at-gate)
 			end
 			if i==1 and d<=-12 and d>=-28 then continue end
 			local x=trail(d)
+			table.insert(route,v(x,0,d))
 			local slope=(trail(d-1)-trail(d+1))/2
 			if d==prevZ-32 and i>1 then
 				local side=if i%2==0 then -1 else 1
 				lamp(v(x+side*8,0,d))
 				relic("Arcade",v(x-side*15,0,d),.91,if side==1 then 0 else 180)
 			end
-			part("Worn earth",v(x,-0.47,d),v(14,1.13,10*math.sqrt(1+slope*slope)),if dark then "594358" else "786847",Enum.Material.Ground,false,angle(-math.deg(math.atan(slope)),0),ball)
+			part("Worn earth",v(x,-0.39,d),v(14,1.09,12*math.sqrt(1+slope*slope)),if dark then "594358" else "786847",Enum.Material.Ground,false,angle(-math.deg(math.atan(slope)),0),ball)
 			for _,s in {-1,1} do
-				part("Paver",v(x+s*rng:NextNumber(1.7,2.9),-0.11,d+rng:NextNumber(-0.55,0.55)),v(rng:NextNumber(5.4,7.1),0.57,5.4*math.sqrt(1+slope*slope)),if dark then "625971" elseif rng:NextInteger(0,1)==1 then "929184" else "747E7A",stone,false,angle(-math.deg(math.atan(slope))+rng:NextInteger(-14,14),0),ball)
+				part("Paver",v(x,0,d)+angle(-math.deg(math.atan(slope)),0)*v(s*rng:NextNumber(2.42,2.55),-.065+.013*s,rng:NextNumber(-.16,.16)),v(rng:NextNumber(5.25,5.55),.61,4.86*math.sqrt(1+slope*slope)),if dark then "625971" elseif rng:NextInteger(0,1)==1 then "929184" else "747E7A",stone,false,angle(-math.deg(math.atan(slope))+rng:NextInteger(-4,4),0),ball)
 				if rng:NextNumber()<0.42 then continue end
-				local edge=v(x+s*rng:NextInteger(7,15),0,d)
+				local edge=v(x+s*rng:NextInteger(8,13),0,d)
 				for j=-1,1 do
 					part("Fern",edge+v(0.45*j,0.55,0),v(0.62,2.5-math.abs(j)*0.55,0.31),
 						if dark then "528087" elseif j==0 then "94C64F" else "478445",grass,false,angle(d,-42*j),Enum.PartType.Ball)
@@ -488,7 +507,10 @@ local function build(run,def,rng)
 			table.insert(obstacles,a.Position-run.origin)
 		end
 	end
-	local function clear(p)
+	local function clear(p,k)
+		for _,q in route do
+			if (p.X-q.X)^2+(p.Z-q.Z)^2<(7+11*k)^2 then return false end
+		end
 		for _,q in obstacles do
 			if (p.X-q.X)^2+(p.Z-q.Z)^2<14^2 then return false end
 		end
@@ -499,11 +521,11 @@ local function build(run,def,rng)
 			local z=site.z+shift
 			local x=center(def,z)+site.side*site.offset
 			local p=v(x,0,z)
-			local safe=clear(p)
+			local safe=clear(p,site.k)
 			for _,r in def.rooms do
 				if site.side==r.cave and math.abs(z-r.z)<20 then safe=false end
 			end
-			if safe and z<0 and z>last+12 then
+			if safe and z< -47 and z>last+12 then
 				tree(x,z,site.k,z< -470)
 				table.insert(obstacles,p)
 				break
@@ -518,8 +540,13 @@ local function build(run,def,rng)
 		end
 	end
 	-- Authoritative shapes are independent of the client's mesh budget.
-	local solids={Backdrop=true,Horizon=true,Voussoir=true,Moss=true,Standard=true,Rampart=true,Crag=true,Cliff=true,Parapet=true,Coping=true,
-		Cache=true,Lid=true,Runestone=true,Cornice=true,Alcove=true}
+	-- Every new physical prop is solid unless deliberately classified below.
+	local soft={Shard=true,Bough=true,Moonleaf=true,Ivy=true,Wisp=true,Gossamer=true,
+		Stem=true,Cap=true,Ripple=true,Lily=true,Falls=true,Foam=true,Mist=true,
+		["Rune bud"]=true,VeilLight=true,Sigil=true,Fireflies=true,Fern=true,Lichen=true}
+	local backed={Rootstock=true,ForestRelic=true,Geode=true,Basalt=true,Bank=true,
+		Plinth=true,Lintel=true,Iron=true,Amber=true,["Iron corner"]=true,Lattice=true,Finial=true,
+		Ruin=true,Spring=true,Basin=true,Paver=true,["Worn earth"]=true}
 	local function hull(a,size,offset,shape)
 		local frame=a.CFrame*offset
 		local body=part(a.Name.." hull",frame.Position-run.origin,size,"303746",stone,true,frame.Rotation,shape)
@@ -528,20 +555,25 @@ local function build(run,def,rng)
 	end
 	for _,a in root:GetChildren() do
 		local n,k=a.Name,a.Size.X
-		if solids[n] then
+		if not soft[n] and not backed[n] then
 			a.CanCollide,a.CanQuery=true,true
 		elseif n=="Rootstock" then
-			hull(a,v(24,8,8)*k,cf(0,10*k,0)*angle(0,90),Enum.PartType.Cylinder)
+			hull(a,v(12,8.6,8.6)*k,cf(-.25*k,4*k,-.4*k)*angle(0,90),Enum.PartType.Cylinder)
+			hull(a,v(10,6,6)*k,cf(1.4*k,12*k,0)*angle(0,90),Enum.PartType.Cylinder)
+			hull(a,v(13,5,5)*k,cf(-.7*k,21*k,-.3*k)*angle(0,90),Enum.PartType.Cylinder)
 			-- Match the seven splayed Blender roots, including the low tips.
 			for j=0,6 do
 				local yaw=j*math.pi*2/7
 				local rot=CFrame.Angles(0,yaw,0)
 				hull(a,v(4,2.95,2.45)*k,rot*cf(4*k,.92*k,0))
-				hull(a,v(3.4,1.32,1.6)*k,rot*cf(7*k,.34*k,-.64*k))
+				local tip=({v(9,-.2,.6),v(6.8,-.2,-7.4),v(-1.7,-.2,-10.9),v(-7.8,-.2,-4.5),v(-9.3,-.2,3.7),v(-3.2,-.2,10.5),v(5.1,-.2,7.4)})[j+1]
+				local start=rot*v(5,.63,-.76)
+				hull(a,v(1.6,1.35,(tip-start).Magnitude+.28)*k,cf((start+tip)*(.5*k))*CFrame.lookAt(Vector3.zero,tip-start))
 			end
 		elseif n=="Geode" or n=="Basalt" or n=="Bank" then
 			hull(a,a.Size,CFrame.identity)
 		elseif n=="Ruin" and a.Size.Y==6 then
+			a.CanCollide,a.CanQuery=true,true
 			hull(a,v(4.2,16,4.4),cf(0,5,0))
 		elseif n=="Ruin" then
 			a.CanCollide,a.CanQuery=true,true
@@ -549,8 +581,10 @@ local function build(run,def,rng)
 			hull(a,v(2.25,4.4,2.25),cf(0,1.1,0))
 		elseif n=="Moonwell" then
 			a.CanCollide,a.CanQuery=true,true
+		elseif a:GetAttribute("Kind")=="Bluff0" then
+			hull(a,v(1.08,1.08,1.15)*k,CFrame.identity)
 		elseif a:GetAttribute("Kind")=="Arcade" then
-			hull(a,v(4.35,14,4.25)*k,cf(0,7*k,0))
+			hull(a,v(4.35,18,4.25)*k,cf(0,9*k,0))
 		end
 	end
 	local finish=gem(v(prevX,3,prevZ-6),"FFDD75",2)

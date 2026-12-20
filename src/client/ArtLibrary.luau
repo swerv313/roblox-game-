@@ -122,9 +122,11 @@ function methods:own(obj)
 	table.insert(self.objects,obj)
 	return obj
 end
+-- Studio GLB imports face the opposite horizontal direction from the packed Blender kits.
+local importedBasis=CFrame.Angles(0,math.pi,0)
 function methods:align(part,frame)
 	local shift=part:GetAttribute("AnchorShift")
-	part.CFrame=if shift then frame*CFrame.new(shift*part.Size) else frame
+	part.CFrame=if shift then frame*CFrame.new(shift*part.Size)*importedBasis else frame
 end
 function methods:asset(group,key,build,options)
 	-- Serialize creation. A rejected item cannot suppress later assets.

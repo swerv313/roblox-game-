@@ -1,5 +1,13 @@
 # Changes
 
+## Team Create 53 · Forest paths and native scenery alignment
+
+The GLB import turned local X and Z around. Applying the Blender origin alone left trunks and stonework displaced from their server collision. ArtLibrary now corrects the rotation for native templates only. Studio Edit test `tests/native_alignment.studio.lua` compares source vertices to imported geometry at unit scale. Maximum nearest-vertex error across 17 meshes fell from 8.312 to 0.014 studs. This checks geometry, not materials or every collision face.
+
+ForestMap reserves the trail before planting trees, keeps the spring clear, aligns both bridge landings and gate approaches, and backs hard scenery with solids by default. Trunks have stepped collision and seven roots matched to Blender tips. ForestArt uses the path direction for pavers and dresses both wall faces without overlapping arch kits. Ground cover, particles and portal effects remain passable.
+
+Studio checks passed for six Forest seeds including path sweeps, gate release and cave walls. Ruins passed six gates, 1,312 wall casts, 1,252 floor/riser samples and 290 rail casts. The isolated service completed 24 runs with unique receipts. Live Studio entry and exit alternated between arenas with no mismatched mesh IDs. Walking into the east spawn tree stopped the character near world X 918 on both visits. Retry and Next UI clicks, complete live clears and physical mobile tests remain unverified in this pass. No data, rewards or travel changes.
+
 ## Team Create 51 · native Blender scenery
 
 Integrated 17 owner-imported MeshParts, restored Blender origins, added Rojo template checks and recorded [native retry and transition measurements](NATIVE_RESULTS.md).

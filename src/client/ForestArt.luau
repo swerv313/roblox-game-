@@ -75,7 +75,7 @@ local function dress(a)
 		elseif key=="Masonry" then
 			for j=0,2 do
 				for k=-1,1 do
-					add("Flag0",frame*cf(v(3.48*k+j%2*.47,j*2.14,0)*scale),v(3.86,2.62,2.28)*scale)
+					add("Flag0",frame*cf(v(3.48*k+j%2*.24,j*2.93,0)*scale)*CFrame.Angles(math.pi/2,0,0),v(3.45*scale.X,1.05,3.12*scale.Y))
 				end
 			end
 			return
@@ -89,10 +89,10 @@ local function dress(a)
 		if key=="Bluff0" then obj.Color=Color3.fromRGB(166,195,206) end
 		if key=="Mycena" then obj.Color=Color3.fromRGB(116,204,238) end
 		if key=="Flag0" then
-			obj.Color=Color3.fromRGB(171+hash%32,184+hash%30,193+hash%27)
+			obj.Color=Color3.fromRGB(224+hash%29,226+hash%26,231+hash%23)
 			if replace then
-				obj.Size*=v(.86,.72,.82)
-				obj.CFrame*=turn(hash%4*math.pi/2+hash%11*.069)
+				obj.Size=v(scale.X,.61,scale.Z)
+				obj.CFrame*=turn(hash%2*math.pi)
 			end
 		end
 		if p.Z < -470 and key~="Crest" then obj.Color=Color3.new(obj.Color.R*.95,obj.Color.G*.69,obj.Color.B*.96) end
@@ -102,7 +102,7 @@ local function dress(a)
 		a:SetAttribute("ArtPlaced",true)
 	end
 	if n=="Paver" then
-		add("Flag"..hash%3,p*cf(0,.06,0),s,true)
+		add("Flag"..hash%3,p,s,true)
 	elseif n=="Geode" or n=="Bank" or n=="Basalt" then
 		add("Bluff"..suffix,p,s,true)
 		if n=="Geode" then add("Drape",p*cf(0,s.Y*.44,s.Z*.39),1.55) end
@@ -129,16 +129,14 @@ local function dress(a)
 		add("Drape",frame*cf(0,14,2.1),1.3)
 	elseif n=="Standard" then
 		add("Crest",p*cf(0,0,.22),1)
-	elseif n=="Seal" then
-		add("Halo",p*cf(0,0,1),.86)
 	elseif n=="Pier" then
-		add("Arcade",p*cf(0,-5,0)*turn(if a:GetAttribute("Side")==1 then math.pi else 0),1.16)
 		add("Drape",p*cf(0,10,2.6),.89)
 	elseif n=="Rampart" then
-		for j=0,1 do
-			add("Masonry",p*cf(0,(-.2+.4*j)*s.Y,4.65),v(s.X/11,s.Y/14,1))
+		for _,side in {-1,1} do
+			local face=p*turn(if side==1 then 0 else math.pi)
+			add("Masonry",face*cf(0,-s.Y*.205,4.46),v(s.X/11,s.Y/10,.48))
+			add("Drape",face*cf(0,s.Y*.52,4.99),.95)
 		end
-		add("Drape",p*cf(0,s.Y*.52,5.7),.95)
 	elseif n=="ForestRelic" then
 		local tag=a:GetAttribute("Kind")
 		if not tag then return end
@@ -150,6 +148,8 @@ local function dress(a)
 		add("Crest",frame*cf(0,7,-3.2),1.8)
 	elseif n=="Coping" and hash%3==0 then
 		add("Drape",p,.48)
+	elseif n=="Cliff" then
+		add("Bluff0",p,v(s.X*1.16,s.Y*1.12,s.Z*1.32))
 	elseif n=="Crag" then
 		add("Drape",p*cf(4.1,s.Y/2,0)*turn(1.57),.97)
 	end

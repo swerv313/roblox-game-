@@ -40,6 +40,15 @@ local function run(seed)
 	 check(a.Position,v(1.6,1.7,1.6),{["Plinth hull"]=true})
 	 end
 	end
+	-- Sweep the walking corridor after opening gates, including the bridge landings.
+	local trail={}
+	for _,a in world:GetChildren() do
+		if a.Name=="Worn earth" or a.Name=="Causeway" then table.insert(trail,a) end
+		if a.Name=="Rampart" or a.Name=="Pier" or a.Name=="Cliff" or a.Name=="Cave lining" or a.Name=="Crag" or a.Name=="Ruin" or a.Name=="Parapet" then
+			assert(a.CanCollide and a.CanQuery,a.Name)
+		end
+	end
+	table.sort(trail,function(a,b) return a.Position.Z>b.Position.Z end)
 	local rules=require(src.DungeonRules)
 	local perimeter=RaycastParams.new()
 	perimeter.FilterType=Enum.RaycastFilterType.Include
@@ -76,6 +85,18 @@ local function run(seed)
 	 check(c,v(37,5,6),{["Briar veil"]=true})
 	 end
 	end
+	for j,a in trail do
+		local p=a.Position
+		local q=if j==1 then p else trail[j-1].Position
+		for step=1,4 do
+			local at=q:Lerp(p,step/4)
+			local h=math.max(0,at.Y+1)
+			local pos=v(at.X,math.max(0,h-.65)+3.4,at.Z)
+			check(pos,v(4.2,4.4,3),{Causeway=true})
+			local ground=world:Raycast(pos,v(0,-7,0),ray)
+			assert(ground and (ground.Instance.Name=="Forest floor" or ground.Instance.Name=="Causeway"),"Bad footing "..tostring(pos).." "..tostring(ground and ground.Instance))
+		end
+	end
 	for k,s in def.enemies do
 	 local m,_,pose=create(world,s,v(0,3,0))
 	 local a=m:FindFirstChild("Heartwood") or m:GetChildren()[2]
@@ -89,7 +110,7 @@ local function run(seed)
 	end
 	local count=#world:GetChildren()
 	world:Destroy() src:Destroy()
-	assert(#report==0,table.concat(report,", "))
+	assert(#report==0,table.concat(report,", "):sub(1,560))
 	assert(lamps==32 and trees>0 and rocks>0)
 	return "parts "..count.." lamps "..lamps.." overlaps "..#report.." "..table.concat(report,", "):sub(1,800)
 end

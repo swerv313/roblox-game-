@@ -25,11 +25,12 @@ Say “done for the day” to save your own handoff. Your next project chat star
 
 ## Tasks
 
-### swerv313-034 · Ruins bridge and wall repairs · In progress
+### swerv313-034 · Ruins bridge and wall repairs · Done
 - **Owner** RLGSwerve (@swerv313) · main and RNG DUNGEON · RuinsMap, geometry tests, changelog and release · Depends on TC68
 - 2026-12-20 15:41 UTC · Planned · Close exposed approaches, add moss and vines, clear paired statues. Observe full live transitions.
 - 2026-12-20 15:41 UTC · In progress · Observed live Forest clear to Next Arena on Ruins foundation. Measured first Warden pair at -718 overlapping -712 guard wall. Awaiting Retry before stopping Play.
 - 2026-12-20 15:44 UTC · In progress · Live Ruins clear → Retry landed on Ashlar. Forest clear → Next passed, Forest clear → Retry not selected. RuinsMap now backs the bend on both sides with solid stone, moss and vines; first paired bastions shifted 24 studs. Verified both sides visually, seven seeds including 246 wall rays per layout, 24 isolated clears. Syncing release.
+- 2026-12-20 15:45 UTC · Done · TC71 saved, edit scripts and all four files on main 3822936 verified. Builds and asset checks passed. See changelog for live test coverage. Ready for visual review.
 
 ### swerv313-033 · Arena spawn safety · Done
 - **Owner** RLGSwerve (@swerv313) · main and RNG DUNGEON · DungeonService, ForestHud, tests, changelog and release · Depends on TC53

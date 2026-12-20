@@ -1,4 +1,5 @@
 -- Area playtest. Environment changes are local to the participant.
+local art=require(script.Parent.ArtLibrary)
 local light=game:GetService("Lighting")
 local remote=game.ReplicatedStorage:WaitForChild("DungeonRun")
 local rgb=Color3.fromHex
@@ -216,11 +217,9 @@ return function(gui,top,bar,bag,resize,panel,label,button)
 				if id==a and folder then
 					stopClearance=cameraClearance(folder,player)
 					local ruins=selected=="overgrownRuins"
-					local unload=require(if ruins then script.Parent.ForestArt else script.Parent.RuinsArt)
-					unload(false)
-					if id~=a then return end
-					task.spawn(require(if ruins then script.Parent.RuinsArt else script.Parent.ForestArt),folder)
-					require(script.Parent.Twistwood)(folder)
+					local renderer=require(if ruins then script.Parent.RuinsArt else script.Parent.ForestArt)
+					local wood=require(script.Parent.Twistwood)
+					if id==a and folder.Parent then art.start(folder,renderer,wood) end
 				end
 			end)
 			oldTime=light.ClockTime
@@ -292,6 +291,7 @@ return function(gui,top,bar,bag,resize,panel,label,button)
 			end
 			music(c)
 		elseif action=="Result" then
+			art.stop()
 			if endScene then endScene() end
 			if sky then sky.StarCount,sky.CelestialBodiesShown=stars,bodies sky=nil end
 			if stopClearance then stopClearance() stopClearance=nil end

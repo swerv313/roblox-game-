@@ -159,6 +159,11 @@ local catalog = require(server.Catalog)
 local data = require(server.PlayerDataService)
 local currency = require(server.CurrencyService)
 local config = require(server.StorageConfig)
+local role = if typeof(server)=="Instance" then server:FindFirstChild("BuildRole") else nil
+if role then
+	assert(role:IsA("StringValue") and (role.Value=="Lobby" or role.Value=="Forest"))
+	assert(game.PlaceId==0 and game:GetService("RunService"):IsStudio() and config.mode=="Memory","Offline preview only")
+end
 local okStore, adapter = pcall(require(server.RobloxStore),config,data)
 if not okStore then
 	warn("[Dungeon RNG] Storage disabled by configuration", adapter)
@@ -173,7 +178,7 @@ local boosts = {}
 engine.testBoosts = boosts
 local channel = protocol.channel
 assert(not storage:FindFirstChild(channel) and not storage:FindFirstChild("DungeonSession") and not storage:FindFirstChild("DungeonTuning"), "Duplicate startup")
-require(server.Lobby)()
+if not role or (role:IsA("StringValue") and role.Value=="Lobby") then require(server.Lobby)() end
 local remote = Instance.new("RemoteEvent")
 remote.Name = "DungeonSession"
 
@@ -869,12 +874,12 @@ return Rules
           <string name="Source"><![CDATA[-- Solo, server-owned route. A client can only start or leave its own session.
 local Players=game:GetService("Players")
 local Http=game:GetService("HttpService")
-local forest=require(script.Parent.DungeonConfig)
-local ruins=require(script.Parent.RuinsConfig)
-local buildRuins=require(script.Parent.RuinsMap)
-local combat=require(script.Parent.RuinsCombat)
+local forest=if script.Parent:FindFirstChild("DungeonConfig") then require(script.Parent.DungeonConfig) else nil
+local ruins=if script.Parent:FindFirstChild("RuinsConfig") then require(script.Parent.RuinsConfig) else nil
+local buildRuins=if script.Parent:FindFirstChild("RuinsMap") then require(script.Parent.RuinsMap) else nil
+local combat=if script.Parent:FindFirstChild("RuinsCombat") then require(script.Parent.RuinsCombat) else nil
 local rules=require(script.Parent.DungeonRules)
-local map=require(script.Parent.ForestMap)
+local map=if script.Parent:FindFirstChild("ForestMap") then require(script.Parent.ForestMap) else nil
 local drop=require(script.Parent.AbilityService).drop
 local v=Vector3.new
 local function prompt(part,action,title,callback)
@@ -1134,16 +1139,18 @@ return function(engine,canAct,send,refresh,fx,arena,stats)
 			finish(r,"Entry failed")
 		end
 	end
+	if script.Parent:FindFirstChild("Lobby") then
 	local portal=workspace.Phase01Courtyard.TrailMap
 	prompt(portal,"Inspect","Forgotten Forest",function(p)
 		local root=p.Character and p.Character:FindFirstChild("HumanoidRootPart")
 		if root and not runs[p] and (root.Position-portal.Position).Magnitude<=10 then remote:FireClient(p,"Preview") end
 	end)
+	end
 	remote.OnServerEvent:Connect(function(p,action,id,...)
 		if select("#",...)>0 or os.clock()<(rate[p] or 0) then return end
 		rate[p]=os.clock()+0.45
-		if action=="Enter" and id==forest.id then enter(p,forest)
-		elseif action=="Enter" and id==ruins.id then enter(p,ruins)
+		if action=="Enter" and forest and id==forest.id then enter(p,forest)
+		elseif action=="Enter" and ruins and id==ruins.id then enter(p,ruins)
 		elseif action=="Leave" and runs[p] and runs[p].id==id then finish(runs[p],"Left early") end
 	end)
 	remote.Parent=game.ReplicatedStorage
@@ -1253,7 +1260,7 @@ return function(engine,canAct,send,refresh,fx,arena,stats)
 			remote:FireClient(p,"Progress",r.index,n,fighting,needsRune,title,shield)
 		end
 	end
-	return {incoming=combat.incoming,get=function(p) return runs[p] end,allowed=allowed,
+	return {incoming=combat and combat.incoming,get=function(p) return runs[p] end,allowed=allowed,
 		kill=function(r,e)
 			e.model:Destroy()
 			r.total.kills+=1
@@ -1513,7 +1520,8 @@ function EnemyService.new(config,fx,stats,guid,clear)
 		display(slot.hp,slot.state)
 		model:SetAttribute("State",slot.state)
 	end
-	for _,v in config.spawns do
+	local role=script.Parent:FindFirstChild("BuildRole")
+	for _,v in (if role and role.Value=="Forest" then {} else config.spawns) do
 		local spec=config.enemies[v[1]]
 		local height=if spec.kind=="slime" then 1.55 elseif spec.kind=="dummy" and v[2]==19 then 3.2 else 2.9
 		local slot={spec=spec,home=Vector3.new(v[2],height,v[3])}
@@ -1805,10 +1813,17 @@ local function create(catalog, data, currency, adapter, nextId, sample)
 		end)
 	end
 	-- Internal only. The live encounter seals its death before invoking this transaction.
-	local function reward(owner,receipt,spec,dropId)
+	local function reward(owner,receipt,spec,dropId,arrival)
 		if spec.guaranteed and not pool.byId[dropId] then return nil,"Missing clear gear" end
 		local result={}
 		local saved,reason=profiles.update(owner,function(p)
+			-- Offline transfer pilot. Bind the clear and the grant to the same draft.
+			if arrival or (p.pilotRun and spec.guaranteed) then
+				local run=p.pilotRun
+				if not run or not arrival or not spec.guaranteed or run.settled or run.generation~=arrival.generation
+					or run.id~=arrival.run or receipt~=run.id..".exit" then return "Invalid settlement" end
+				run.settled=true
+			end
 			if table.find(p.receipts,receipt) then return "Already rewarded" end
 			assert(type(receipt)=="string" and #receipt>0 and spec.kind~="dummy")
 			assert(currency.valid(spec.xp) and spec.xp>0)
@@ -2563,7 +2578,7 @@ local function new(adapter,validate,fresh,migrate)
 		notify(s,"Data unavailable")
 	end
 	local function accessible(s)
-		if not s or not s.profile or s.lost or s.closing then return false end
+		if not s or not s.profile or s.lost or s.frozen or s.closing then return false end
 		if persistent and adapter.now()>=s.lock.expires-15 then
 			if adapter.now()>=s.lock.expires then invalidate(s) else notify(s,"Save delayed") end
 			return false
@@ -2584,14 +2599,22 @@ local function new(adapter,validate,fresh,migrate)
 	end
 
 	local flush
-	local function open(id)
+	local function open(id,expected)
+		if expected and not persistent then return nil,"No persistent store" end
 		if sessions[id] then return nil,"Session already open" end
 		local s = {id=id,turn=0,opening=true}
 		sessions[id]=s
 		notify(s,"Loading profile")
 		local ok, profile, lock = pcall(function()
 			if persistent then
-				return adapter.acquire(id,function(raw) return prepare(id,raw) end)
+				return adapter.acquire(id,function(raw)
+					local p=prepare(id,raw)
+					if expected or (type(p.transfer)=="table" and p.transfer.kind=="pilot1") then p.transfer=nil end
+					if expected then
+						p.pilotRun=if expected.destination=="Forest" then {id=expected.run,generation=expected.generation,settled=false} else nil
+					end
+					return p
+				end,expected)
 			end
 			local p=prepare(id,adapter.read(id))
 			adapter.write(id,copy(p))
@@ -2701,8 +2724,38 @@ local function new(adapter,validate,fresh,migrate)
 			end
 		end
 	end
+	-- Stage 3 only. Hold the lease until departure. Never thaw on an ambiguous save.
+	local function checkpoint(id,generation,destination,expires,run)
+		local s=sessions[id]
+		if not persistent or not accessible(s) or s.busy or s.saving then return nil,"busy" end
+		if type(run)~="string" or #run==0 or #run>55 or type(generation)~="string" or generation=="" or type(destination)~="string" or destination==""
+			or not (expires>adapter.now() and expires<=adapter.now()+120) then return nil,"invalid" end
+		s.frozen=generation
+		s.profile.transfer={kind="pilot1",run=run,generation=generation,destination=destination,expires=expires}
+		s.turn+=1
+		s.dirty=true
+		if not flush(id,false) or sessions[id]~=s or s.closing or s.lost or s.dirty or adapter.now()>=expires then
+			return nil,"unconfirmed"
+		end
+		return {run=run,generation=generation,destination=destination,revision=s.lock.revision}
+	end
+	local function cancel(id,generation)
+		local s=sessions[id]
+		if not s or not generation or s.frozen~=generation or s.closing or s.saving or s.lost then return false end
+		s.profile.transfer=nil
+		s.turn+=1
+		s.dirty=true
+		if not flush(id,false) or sessions[id]~=s or s.closing or s.lost or s.dirty then return false end
+		s.frozen=nil
+		return accessible(s)
+	end
 	local function close(id) return flush(id,true) end
 	return {
+		checkpoint=checkpoint,cancel=cancel,
+		departing=function(id,generation)
+			local s=sessions[id]
+			return s and generation and s.frozen==generation and not s.closing and not s.lost and adapter.now()<s.lock.expires
+		end,
 		open=open, update=update, close=close, tick=tick,
 		ready=function(id) return accessible(sessions[id]) end,
 		onStatus=function(fn) listener=fn end,
@@ -3606,12 +3659,13 @@ local function new(config, io)
 		return nil,"delayed"
 	end
 
-	local function acquire(id, prepare)
+	local function acquire(id, prepare, expected)
 		local token, op = io.guid(), io.guid()
 		local record, issue = attempt(id,op,function(old,now)
 			local rev, profile = 0,nil
 			if old~=nil then
 				if validRecord(old) then
+					if old.operation==op and old.token==token then return old end
 					if old.token and old.token~=token and old.expires>now then return nil,"locked" end
 					rev,profile = old.revision,old.profile
 				elseif type(old)=="table" and old.version==1 and old.format==nil
@@ -3620,6 +3674,11 @@ local function new(config, io)
 				else
 					return nil,"invalid"
 				end
+			end
+			if expected then
+				local t=profile and profile.transfer
+				if not t or t.kind~="pilot1" or t.run~=expected.run or profile.owner~=id or t.generation~=expected.generation or t.destination~=expected.destination
+					or t.expires<=now or rev<expected.revision then return nil,"stale" end
 			end
 			return {format=1,revision=rev+1,token=token,operation=op,
 				expires=now+config.leaseSeconds,profile=prepare(profile)}
@@ -3715,21 +3774,75 @@ return table.freeze({
 ]]></string>
         </Properties>
       </Item>
+      <Item class="ModuleScript" referent="28">
+        <Properties>
+          <string name="Name">TransferService</string>
+          <string name="Source"><![CDATA[-- Offline stage 3 prototype. No listeners, external services or client-supplied destinations.
+-- atomic(key, transform) must serialize writes and return the committed value or nil.
+return function(profiles, atomic, now, environment)
+	assert(environment=="Development")
+	local function write(key,fn)
+		local ok,value=pcall(atomic,key,fn)
+		if ok then return value end
+		return nil
+	end
+	local function prepare(user,run,generation,destination,reservation)
+		assert(user>0 and run~="" and generation~="" and reservation~="")
+		assert(destination=="Forest" or destination=="Lobby")
+		local expires=now()+90
+		local proof,issue=profiles.checkpoint(user,generation,destination,expires,run)
+		if not proof then return nil,issue end
+		local ok,t=pcall(atomic,generation,function(old)
+			if old or now()>=expires then return nil end
+			return {proof=proof,environment=environment,user=user,run=run,reservation=reservation,expires=expires}
+		end)
+		if ok and t then return t end
+		-- Caller retries cancellation on unknown ticket writes before restoring input.
+		return nil,"registry"
+	end
+	local function cancel(user,generation)
+		-- May invalidate a pending arrival only while holding its frozen source lease.
+		if not profiles.departing(user,generation) then return false end
+		local t=write(generation,function(old)
+			if old and old.user~=user then return nil end
+			return {cancelled=true,user=user}
+		end)
+		return t and t.cancelled and profiles.cancel(user,generation)
+	end
+	local function arrive(user,run,generation,destination,reservation,job)
+		if type(job)~="string" or job=="" then return nil,"invalid" end
+		local t=write(generation,function(old)
+			if not old or old.cancelled or old.user~=user or old.environment~=environment or old.run~=run
+				or old.reservation~=reservation or old.proof.destination~=destination or old.expires<=now()
+				or (old.job and old.job~=job) then return nil end
+			local value=table.clone(old)
+			value.job=job
+			return value
+		end)
+		if not t then return nil,"denied" end
+		-- Same job can retry while the source is releasing its lease.
+		return profiles.open(user,t.proof)
+	end
+	return {prepare=prepare,cancel=cancel,arrive=arrive}
+end
+]]></string>
+        </Properties>
+      </Item>
     </Item>
   </Item>
-  <Item class="StarterPlayer" referent="28">
+  <Item class="StarterPlayer" referent="29">
     <Properties>
       <string name="Name">StarterPlayer</string>
     </Properties>
-    <Item class="StarterPlayerScripts" referent="29">
+    <Item class="StarterPlayerScripts" referent="30">
       <Properties>
         <string name="Name">StarterPlayerScripts</string>
       </Properties>
-      <Item class="Folder" referent="30">
+      <Item class="Folder" referent="31">
         <Properties>
           <string name="Name">DungeonClient</string>
         </Properties>
-        <Item class="ModuleScript" referent="31">
+        <Item class="ModuleScript" referent="32">
           <Properties>
             <string name="Name">AdminPanel</string>
             <string name="Source"><![CDATA[--!nonstrict
@@ -3864,7 +3977,193 @@ end
 ]]></string>
           </Properties>
         </Item>
-        <Item class="LocalScript" referent="32">
+        <Item class="ModuleScript" referent="33">
+          <Properties>
+            <string name="Name">ArtLibrary</string>
+            <string name="Source"><![CDATA[-- One owner per local run. Templates are immutable and cloned per streamed anchor.
+local service=game:GetService("AssetService")
+local studio=game:GetService("RunService"):IsStudio()
+local api={}
+local generation=0
+local busy=false
+local current
+local counters={created=0,live=0,peak=0,baked=0,native=0,failed=0,retained=0}
+-- Keep a bounded working set of immutable content for rapid retries.
+-- No Instance, connection or EditableObject may be held by this cache.
+local cache={}
+local count=0
+local serial=0
+local function report()
+	if studio then
+		for k,v in counters do script:SetAttribute(k,v) end
+		script:SetAttribute("cached",count)
+		script:SetAttribute("active",current~=nil)
+		script:SetAttribute("connections",if current then #current.connections else 0)
+	end
+end
+local function cachePut(key,content)
+	if not current or not content or content.SourceType~=Enum.ContentSourceType.Opaque then return end
+	if count>=24 then table.clear(cache) count=0 end
+	if not cache[key] then count+=1 end
+	cache[key]=content
+end
+local function release(edit)
+	if edit then edit:Destroy() counters.live-=1 end
+end
+local function track(edit)
+	assert(edit,"editable allocation unavailable")
+	counters.created+=1
+	counters.live+=1
+	counters.peak=math.max(counters.peak,counters.live)
+	return edit
+end
+local function bake(edit)
+	local ok,status,content=pcall(service.CreateDataModelContentAsync,service,Content.fromObject(edit))
+	if ok and status==Enum.CreateContentResult.Success and content and content.SourceType==Enum.ContentSourceType.Opaque then
+		counters.baked+=1
+		return content
+	end
+end
+local function native(group,key)
+	local templates=script.Parent:FindFirstChild("NativeArt")
+	local kit=templates and templates:FindFirstChild(group)
+	local m=kit and kit:FindFirstChild(key)
+	if m and m:IsA("MeshPart") and m.MeshContent.SourceType==Enum.ContentSourceType.Uri and m.MeshId~="" then
+		counters.native+=1
+		return m:Clone()
+	end
+end
+local function close(s)
+	if not s or s.closed then return end
+	s.closed=true
+	for _,c in s.connections do c:Disconnect() end
+	for _,a in s.objects do a:Destroy() end
+	for _,e in s.retained do release(e) counters.retained-=1 end
+	if s.restoreSky then s.restoreSky() end
+	table.clear(s.retained)
+	table.clear(s.objects)
+	table.clear(s.connections)
+	if current==s then
+		current=nil
+		serial+=1
+		local ticket=serial
+		task.delay(15,function()
+			if ticket==serial and not current then table.clear(cache) count=0 report() end
+		end)
+	end
+	report()
+end
+function api.stop()
+	generation+=1
+	close(current)
+end
+function api.inspect()
+	if studio then
+		local c=table.clone(counters)
+		c.active=current~=nil
+		c.connections=if current then #current.connections else 0
+		return c
+	end
+end
+local methods={}
+function methods:alive()
+	return not self.closed and self.folder.Parent~=nil
+end
+function methods:connect(signal,fn)
+	if self:alive() then
+		local c=signal:Connect(fn)
+		table.insert(self.connections,c)
+		return c
+	end
+end
+function methods:own(obj)
+	if not self:alive() then obj:Destroy() error("run ended") end
+	table.insert(self.objects,obj)
+	return obj
+end
+function methods:asset(group,key,build,options)
+	-- Serialize creation. A rejected item cannot suppress later assets.
+	local edit,part
+	local ok,err=pcall(function()
+		part=native(group,key)
+		if not part then
+			local token=group.."/"..key
+			local data=cache[token]
+			if not data then
+				edit=track(service:CreateEditableMesh())
+				build(edit)
+				data=bake(edit)
+				cachePut(token,data)
+			end
+			if data then
+				part=service:CreateMeshPartAsync(data,options or {CollisionFidelity=Enum.CollisionFidelity.Box,RenderFidelity=Enum.RenderFidelity.Automatic})
+			else
+				-- Compatibility path for unavailable or exhausted opaque storage.
+				local success,fixed=pcall(function()
+					return service:CreateEditableMeshAsync(Content.fromObject(edit),{FixedSize=true})
+				end)
+				if success and fixed then track(fixed) release(edit) edit=fixed end
+				part=service:CreateMeshPartAsync(Content.fromObject(edit))
+				if self:alive() then
+					table.insert(self.retained,edit)
+					counters.retained+=1
+					edit=nil
+				end
+			end
+		end
+		part.Name=key
+		part.CanTouch,part.CanCollide,part.CanQuery,part.Anchored=false,false,false,true
+		pcall(function() part.DoubleSided=true end)
+		self:own(part)
+	end)
+	release(edit)
+	if ok then return part end
+	if part then part:Destroy() end
+	if self:alive() then counters.failed+=1 warn("Art unavailable",key,err) end
+end
+function methods:image(name,size,paint)
+	local key="image/"..name
+	if cache[key] then return cache[key] end
+	local edit,content
+	local ok,err=pcall(function()
+		edit=track(service:CreateEditableImage({Size=size}))
+		paint(edit)
+		content=bake(edit)
+		cachePut(key,content)
+		if not content and self:alive() then
+			content=Content.fromObject(edit)
+			table.insert(self.retained,edit)
+			counters.retained+=1
+			edit=nil
+		end
+	end)
+	release(edit)
+	if not ok and self:alive() then counters.failed+=1 warn("Art texture unavailable",err) end
+	return content
+end
+function api.start(folder,renderer,wood)
+	api.stop()
+	local id=generation
+	while busy and id==generation do task.wait() end
+	if id~=generation or not folder.Parent then return end
+	local s=setmetatable({folder=folder,connections={},objects={},retained={}},{__index=methods})
+	current=s
+	s:connect(folder.AncestryChanged,function() if not folder.Parent then close(s) end end)
+	busy=true
+	for _,render in {renderer,wood} do
+		if not s:alive() then break end
+		local ok,err=pcall(render,folder,s)
+		if not ok and s:alive() then warn("Arena presentation",err) counters.failed+=1 end
+	end
+	busy=false
+	report()
+	if studio and s:alive() then folder:SetAttribute("KitReady",true) end
+end
+return api
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="LocalScript" referent="34">
           <Properties>
             <string name="Name">Bootstrap</string>
             <string name="Source"><![CDATA[--!strict
@@ -3880,7 +4179,7 @@ print("[Dungeon RNG][Client] Ready | protocol " .. ready.Value)
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="33">
+        <Item class="ModuleScript" referent="35">
           <Properties>
             <string name="Name">CombatClient</string>
             <string name="Source"><![CDATA[--!nonstrict
@@ -4055,7 +4354,7 @@ end
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="34">
+        <Item class="ModuleScript" referent="36">
           <Properties>
             <string name="Name">CombatEffects</string>
             <string name="Source"><![CDATA[--!nonstrict
@@ -4226,7 +4525,7 @@ end}
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="35">
+        <Item class="ModuleScript" referent="37">
           <Properties>
             <string name="Name">ForestArt</string>
             <string name="Source"><![CDATA[-- Generated by forest_kit.py from forest_render.lua. Local decoration only.
@@ -4239,14 +4538,15 @@ local kit={
 {"Arcade","6A7176727A8184878496AD405C6571719B3C487635336343","eHgBiSh5gBiSifgBhsifgBeUh5gBdueHgBdudhgBeUdhgBhsd7gQigiFgQigivgQh2ivgQeKiFgQdgd7gQdgdRgQeKdRgQh2d7iSigiFiSigiviSh2iviSeKiFiSdgd7iSdgdRiSeKdRiSh2eHifiSh5ifiSififhsififeUh5ifdueHifdudhifeUdhifhseeihiShiihiSiFihhviFiheRhiihdueeihdud7iheRd7ihhveUiwighsiwigiSiwh6iSiweGhsiwdgeUiwdgduiweGduiwh6eUkyighskyigiSkyh6iSkyeGhskydgeUkydgdukyeGdukyh6eek_iShik_iSiFk_hviFk_eRhik_dueek_dud7k_eRd7k_hveelBiShilBiSiFlBhviFlBeRhilBdueelBdud7lBeRd7lBhveUlQighslQigiSlQh6iSlQeGhslQdgeUlQdgdulQeGdulQh6eUnSighsnSigiSnSh6iSnSeGhsnSdgeUnSdgdunSeGdunSh6eenfiShinfiSiFnfhviFnfeRhinfdueenfdud7nfeRd7nfhveenhiShinhiSiFnhhviFnheRhinhdueenhdud7nheRd7nhhveUnwighsnwigiSnwh6iSnweGhsnwdgeUnwdgdunweGdunwh6eUpyighspyigiSpyh6iSpyeGhspydgeUpydgdupyeGdupyh6eep_iShip_iSiFp_hviFp_eRhip_dueep_dud7p_eRd7p_hveeqBiShiqBiSiFqBhviFqBeRhiqBdueeqBdud7qBeRd7qBhveUqQighsqQigiSqQh6iSqQeGhsqQdgeUqQdgduqQeGduqQh6eUsSighssSigiSsSh6iSsSeGhssSdgeUsSdgdusSeGdusSh6eesfiShisfiSiFsfhviFsfeRhisfdueesfdud7sfeRd7sfhveeshiShishiSiFshhviFsheRhishdueeshdud7sheRd7shhveUswighsswigiSswh6iSsweGhsswdgeUswdgdusweGduswh6eUuyighsuyigiSuyh6iSuyeGhsuydgeUuydgduuyeGduuyh6eeu_iShiu_iSiFu_hviFu_eRhiu_dueeu_dud7u_eRd7u_hveHvBiSh5vBiSifvBhsifvBeUh5vBdueHvBdudhvBeUdhvBhsd7vQigiFvQigivvQh2ivvQeKiFvQdgd7vQdgdRvQeKdRvQh2d7xSigiFxSigivxSh2ivxSeKiFxSdgd7xSdgdRxSeKdRxSh2eHxfiSh5xfiSifxfhsifxfeUh5xfdueHxfdudhxfeUdhxfhsh0xkiDiAzIiDiCzahxiCzaePiAzId9h0xkd9hxxSePhxxShxhdxiiQhqzQiQhtzjh9htzjeDhqzQdwhdxidwhaxOeDhaxOh9ecx5iQepzniQesz7h9esz7eDepzndwecx5dweaxmeDeaxmh9eJyBiDeVzliDeXz2hxeXz2ePeVzld9eJyBd9eGxvePeGxvhxiCzQiDim0uiDis0-hxis0-ePim0ud9iCzQd9h7y_ePh7y_hxhrzTiQiT06iQia1Nh9ia1NeDiT06dwhrzTdwhkzBeDhkzBh9e20ZiQfe2AiQfl2Sh9fl2SeDfe2Adwe20Zdwev0HeDev0Hh9el0liDfJ2DiDfP2ThxfP2TePfJ2Dd9el0ld9ee0UePee0Uhxiq01iDjk2HiDju2Whxju2WePjk2Hd9iq01d9ig0mePig0mhxiU0-iQjU2YiQjf2oh9jf2oeDjU2YdwiU0-dwiJ0ueDiJ0uh9f22tiQg14IiQhA4Yh9hA4YeDg14Idwf22tdwfq2deDfq2dh9fo29iDgi4PiDgs4ehxgs4eePgi4Pd9fo29d9fe2uePfe2uhxjp2NiDk13PiDlD3ahxlD3aePk13Pd9jp2Nd9jc2BePjc2BhxjW2biQkq3jiQk53wh9k53weDkq3jdwjW2bdwjI2OeDjI2Oh9hX4uiQir52iQi66Dh9i66DeDir52dwhX4udwhJ4heDhJ4hh9hO5AiDia6CiDio6Ohxio6OePia6Cd9hO5Ad9hB40ePhB40hxd1gJireYgHiredgHimedgHiJeYgHiEd1gJiEdwgJiJdwgJimd0gaiteagYiteggYineggYiHeagYiCd0gaiCdugaiHdugaind5iqitegioitelioinelioiHegioiCd5iqiCd0iqiHd0iqind8i5irefi3ireki3imeki3iJefi3iEd8i5iEd3i5iJd3i5imd1kxireYkviredkvimedkviJeYkviEd1kxiEdwkxiJdwkximd0lCitealAiteglAineglAiHealAiCd0lCiCdulCiHdulCind5nSitegnQitelnQinelnQiHegnQiCd5nSiCd0nSiHd0nSind8nhirefnfireknfimeknfiJefnfiEd8nhiEd3nhiJd3nhimd1pZireYpXiredpXimedpXiJeYpXiEd1pZiEdwpZiJdwpZimd0pqiteapoitegpoinegpoiHeapoiCd0pqiCdupqiHdupqind5r6itegr4itelr4inelr4iHegr4iCd5r6iCd0r6iHd0r6ind8sJirefsHireksHimeksHiJefsHiEd8sJiEd3sJiJd3sJimd1uBireYt_iredt_imedt_iJeYt_iEd1uBiEdwuBiJdwuBimd0uSiteauQiteguQineguQiHeauQiCd0uSiCduuSiHduuSind5wiitegwgitelwginelwgiHegwgiCd5wiiCd0wiiHd0wiind8wxirefwvirekwvimekwviJefwviEd8wxiEd3wxiJd3wximeAxgigeFxKjBeTxWiveixKidejwii7eAw7igdewliddtwxivd7wljBddv9i7eAwWigeFwAjBeTwMiveiwAidejvYi7eAvyigdevciddtvnivd7vcjBdduzi7eAvNigeFu3jBeTvCiveiu3idejuOi7eAuoigdeuSiddtueivd7uSjBddtqi7eAuDigeFttjBeTt5iveittidejtFi7eAteigdetIiddttUivd7tIjBddsgi7eAs6igeFskjBeTsviveiskidejr7i7hogHiriLgJiriQgJimiQgJiJiLgJiEhogHiEhjgHiJhjgHimhmgYitiMgaitiSgainiSgaiHiMgaiChmgYiChggYiHhggYinhgioitiHiqitiMiqiniMiqiHiHiqiChgioiChbioiHhbioinhhi3iriEi5iriJi5imiJi5iJiEi5iEhhi3iEhci3iJhci3imhokviriLkxiriQkximiQkxiJiLkxiEhokviEhjkviJhjkvimhmlAitiMlCitiSlCiniSlCiHiMlCiChmlAiChglAiHhglAinhgnQitiHnSitiMnSiniMnSiHiHnSiChgnQiChbnQiHhbnQinhhnfiriEnhiriJnhimiJnhiJiEnhiEhhnfiEhcnfiJhcnfimhopXiriLpZiriQpZimiQpZiJiLpZiEhopXiEhjpXiJhjpXimhmpoitiMpqitiSpqiniSpqiHiMpqiChmpoiChgpoiHhgpoinhgr4itiHr6itiMr6iniMr6iHiHr6iChgr4iChbr4iHhbr4inhhsHiriEsJiriJsJimiJsJiJiEsJiEhhsHiEhcsHiJhcsHimhot_iriLuBiriQuBimiQuBiJiLuBiEhot_iEhjt_iJhjt_imhmuQitiMuSitiSuSiniSuSiHiMuSiChmuQiChguQiHhguQinhgwgitiHwiitiMwiiniMwiiHiHwiiChgwgiChbwgiHhbwginhhwviriEwxiriJwximiJwxiJiEwxiEhhwviEhcwviJhcwvimiAxgigiFxKjBiTxWiviixKidijwii7iAw7ighewlidhtwxivh7wljBhdv9i7iAwWigiFwAjBiTwMiviiwAidijvYi7iAvyighevcidhtvnivh7vcjBhduzi7iAvNigiFu3jBiTvCiviiu3idijuOi7iAuoigheuSidhtueivh7uSjBhdtqi7iAuDigiFttjBiTt5iviittidijtFi7iAteighetIidhttUivh7tIjBhdsgi7iAs6igiFskjBiTsviviiskidijr7i7","AAABAJAAAAJAIAABACAKAABAKAJAACADALAACALAKAADAEAMAADAMALAAEAFANAAEANAMAAFAGAOAAFAOANAAGAHAPAAGAPAOAAHAAAIAAHAIAPAAIAJARAAIARAQAAJAKASAAJASARAAKALATAAKATASAALAMAUAALAUATAAMANAVAAMAVAUAANAOAWAANAWAVAAOAPAXAAOAXAWAAPAIAQAAPAQAXAAQARAZAAQAZAYAARASAaAARAaAZAASATAbAASAbAaAATAUAcAATAcAbAAUAVAdAAUAdAcAAVAWAeAAVAeAdAAWAXAfAAWAfAeAAXAQAYAAXAYAfAAAAHAGAAGAFAEAAEADACAACABAAAAAAGAEAAEACAAAAfAYAZAAZAaAbAAbAcAdAAdAeAfAAfAZAbAAbAdAfAAgAhApAAgApAoAAhAiAqAAhAqApAAiAjArAAiArAqAAjAkAsAAjAsArAAkAlAtAAkAtAsAAlAmAuAAlAuAtAAmAnAvAAmAvAuAAnAgAoAAnAoAvAAoApAxAAoAxAwAApAqAyAApAyAxAAqArAzAAqAzAyAArAsA0AArA0AzAAsAtA1AAsA1A0AAtAuA2AAtA2A1AAuAvA3AAuA3A2AAvAoAwAAvAwA3AAwAxA5AAwA5A4AAxAyA6AAxA6A5AAyAzA7AAyA7A6AAzA0A8AAzA8A7AA0A1A9AA0A9A8AA1A2A-AA1A-A9AA2A3A_AA2A_A-AA3AwA4AA3A4A_AAgAnAmAAmAlAkAAkAjAiAAiAhAgAAgAmAkAAkAiAgAA_A4A5AA5A6A7AA7A8A9AA9A-A_AA_A5A7AA7A9A_ABABBBJBBABJBIBBBBCBKBBBBKBJBBCBDBLBBCBLBKBBDBEBMBBDBMBLBBEBFBNBBEBNBMBBFBGBOBBFBOBNBBGBHBPBBGBPBOBBHBABIBBHBIBPBBIBJBRBBIBRBQBBJBKBSBBJBSBRBBKBLBTBBKBTBSBBLBMBUBBLBUBTBBMBNBVBBMBVBUBBNBOBWBBNBWBVBBOBPBXBBOBXBWBBPBIBQBBPBQBXBBQBRBZBBQBZBYBBRBSBaBBRBaBZBBSBTBbBBSBbBaBBTBUBcBBTBcBbBBUBVBdBBUBdBcBBVBWBeBBVBeBdBBWBXBfBBWBfBeBBXBQBYBBXBYBfBBABHBGBBGBFBEBBEBDBCBBCBBBABBABGBEBBEBCBABBfBYBZBBZBaBbBBbBcBdBBdBeBfBBfBZBbBBbBdBfBBgBhBpCBgBpBoCBhBiBqCBhBqBpCBiBjBrCBiBrBqCBjBkBsCBjBsBrCBkBlBtCBkBtBsCBlBmBuCBlBuBtCBmBnBvCBmBvBuCBnBgBoCBnBoBvCBoBpBxCBoBxBwCBpBqByCBpByBxCBqBrBzCBqBzByCBrBsB0CBrB0BzCBsBtB1CBsB1B0CBtBuB2CBtB2B1CBuBvB3CBuB3B2CBvBoBwCBvBwB3CBwBxB5CBwB5B4CBxByB6CBxB6B5CByBzB7CByB7B6CBzB0B8CBzB8B7CB0B1B9CB0B9B8CB1B2B-CB1B-B9CB2B3B_CB2B_B-CB3BwB4CB3B4B_CBgBnBmCBmBlBkCBkBjBiCBiBhBgCBgBmBkCBkBiBgCB_B4B5CB5B6B7CB7B8B9CB9B-B_CB_B5B7CB7B9B_CCACBCJACACJCIACBCCCKACBCKCJACCCDCLACCCLCKACDCECMACDCMCLACECFCNACECNCMACFCGCOACFCOCNACGCHCPACGCPCOACHCACIACHCICPACICJCRACICRCQACJCKCSACJCSCRACKCLCTACKCTCSACLCMCUACLCUCTACMCNCVACMCVCUACNCOCWACNCWCVACOCPCXACOCXCWACPCICQACPCQCXACQCRCZACQCZCYACRCSCaACRCaCZACSCTCbACSCbCaACTCUCcACTCcCbACUCVCdACUCdCcACVCWCeACVCeCdACWCXCfACWCfCeACXCQCYACXCYCfACACHCGACGCFCEACECDCCACCCBCAACACGCEACECCCAACfCYCZACZCaCbACbCcCdACdCeCfACfCZCbACbCdCfACgChCpBCgCpCoBChCiCqBChCqCpBCiCjCrBCiCrCqBCjCkCsBCjCsCrBCkClCtBCkCtCsBClCmCuBClCuCtBCmCnCvBCmCvCuBCnCgCoBCnCoCvBCoCpCxBCoCxCwBCpCqCyBCpCyCxBCqCrCzBCqCzCyBCrCsC0BCrC0CzBCsCtC1BCsC1C0BCtCuC2BCtC2C1BCuCvC3BCuC3C2BCvCoCwBCvCwC3BCwCxC5BCwC5C4BCxCyC6BCxC6C5BCyCzC7BCyC7C6BCzC0C8BCzC8C7BC0C1C9BC0C9C8BC1C2C-BC1C-C9BC2C3C_BC2C_C-BC3CwC4BC3C4C_BCgCnCmBCmClCkBCkCjCiBCiChCgBCgCmCkBCkCiCgBC_C4C5BC5C6C7BC7C8C9BC9C-C_BC_C5C7BC7C9C_BDADBDJADADJDIADBDCDKADBDKDJADCDDDLADCDLDKADDDEDMADDDMDLADEDFDNADEDNDMADFDGDOADFDODNADGDHDPADGDPDOADHDADIADHDIDPADIDJDRADIDRDQADJDKDSADJDSDRADKDLDTADKDTDSADLDMDUADLDUDTADMDNDVADMDVDUADNDODWADNDWDVADODPDXADODXDWADPDIDQADPDQDXADQDRDZADQDZDYADRDSDaADRDaDZADSDTDbADSDbDaADTDUDcADTDcDbADUDVDdADUDdDcADVDWDeADVDeDdADWDXDfADWDfDeADXDQDYADXDYDfADADHDGADGDFDEADEDDDCADCDBDAADADGDEADEDCDAADfDYDZDDZDaDbDDbDcDdDDdDeDfDDfDZDbDDbDdDfDDgDhDpEDgDpDoEDhDiDqEDhDqDpEDiDjDrEDiDrDqEDjDkDsEDjDsDrEDkDlDtEDkDtDsEDlDmDuEDlDuDtEDmDnDvEDmDvDuEDnDgDoEDnDoDvEDoDpDxEDoDxDwEDpDqDyEDpDyDxEDqDrDzEDqDzDyEDrDsD0EDrD0DzEDsDtD1EDsD1D0EDtDuD2EDtD2D1EDuDvD3EDuD3D2EDvDoDwEDvDwD3EDwDxD5EDwD5D4EDxDyD6EDxD6D5EDyDzD7EDyD7D6EDzD0D8EDzD8D7ED0D1D9ED0D9D8ED1D2D-ED1D-D9ED2D3D_ED2D_D-ED3DwD4ED3D4D_EDgDnDmEDmDlDkEDkDjDiEDiDhDgEDgDmDkEDkDiDgED_D4D5FD5D6D7FD7D8D9FD9D-D_FD_D5D7FD7D9D_FEAEBEJAEAEJEIAEBECEKAEBEKEJAECEDELAECELEKAEDEEEMAEDEMELAEEEFENAEEENEMAEFEGEOAEFEOENAEGEHEPAEGEPEOAEHEAEIAEHEIEPAEIEJERAEIEREQAEJEKESAEJESERAEKELETAEKETESAELEMEUAELEUETAEMENEVAEMEVEUAENEOEWAENEWEVAEOEPEXAEOEXEWAEPEIEQAEPEQEXAEQEREZAEQEZEYAERESEaAEREaEZAESETEbAESEbEaAETEUEcAETEcEbAEUEVEdAEUEdEcAEVEWEeAEVEeEdAEWEXEfAEWEfEeAEXEQEYAEXEYEfAEAEHEGAEGEFEEAEEEDECAECEBEAAEAEGEEAEEECEAAEfEYEZGEZEaEbGEbEcEdGEdEeEfGEfEZEbGEbEdEfGEgEhEpAEgEpEoAEhEiEqAEhEqEpAEiEjErAEiErEqAEjEkEsAEjEsErAEkElEtAEkEtEsAElEmEuAElEuEtAEmEnEvAEmEvEuAEnEgEoAEnEoEvAEoEpExAEoExEwAEpEqEyAEpEyExAEqErEzAEqEzEyAErEsE0AErE0EzAEsEtE1AEsE1E0AEtEuE2AEtE2E1AEuEvE3AEuE3E2AEvEoEwAEvEwE3AEwExE5AEwE5E4AExEyE6AExE6E5AEyEzE7AEyE7E6AEzE0E8AEzE8E7AE0E1E9AE0E9E8AE1E2E-AE1E-E9AE2E3E_AE2E_E-AE3EwE4AE3E4E_AEgEnEmAEmElEkAEkEjEiAEiEhEgAEgEmEkAEkEiEgAE_E4E5DE5E6E7DE7E8E9DE9E-E_DE_E5E7DE7E9E_DFAFBFJBFAFJFIBFBFCFKBFBFKFJBFCFDFLBFCFLFKBFDFEFMBFDFMFLBFEFFFNBFEFNFMBFFFGFOBFFFOFNBFGFHFPBFGFPFOBFHFAFIBFHFIFPBFIFJFRBFIFRFQBFJFKFSBFJFSFRBFKFLFTBFKFTFSBFLFMFUBFLFUFTBFMFNFVBFMFVFUBFNFOFWBFNFWFVBFOFPFXBFOFXFWBFPFIFQBFPFQFXBFQFRFZBFQFZFYBFRFSFaBFRFaFZBFSFTFbBFSFbFaBFTFUFcBFTFcFbBFUFVFdBFUFdFcBFVFWFeBFVFeFdBFWFXFfBFWFfFeBFXFQFYBFXFYFfBFAFHFGBFGFFFEBFEFDFCBFCFBFABFAFGFEBFEFCFABFfFYFZHFZFaFbHFbFcFdHFdFeFfHFfFZFbHFbFdFfHFgFhFpBFgFpFoBFhFiFqBFhFqFpBFiFjFrBFiFrFqBFjFkFsBFjFsFrBFkFlFtBFkFtFsBFlFmFuBFlFuFtBFmFnFvBFmFvFuBFnFgFoBFnFoFvBFoFpFxBFoFxFwBFpFqFyBFpFyFxBFqFrFzBFqFzFyBFrFsF0BFrF0FzBFsFtF1BFsF1F0BFtFuF2BFtF2F1BFuFvF3BFuF3F2BFvFoFwBFvFwF3BFwFxF5BFwF5F4BFxFyF6BFxF6F5BFyFzF7BFyF7F6BFzF0F8BFzF8F7BF0F1F9BF0F9F8BF1F2F-BF1F-F9BF2F3F_BF2F_F-BF3FwF4BF3F4F_BFgFnFmBFmFlFkBFkFjFiBFiFhFgBFgFmFkBFkFiFgBF_F4F5FF5F6F7FF7F8F9FF9F-F_FF_F5F7FF7F9F_FGAGBGJEGAGJGIEGBGCGKEGBGKGJEGCGDGLEGCGLGKEGDGEGMEGDGMGLEGEGFGNEGEGNGMEGFGGGOEGFGOGNEGGGHGPEGGGPGOEGHGAGIEGHGIGPEGIGJGREGIGRGQEGJGKGSEGJGSGREGKGLGTEGKGTGSEGLGMGUEGLGUGTEGMGNGVEGMGVGUEGNGOGWEGNGWGVEGOGPGXEGOGXGWEGPGIGQEGPGQGXEGQGRGZEGQGZGYEGRGSGaEGRGaGZEGSGTGbEGSGbGaEGTGUGcEGTGcGbEGUGVGdEGUGdGcEGVGWGeEGVGeGdEGWGXGfEGWGfGeEGXGQGYEGXGYGfEGAGHGGEGGGFGEEGEGDGCEGCGBGAEGAGGGEEGEGCGAEGfGYGZGGZGaGbGGbGcGdGGdGeGfGGfGZGbGGbGdGfGGgGhGpCGgGpGoCGhGiGqCGhGqGpCGiGjGrCGiGrGqCGjGkGsCGjGsGrCGkGlGtCGkGtGsCGlGmGuCGlGuGtCGmGnGvCGmGvGuCGnGgGoCGnGoGvCGoGpGxCGoGxGwCGpGqGyCGpGyGxCGqGrGzCGqGzGyCGrGsG0CGrG0GzCGsGtG1CGsG1G0CGtGuG2CGtG2G1CGuGvG3CGuG3G2CGvGoGwCGvGwG3CGwGxG5CGwG5G4CGxGyG6CGxG6G5CGyGzG7CGyG7G6CGzG0G8CGzG8G7CG0G1G9CG0G9G8CG1G2G-CG1G-G9CG2G3G_CG2G_G-CG3GwG4CG3G4G_CGgGnGmCGmGlGkCGkGjGiCGiGhGgCGgGmGkCGkGiGgCG_G4G5DG5G6G7DG7G8G9DG9G-G_DG_G5G7DG7G9G_DHAHBHJAHAHJHIAHBHCHKAHBHKHJAHCHDHLAHCHLHKAHDHEHMAHDHMHLAHEHFHNAHEHNHMAHFHGHOAHFHOHNAHGHHHPAHGHPHOAHHHAHIAHHHIHPAHIHJHRAHIHRHQAHJHKHSAHJHSHRAHKHLHTAHKHTHSAHLHMHUAHLHUHTAHMHNHVAHMHVHUAHNHOHWAHNHWHVAHOHPHXAHOHXHWAHPHIHQAHPHQHXAHQHRHZAHQHZHYAHRHSHaAHRHaHZAHSHTHbAHSHbHaAHTHUHcAHTHcHbAHUHVHdAHUHdHcAHVHWHeAHVHeHdAHWHXHfAHWHfHeAHXHQHYAHXHYHfAHAHHHGAHGHFHEAHEHDHCAHCHBHAAHAHGHEAHEHCHAAHfHYHZHHZHaHbHHbHcHdHHdHeHfHHfHZHbHHbHdHfHHgHhHiFHiHhHkFHgHiHjFHjHiHkFHlHmHnGHnHmHpGHlHnHoGHoHnHpGHqHrHsDHsHrHuDHqHsHtDHtHsHuDHvHwHxHHxHwHzHHvHxHyHHyHxHzHH0H1H2FH2H1H4FH0H2H3FH3H2H4FH5H6H7GH7H6H9GH5H7H8GH8H7H9GH-H_IADIAH_ICDH-IAIBDIBIAICDIDIEIFHIFIEIHHIDIFIGHIGIFIHHIIIJIKFIKIJIMFIIIKILFILIKIMFINIOIWBINIWIVBIOIPIXBIOIXIWBIPIQIYBIPIYIXBIQIRIZBIQIZIYBIRISIaBIRIaIZBISITIbBISIbIaBITIUIcBITIcIbBIUINIVBIUIVIcBIVIWIeBIVIeIdBIWIXIfBIWIfIeBIXIYIgBIXIgIfBIYIZIhBIYIhIgBIZIaIiBIZIiIhBIaIbIjBIaIjIiBIbIcIkBIbIkIjBIcIVIdBIcIdIkBIdIeImBIdImIlBIeIfInBIeInImBIfIgIoBIfIoInBIgIhIpBIgIpIoBIhIiIqBIhIqIpBIiIjIrBIiIrIqBIjIkIsBIjIsIrBIkIdIlBIkIlIsBINIUITBITISIRBIRIQIPBIPIOINBINITIRBIRIPINBIsIlImFImInIoFIoIpIqFIqIrIsFIsImIoFIoIqIsFItIuI2EItI2I1EIuIvI3EIuI3I2EIvIwI4EIvI4I3EIwIxI5EIwI5I4EIxIyI6EIxI6I5EIyIzI7EIyI7I6EIzI0I8EIzI8I7EI0ItI1EI0I1I8EI1I2I-EI1I-I9EI2I3I_EI2I_I-EI3I4JAEI3JAI_EI4I5JBEI4JBJAEI5I6JCEI5JCJBEI6I7JDEI6JDJCEI7I8JEEI7JEJDEI8I1I9EI8I9JEEI9I-JGEI9JGJFEI-I_JHEI-JHJGEI_JAJIEI_JIJHEJAJBJJEJAJJJIEJBJCJKEJBJKJJEJCJDJLEJCJLJKEJDJEJMEJDJMJLEJEI9JFEJEJFJMEItI0IzEIzIyIxEIxIwIvEIvIuItEItIzIxEIxIvItEJMJFJGGJGJHJIGJIJJJKGJKJLJMGJMJGJIGJIJKJMGJNJOJWCJNJWJVCJOJPJXCJOJXJWCJPJQJYCJPJYJXCJQJRJZCJQJZJYCJRJSJaCJRJaJZCJSJTJbCJSJbJaCJTJUJcCJTJcJbCJUJNJVCJUJVJcCJVJWJeCJVJeJdCJWJXJfCJWJfJeCJXJYJgCJXJgJfCJYJZJhCJYJhJgCJZJaJiCJZJiJhCJaJbJjCJaJjJiCJbJcJkCJbJkJjCJcJVJdCJcJdJkCJdJeJmCJdJmJlCJeJfJnCJeJnJmCJfJgJoCJfJoJnCJgJhJpCJgJpJoCJhJiJqCJhJqJpCJiJjJrCJiJrJqCJjJkJsCJjJsJrCJkJdJlCJkJlJsCJNJUJTCJTJSJRCJRJQJPCJPJOJNCJNJTJRCJRJPJNCJsJlJmDJmJnJoDJoJpJqDJqJrJsDJsJmJoDJoJqJsDJtJuJ2AJtJ2J1AJuJvJ3AJuJ3J2AJvJwJ4AJvJ4J3AJwJxJ5AJwJ5J4AJxJyJ6AJxJ6J5AJyJzJ7AJyJ7J6AJzJ0J8AJzJ8J7AJ0JtJ1AJ0J1J8AJ1J2J-AJ1J-J9AJ2J3J_AJ2J_J-AJ3J4KAAJ3KAJ_AJ4J5KBAJ4KBKAAJ5J6KCAJ5KCKBAJ6J7KDAJ6KDKCAJ7J8KEAJ7KEKDAJ8J1J9AJ8J9KEAJ9J-KGAJ9KGKFAJ-J_KHAJ-KHKGAJ_KAKIAJ_KIKHAKAKBKJAKAKJKIAKBKCKKAKBKKKJAKCKDKLAKCKLKKAKDKEKMAKDKMKLAKEJ9KFAKEKFKMAJtJ0JzAJzJyJxAJxJwJvAJvJuJtAJtJzJxAJxJvJtAKMKFKGHKGKHKIHKIKJKKHKKKLKMHKMKGKIHKIKKKMHKNKOKPFKPKOKRFKNKPKQFKQKPKRFKSKTKUGKUKTKWGKSKUKVGKVKUKWGKXKYKZDKZKYKbDKXKZKaDKaKZKbDKcKdKeHKeKdKgHKcKeKfHKfKeKgHKhKiKjFKjKiKlFKhKjKkFKkKjKlFKmKnKoGKoKnKqGKmKoKpGKpKoKqGKrKsKtDKtKsKvDKrKtKuDKuKtKvDKwKxKyHKyKxK0HKwKyKzHKzKyK0HK1K2K3FK3K2K5FK1K3K4FK4K3K5F"},
 {"Mycena","B7F8FF258BDC8CEBFF","gIf_f4f4gBf4f4gBgIgIf_gIgTh0f4gDh2f4gDh2gIgTh0gIgchjgAgahjf4gUhjfxgLhjfvgDhjfxf9hjf4f6hjgAf9hjgIgDhjgPgLhjgRgUhjgPgahjgIhbh2gAhQh2fYgzh2e7gLh2ewfjh2e7fGh2fYe7h2gAfGh2gofjh2hFgLh2hQgzh2hFhQh2gohGiUgAg-iUfigpiUfNgLiUfFfuiUfNfYiUfifQiUgAfYiUgefuiUgzgLiUg7gpiUgzg-iUgegeingAgcinf2gVinfvgLinftgCinfvf7inf2f4ingAf7ingKgCingRgLingTgVingRgcingKhVf_fzhLgBfzhLgBf9hVf_f9hghFfzhXhHfzhXhHf9hghFf9hlg8f4hkg8fzhgg8fvhbg8fuhWg8fvhSg8fzhRg8f4hSg8f9hWg8gBhbg8gChgg8gBhkg8f9iLhHf4iFhHfghzhHfOhbhHfIhDhHfOgyhHfggrhHf4gyhHgQhDhHgihbhHgohzhHgiiFhHgQh_hZf4h6hZfmhthZfZhbhZfUhJhZfZg8hZfmg4hZf4g8hZgKhJhZgXhbhZgchthZgXh6hZgKhnhkf4hlhkfyhhhkfuhbhkfshVhkfuhRhkfyhQhkf4hRhkf-hVhkgChbhkgEhhhkgChlhkf-fPf_gjfJgBgjfJgBgqfPf_gqfagwgjfUgygjfUgygqfagwgqfegqgmfdgqgjfbgqggfXgqgffUgqggfRgqgjfQgqgmfRgqgqfUgqgtfXgqgtfbgqgtfdgqgqf5gxgmf0gxgWfogxgJfXgxgFfGgxgJe6gxgWe2gxgme6gxg3fGgxhDfXgxhIfogxhDf0gxg3fwg-gmftg-gafkg-gRfXg-gOfLg-gRfCg-gae-g-gmfCg-gzfLg-g8fXg-g_fkg-g8ftg-gzffhGgmfehGgifbhGgffXhGgefThGgffQhGgifPhGgmfQhGgqfThGgtfXhGgufbhGgtfehGgq","AAABAFAAAAFAEAABACAGAABAGAFAACADAHAACAHAGAADAAAEAADAEAHAADACABAADABAAAAEAFAGAAEAGAHAAIAJAVBAIAVAUBAJAKAWBAJAWAVBAKALAXBAKAXAWBALAMAYBALAYAXBAMANAZBAMAZAYBANAOAaBANAaAZBAOAPAbBAOAbAaBAPAQAcBAPAcAbBAQARAdBAQAdAcBARASAeBARAeAdBASATAfBASAfAeBATAIAUBATAUAfBAUAVAhBAUAhAgBAVAWAiBAVAiAhBAWAXAjBAWAjAiBAXAYAkBAXAkAjBAYAZAlBAYAlAkBAZAaAmBAZAmAlBAaAbAnBAaAnAmBAbAcAoBAbAoAnBAcAdApBAcApAoBAdAeAqBAdAqApBAeAfArBAeArAqBAfAUAgBAfAgArBAgAhAtBAgAtAsBAhAiAuBAhAuAtBAiAjAvBAiAvAuBAjAkAwBAjAwAvBAkAlAxBAkAxAwBAlAmAyBAlAyAxBAmAnAzBAmAzAyBAnAoA0BAnA0AzBAoApA1BAoA1A0BApAqA2BApA2A1BAqArA3BAqA3A2BArAgAsBArAsA3BAIATASBASARAQBAQAPAOBAOANAMBAMALAKBAKAJAIBAIASAQBAQAOAMBAMAKAIBAQAMAIBA3AsAtCAtAuAvCAvAwAxCAxAyAzCAzA0A1CA1A2A3CA3AtAvCAvAxAzCAzA1A3CAvAzA3CA4A5A9AA4A9A8AA5A6A-AA5A-A9AA6A7A_AA6A_A-AA7A4A8AA7A8A_AA7A6A5AA7A5A4AA8A9A-AA8A-A_ABABBBNBBABNBMBBBBCBOBBBBOBNBBCBDBPBBCBPBOBBDBEBQBBDBQBPBBEBFBRBBEBRBQBBFBGBSBBFBSBRBBGBHBTBBGBTBSBBHBIBUBBHBUBTBBIBJBVBBIBVBUBBJBKBWBBJBWBVBBKBLBXBBKBXBWBBLBABMBBLBMBXBBMBNBZBBMBZBYBBNBOBaBBNBaBZBBOBPBbBBOBbBaBBPBQBcBBPBcBbBBQBRBdBBQBdBcBBRBSBeBBRBeBdBBSBTBfBBSBfBeBBTBUBgBBTBgBfBBUBVBhBBUBhBgBBVBWBiBBVBiBhBBWBXBjBBWBjBiBBXBMBYBBXBYBjBBYBZBlBBYBlBkBBZBaBmBBZBmBlBBaBbBnBBaBnBmBBbBcBoBBbBoBnBBcBdBpBBcBpBoBBdBeBqBBdBqBpBBeBfBrBBeBrBqBBfBgBsBBfBsBrBBgBhBtBBgBtBsBBhBiBuBBhBuBtBBiBjBvBBiBvBuBBjBYBkBBjBkBvBBABLBKBBKBJBIBBIBHBGBBGBFBEBBEBDBCBBCBBBABBABKBIBBIBGBEBBEBCBABBIBEBABBvBkBlCBlBmBnCBnBoBpCBpBqBrCBrBsBtCBtBuBvCBvBlBnCBnBpBrCBrBtBvCBnBrBvCBwBxB1ABwB1B0ABxByB2ABxB2B1AByBzB3AByB3B2ABzBwB0ABzB0B3ABzByBxABzBxBwAB0B1B2AB0B2B3AB4B5CFBB4CFCEBB5B6CGBB5CGCFBB6B7CHBB6CHCGBB7B8CIBB7CICHBB8B9CJBB8CJCIBB9B-CKBB9CKCJBB-B_CLBB-CLCKBB_CACMBB_CMCLBCACBCNBCACNCMBCBCCCOBCBCOCNBCCCDCPBCCCPCOBCDB4CEBCDCECPBCECFCRBCECRCQBCFCGCSBCFCSCRBCGCHCTBCGCTCSBCHCICUBCHCUCTBCICJCVBCICVCUBCJCKCWBCJCWCVBCKCLCXBCKCXCWBCLCMCYBCLCYCXBCMCNCZBCMCZCYBCNCOCaBCNCaCZBCOCPCbBCOCbCaBCPCECQBCPCQCbBCQCRCdBCQCdCcBCRCSCeBCRCeCdBCSCTCfBCSCfCeBCTCUCgBCTCgCfBCUCVChBCUChCgBCVCWCiBCVCiChBCWCXCjBCWCjCiBCXCYCkBCXCkCjBCYCZClBCYClCkBCZCaCmBCZCmClBCaCbCnBCaCnCmBCbCQCcBCbCcCnBB4CDCCBCCCBCABCAB_B-BB-B9B8BB8B7B6BB6B5B4BB4CCCABCAB-B8BB8B6B4BCAB8B4BCnCcCdCCdCeCfCCfCgChCChCiCjCCjCkClCClCmCnCCnCdCfCCfChCjCCjClCnCCfCjCnC"},
 }
-local assets=game:GetService("AssetService")
 local palette="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"
 local lookup={}
 for i=1,#palette do lookup[palette:byte(i)]=i-1 end
 local function value(s,i) return 64*lookup[s:byte(i)]+lookup[s:byte(i+1)] end
+return function(folder,scope)
 local library={}
-local function prepare(data,mesh)
+local function prepare(data)
 	local name,colors,coords,faces=table.unpack(data)
+	local part=scope:asset("Forest",name,function(mesh)
 	local ids,swatches={},{}
 	for i=1,#colors,6 do
 		table.insert(swatches,mesh:AddColor(Color3.fromHex(colors:sub(i,i+5)),1))
@@ -4260,13 +4560,11 @@ local function prepare(data,mesh)
 		local c=swatches[lookup[faces:byte(i+6)]+1]
 		mesh:SetFaceColors(f,{c,c,c})
 	end
-	local part=assets:CreateMeshPartAsync(Content.fromObject(mesh))
-	part.Name=name
-	part.Anchored,part.CanCollide,part.CanTouch,part.CanQuery=true,false,false,false
-	pcall(function() part.DoubleSided=true end)
+	end)
+	if not part then return end
 	part.Color=Color3.new(1,1,1)
 	part.Material=if name=="Mycena" then Enum.Material.Neon elseif name=="Flag0" or name=="Arcade" or name=="Bluff0" then Enum.Material.Slate else Enum.Material.SmoothPlastic
-	library[name]={part,mesh}
+	library[name]={part}
 end
 local cf,v=CFrame.new,Vector3.new
 local function turn(y) return CFrame.Angles(0,y,0) end
@@ -4386,49 +4684,27 @@ local function dress(a)
 	end
 end
 
-local state="cold"
-return function(folder)
-	if folder==false then
-		while state=="loading" do task.wait() end
-		for _,entry in library do entry[1]:Destroy() entry[2]:Destroy() end
-		table.clear(library)
-		state="cold"
-		return
+	for _,data in kit do
+		if not scope:alive() then return end
+		local ok,err=pcall(prepare,data)
+		if not ok then warn("Art template",data[1],err) end
 	end
-	if not folder then return end
-	if state=="cold" then
-		state="loading"
-		for _,data in kit do
-			local mesh
-			local ok,err=pcall(function()
-				mesh=assets:CreateEditableMesh()
-				assert(mesh,"mesh budget")
-				prepare(data,mesh)
-			end)
-			if not ok then
-				if mesh then mesh:Destroy() end
-				warn("Forest scenery fallback",data[1],err)
-				break
-			end
-		end
-		state="ready"
-	end
-	while state=="loading" and folder.Parent do task.wait() end
-	if not folder.Parent then return end
-	folder.ChildAdded:Connect(dress)
+	if not scope:alive() then return end
+	scope:connect(folder.ChildAdded,dress)
 	for i,a in folder:GetChildren() do
 		if i%260==0 then task.wait() end
-		if not folder.Parent then return end
+		if not scope:alive() then return end
 		if a.Parent==folder then dress(a) end
 	end
 end
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="36">
+        <Item class="ModuleScript" referent="38">
           <Properties>
             <string name="Name">ForestHud</string>
             <string name="Source"><![CDATA[-- Area playtest. Environment changes are local to the participant.
+local art=require(script.Parent.ArtLibrary)
 local light=game:GetService("Lighting")
 local remote=game.ReplicatedStorage:WaitForChild("DungeonRun")
 local rgb=Color3.fromHex
@@ -4646,11 +4922,9 @@ return function(gui,top,bar,bag,resize,panel,label,button)
 				if id==a and folder then
 					stopClearance=cameraClearance(folder,player)
 					local ruins=selected=="overgrownRuins"
-					local unload=require(if ruins then script.Parent.ForestArt else script.Parent.RuinsArt)
-					unload(false)
-					if id~=a then return end
-					task.spawn(require(if ruins then script.Parent.RuinsArt else script.Parent.ForestArt),folder)
-					require(script.Parent.Twistwood)(folder)
+					local renderer=require(if ruins then script.Parent.RuinsArt else script.Parent.ForestArt)
+					local wood=require(script.Parent.Twistwood)
+					if id==a and folder.Parent then art.start(folder,renderer,wood) end
 				end
 			end)
 			oldTime=light.ClockTime
@@ -4722,6 +4996,7 @@ return function(gui,top,bar,bag,resize,panel,label,button)
 			end
 			music(c)
 		elseif action=="Result" then
+			art.stop()
 			if endScene then endScene() end
 			if sky then sky.StarCount,sky.CelestialBodiesShown=stars,bodies sky=nil end
 			if stopClearance then stopClearance() stopClearance=nil end
@@ -4778,7 +5053,7 @@ end
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="37">
+        <Item class="ModuleScript" referent="39">
           <Properties>
             <string name="Name">Hud</string>
             <string name="Source"><![CDATA[--!nonstrict
@@ -5079,7 +5354,7 @@ end
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="38">
+        <Item class="ModuleScript" referent="40">
           <Properties>
             <string name="Name">RuinsArt</string>
             <string name="Source"><![CDATA[-- Generated by ruins_kit.py from ruins_render.lua. Local decoration only.
@@ -5094,11 +5369,11 @@ local kit={
 {"Vigil","4557629CAFA3C79754744335F78937","h4gAgAhVgAergAgAeIergAereIgAgAergAhVgAgAh4hVgAhVh4gYgAhVgYergAgYeIergYereIgYgAergYhVgAgYh4hVgYhVhbgugAhAgufAgAguelfAgufAelgugAfAguhAgAguhbhAguhAhGjEgAgxjEfPgAjEe6fPjEfPe6jEgAfPjEgxgAjEhGgxjEgxhjjggAhGjge6gAjgede6jge6edjggAe6jghGgAjghjhGjghGhejwgAhDjwe9gAjweie9jwe9eijwgAe9jwhDgAjwhehDjwhDhfgrgAhYgrfchDgre9gkgreogAgrehfcgreoe9gre9eogrfcehgrgAeogrgke9grhDfcgrhYgAgrhfgkgrhYhDgrhDhYgrgkhfg0gAhYg0fchDg0e9gkg0eogAg0ehfcg0eoe9g0e9eog0fcehg0gAeog0gke9g0hDfcg0hYgAg0hfgkg0hYhDg0hDhYg0gkhQjEgAhKjEfhg5jEfHgfjEe2gAjEewfhjEe2fHjEfHe2jEfhewjEgAe2jEgffHjEg5fhjEhKgAjEhQgfjEhKg5jEg5hKjEgfhQjNgAhKjNfhg5jNfHgfjNe2gAjNewfhjNe2fHjNfHe2jNfhewjNgAe2jNgffHjNg5fhjNhKgAjNhQgfjNhKg5jNg5hKjNgfhojrgAhgjrfYhKjre2gojreggAjreYfYjrege2jre2egjrfYeYjrgAegjrgoe2jrhKfYjrhggAjrhogojrhghKjrhKhgjrgohoj0gAhgj0fYhKj0e2goj0eggAj0eYfYj0ege2j0e2egj0fYeYj0gAegj0goe2j0hKfYj0hggAj0hogoj0hghKj0hKhgj0goiJkmgAh-kmfMhhkmefg0kmeCgAkmd3fMkmeCefkmefeCkmfMd3kmgAeCkmg0efkmhhfMkmh-gAkmiJg0kmh-hhkmhhh-kmg0iJkvgAh-kvfMhhkvefg0kveCgAkvd3fMkveCefkvefeCkvfMd3kvgAeCkvg0efkvhhfMkvh-gAkviJg0kvh-hhkvhhh-kvg0hQjwgAhKjwfhg5jwfHgfjwe2gAjwewfhjwe2fHjwfHe2jwfhewjwgAe2jwgffHjwg5fhjwhKgAjwhQgfjwhKg5jwg5hKjwgfhwkJgAhnkJfVhPkJexgrkJeZgAkJeQfVkJeZexkJexeZkJfVeQkJgAeZkJgrexkJhPfVkJhngAkJhwgrkJhnhPkJhPhnkJgriIkogAh-kofMhgkoegg0koeCgAkod4fMkoeCegkoegeCkofMd4kogAeCkog0egkohgfMkoh-gAkoiIg0koh-hgkohgh-kog0hfgxf7hVgwf7hVgwgFhfgxgFhMjFf7hCjDf7hCjDgFhMjFgFhkjrf6hZj0f4hYj1gGhijsgIiWkuf6iLk2f4iKk3gGiVkvgIiKkvf9iDksf9iEkogDiLkqgDh0logshtlmgshulhgyh1lkgyhjmggDhjmbf-hqmcf9hqmggChulngyhtligth0ljgsh1lngxiLkqf9iEkof-iEktgDiLkugCh1ljfOhulifPhulmfVh1lofThkmbgDhimff9hpmgf9hqmcgDhulifUhtlmfPh0lofOh1ljfUhymYgAhqmYf2hfmYf6hfmYgGhqmYgKhrm6gAhqm6f_hpm6f_hpm6gBhqm6gBhqmgf_hqmYf_hjmYgBhjmggBhMmge2hMmYe2hFmYe5hFmge5hFgye7g7gxe7g7gwfFhFgxfFg3jFfJgtjEfJgtjDfTg3jEfThIjqe4g7jwe3g9j2fDhJjwfFhrkteVhfkyeThgk4eghtkyehhjktedhckueehckpekhjkoeih0lnfOhtlofPhuljfVh1lifThFmde7hGmbe1hMmfe0hLmhe7hulkfVhvlifOh0lmfOhzlofUhjktedhekoedhckpekhikuekgylneMgtlieLgrljeSgxloeThFmde7hFmhe1hMmfe0hLmbe6grlkeSgsloeNgylmeMgylieRhTmYe3hMmYethBmYexhBmYe9hMmYfBhMm6e1hLm6e0hKm6e1hKm6e2hLm6e2hHmYe7hHmge7hKmge0hKmYe0f_mYedf_mgedgBmgeWgBmYeWgFgxehf7gxehf7gwergFgwergFjFe0f7jFe0f7jDe-gFjDe-gGjrecf4jseef6j1eogIj0engGkudqf4kvdrf6k3d2gIk2d1gDkqd1f-kud1f9ktd8gCkod8gyljeLgtloeLgrlmeSgxlieSf9mbecf9mceWgDmgeXgDmfeegslieSgsljeLgyloeMgxlmeTgDkvd2f9kqd1f9kod8gDksd9fUloeMfOlkeLfOlheSfUlmeTf9mgedf-mgeWgDmceWgCmbedfOlneSfPlneLfUljeMfTlieTgKmYeZgDmYePf4mYeTf4mYefgDmYejgBm6eWgAm6eVf_m6eWf_m6eXgAm6eXgBmYedgBmgedf_mgeWf_mYeWe5mYe7e5mge7e2mge0e2mYe0fFgxe7e7gye7e7gxfFfFgwfFfTjEfJfJjFfJfJjEfTfTjDfTfFjwe3e4jqe4e3jwfFfDj2fDehkyeTeVkteVeTkyehegk4egejkoeeeekseceekuejejkqelfUlieMfOlmeLfOloeSfUlkeTe1mae6e0mee0e6mhe1e7mde7fOlieSfNlleMfUloeMfVlkeSejkueeeckseeeekoejelkqejeSlofOeLlmfOeMlifUeTlkfUe1mhe6e0mee0e6mae1e7mde7eMlofUeMllfNeSlifOeSlkfVfBmYe3e6mYetevmYexevmYe9e6mYfBe2m6e1e2m6e0e1m6e1e1m6e2e2m6e2e0mYe2e7mYe5e7mge5e0mge2eWmYf_edmYgBedmggBeWmgf_ergwf7ehgxf7ehgxgFergwgFe-jDf7e0jFf7e0jFgFe-jDgFeoj1f6eejsf4ecjrgGenj0gId2k3f6drkvf4dqkugGd1k2gId8kof9d1kqf9d2kvgDd9ksgDeSlhfOeLlkfOeMlofUeTlmfUeWmcgDeWmgf-edmgf9edmbgCeMljfUeLlnfPeSlnfOeTlifTd8ktf9d1kuf-d1kqgDd8kogCeSlmgreLlogteLljgyeSligxeXmggDeWmcf9ecmbf9eemfgDeMlogyeLljgseSligseTlmgxejmYgAecmYf2eQmYf6eQmYgGecmYgKeXm6gAeXm6f_eWm6f_eWm6gBeXm6gBeWmYgBedmYf_edmgf_eWmggBe0mYhKe7mYhHe7mghHe0mghKfFgwg7e7gxg7e7gyhFfFgxhFfTjDgtfJjEgtfJjFg3fTjEg3fDj2g9e3jwg7e4jqhIfFjwhJegk4hgeTkyhfeVkthrehkyhtekkphcedkoheedkthjekkuhieSljgreLligteMlngyeTlogxe0mfhMe1mhhFe7mdhFe6mbhLeMlmgyeNlogseSlkgreRligyekkphceekuhcedkthjeikohjfVljhufPlohtfOlnh0fTlih1e0mfhMe1mbhGe7mdhFe7mhhLfOlmh0fOlihvfVlkhufUlohzfBmYhJe6mYg_evmYhDevmYhPe6mYhTe2m6hLe2m6hKe1m6hKe1m6hLe2m6hMe5mghFe2mghMe2mYhMe5mYhFgBmghjf_mghqf_mYhqgBmYhjgFgwhVf7gwhVf7gxhfgFgxhfgFjDhCf7jDhCf7jFhMgFjFhMgGj1hYf4j0hZf6jrhkgIjshigGk3iKf4k2iLf6kuiWgIkviVgDktiEf-koiEf9kqiLgCkuiLfVlmhufPlihufOljh1fTloh1f9mghpf9mfhigDmbhkgDmchqfOloh0fPlmhtfUlihufUljh1gDkoiEf9ksiDf9kviKgDkqiLgylhhugslmhtgsloh0gylkh1f9mchqf-mbhjgDmghjgCmghqgsljh0gtlihtgylnhugxlnh1gKmYhngDmYhdf4mYhhf4mYhtgDmYhxgBm6hqgAm6hpf_m6hpf_m6hqgAm6hrf_mghjgBmghqgBmYhqf_mYhjhHmghFhKmghMhKmYhMhHmYhFhFgxg7g7gwg7g7gxhFhFgyhFg3jEgtgtjDgtgtjEg3g3jFg3hJjwg7g9j2g9g7jwhJhIjqhIhtkyhfhgk4hghfkyhthrkthrhikuhdhdkqhbhdkohihikshkgylohugslkhtgslih0gylmh1hGmhhLhFmdhFhLmahGhMmehMgsloh0grlkhugylihugzllh0hikohdhbkqhdhdkuhihkkshih0ligshtlkgshulogyh1lmgyhGmahLhFmdhFhLmhhGhMmehMhuligyhulkgrh0logsh0llgzhTmYhJhMmYg_hBmYhDhBmYhPhMmYhThMm6hLhLm6hKhKm6hKhKm6hLhLm6hMhMmghKhMmYhKhFmYhHhFmghHhqmggBhqmYgBhjmYf_hjmgf_","AAABAJAAAAJAIAABACAKAABAKAJAACADALAACALAKAADAEAMAADAMALAAEAFANAAEANAMAAFAGAOAAFAOANAAGAHAPAAGAPAOAAHAAAIAAHAIAPAAIAJARAAIARAQAAJAKASAAJASARAAKALATAAKATASAALAMAUAALAUATAAMANAVAAMAVAUAANAOAWAANAWAVAAOAPAXAAOAXAWAAPAIAQAAPAQAXAAQARAZAAQAZAYAARASAaAARAaAZAASATAbAASAbAaAATAUAcAATAcAbAAUAVAdAAUAdAcAAVAWAeAAVAeAdAAWAXAfAAWAfAeAAXAQAYAAXAYAfAAYAZAhAAYAhAgAAZAaAiAAZAiAhAAaAbAjAAaAjAiAAbAcAkAAbAkAjAAcAdAlAAcAlAkAAdAeAmAAdAmAlAAeAfAnAAeAnAmAAfAYAgAAfAgAnAAgAhApAAgApAoAAhAiAqAAhAqApAAiAjArAAiArAqAAjAkAsAAjAsArAAkAlAtAAkAtAsAAlAmAuAAlAuAtAAmAnAvAAmAvAuAAnAgAoAAnAoAvAAAAHAGAAGAFAEAAEADACAACABAAAAAAGAEAAEACAAAAvAoApBApAqArBArAsAtBAtAuAvBAvApArBArAtAvBAwAxBBCAwBBBACAxAyBCCAxBCBBCAyAzBDCAyBDBCCAzA0BECAzBEBDCA0A1BFCA0BFBECA1A2BGCA1BGBFCA2A3BHCA2BHBGCA3A4BICA3BIBHCA4A5BJCA4BJBICA5A6BKCA5BKBJCA6A7BLCA6BLBKCA7A8BMCA7BMBLCA8A9BNCA8BNBMCA9A-BOCA9BOBNCA-A_BPCA-BPBOCA_AwBACA_BABPCAwA_A-CA-A9A8CA8A7A6CA6A5A4CA4A3A2CA2A1A0CA0AzAyCAyAxAwCAwA-A8CA8A6A4CA4A2A0CA0AyAwCAwA8A4CA4A0AwCBPBABBCBBBCBDCBDBEBFCBFBGBHCBHBIBJCBJBKBLCBLBMBNCBNBOBPCBPBBBDCBDBFBHCBHBJBLCBLBNBPCBPBDBHCBHBLBPCBQBRBhCBQBhBgCBRBSBiCBRBiBhCBSBTBjCBSBjBiCBTBUBkCBTBkBjCBUBVBlCBUBlBkCBVBWBmCBVBmBlCBWBXBnCBWBnBmCBXBYBoCBXBoBnCBYBZBpCBYBpBoCBZBaBqCBZBqBpCBaBbBrCBaBrBqCBbBcBsCBbBsBrCBcBdBtCBcBtBsCBdBeBuCBdBuBtCBeBfBvCBeBvBuCBfBQBgCBfBgBvCBQBfBeCBeBdBcCBcBbBaCBaBZBYCBYBXBWCBWBVBUCBUBTBSCBSBRBQCBQBeBcCBcBaBYCBYBWBUCBUBSBQCBQBcBYCBYBUBQCBvBgBhCBhBiBjCBjBkBlCBlBmBnCBnBoBpCBpBqBrCBrBsBtCBtBuBvCBvBhBjCBjBlBnCBnBpBrCBrBtBvCBvBjBnCBnBrBvCBwBxCBCBwCBCACBxByCCCBxCCCBCByBzCDCByCDCCCBzB0CECBzCECDCB0B1CFCB0CFCECB1B2CGCB1CGCFCB2B3CHCB2CHCGCB3B4CICB3CICHCB4B5CJCB4CJCICB5B6CKCB5CKCJCB6B7CLCB6CLCKCB7B8CMCB7CMCLCB8B9CNCB8CNCMCB9B-COCB9COCNCB-B_CPCB-CPCOCB_BwCACB_CACPCBwB_B-CB-B9B8CB8B7B6CB6B5B4CB4B3B2CB2B1B0CB0BzByCByBxBwCBwB-B8CB8B6B4CB4B2B0CB0ByBwCBwB8B4CB4B0BwCCPCACBCCBCCCDCCDCECFCCFCGCHCCHCICJCCJCKCLCCLCMCNCCNCOCPCCPCBCDCCDCFCHCCHCJCLCCLCNCPCCPCDCHCCHCLCPCCQCRChCCQChCgCCRCSCiCCRCiChCCSCTCjCCSCjCiCCTCUCkCCTCkCjCCUCVClCCUClCkCCVCWCmCCVCmClCCWCXCnCCWCnCmCCXCYCoCCXCoCnCCYCZCpCCYCpCoCCZCaCqCCZCqCpCCaCbCrCCaCrCqCCbCcCsCCbCsCrCCcCdCtCCcCtCsCCdCeCuCCdCuCtCCeCfCvCCeCvCuCCfCQCgCCfCgCvCCQCfCeCCeCdCcCCcCbCaCCaCZCYCCYCXCWCCWCVCUCCUCTCSCCSCRCQCCQCeCcCCcCaCYCCYCWCUCCUCSCQCCQCcCYCCYCUCQCCvCgChCChCiCjCCjCkClCClCmCnCCnCoCpCCpCqCrCCrCsCtCCtCuCvCCvChCjCCjClCnCCnCpCrCCrCtCvCCvCjCnCCnCrCvCCwCxDBDCwDBDADCxCyDCDCxDCDBDCyCzDDDCyDDDCDCzC0DEDCzDEDDDC0C1DFDC0DFDEDC1C2DGDC1DGDFDC2C3DHDC2DHDGDC3C4DIDC3DIDHDC4C5DJDC4DJDIDC5C6DKDC5DKDJDC6C7DLDC6DLDKDC7C8DMDC7DMDLDC8C9DNDC8DNDMDC9C-DODC9DODNDC-C_DPDC-DPDODC_CwDADC_DADPDDADBDRDDADRDQDDBDCDSDDBDSDRDDCDDDTDDCDTDSDDDDEDUDDDDUDTDDEDFDVDDEDVDUDDFDGDWDDFDWDVDDGDHDXDDGDXDWDDHDIDYDDHDYDXDDIDJDZDDIDZDYDDJDKDaDDJDaDZDDKDLDbDDKDbDaDDLDMDcDDLDcDbDDMDNDdDDMDdDcDDNDODeDDNDeDdDDODPDfDDODfDeDDPDADQDDPDQDfDCwC_C-DC-C9C8DC8C7C6DC6C5C4DC4C3C2DC2C1C0DC0CzCyDCyCxCwDCwC-C8DC8C6C4DC4C2C0DC0CyCwDCwC8C4DC4C0CwDDfDQDREDRDSDTEDTDUDVEDVDWDXEDXDYDZEDZDaDbEDbDcDdEDdDeDfEDfDRDTEDTDVDXEDXDZDbEDbDdDfEDfDTDXEDXDbDfEDgDhDlBDgDlDkBDhDiDmBDhDmDlBDiDjDnBDiDnDmBDjDgDkBDjDkDnBDjDiDhBDjDhDgBDkDlDmBDkDmDnBDoDpDtCDoDtDsCDpDqDuCDpDuDtCDqDrDvCDqDvDuCDrDoDsCDrDsDvCDrDqDpCDrDpDoCDsDtDuCDsDuDvCDwDxD1DDwD1D0DDxDyD2DDxD2D1DDyDzD3DDyD3D2DDzDwD0DDzD0D3DDzDyDxDDzDxDwDD0D1D2DD0D2D3DD4D5D9CD4D9D8CD5D6D-CD5D-D9CD6D7D_CD6D_D-CD7D4D8CD7D8D_CD7D6D5CD7D5D4CD8D9D-CD8D-D_CEAEBEFDEAEFEEDEBECEGDEBEGEFDECEDEHDECEHEGDEDEAEEDEDEEEHDEDECEBDEDEBEADEEEFEGDEEEGEHDEIEJENCEIENEMCEJEKEOCEJEOENCEKELEPCEKEPEOCELEIEMCELEMEPCELEKEJCELEJEICEMENEOCEMEOEPCEQEREWCEQEWEVCERESEXCEREXEWCESETEYCESEYEXCETEUEZCETEZEYCEUEQEVCEUEVEZCEQEUETCETESERCETEREQCEZEVEWCEWEXEYCEWEYEZCEaEbEfCEaEfEeCEbEcEgCEbEgEfCEcEdEhCEcEhEgCEdEaEeCEdEeEhCEdEcEbCEdEbEaCEeEfEgCEeEgEhCEiEjEnBEiEnEmBEjEkEoBEjEoEnBEkElEpBEkEpEoBElEiEmBElEmEpBElEkEjBElEjEiBEmEnEoBEmEoEpBEqErEvCEqEvEuCErEsEwCErEwEvCEsEtExCEsExEwCEtEqEuCEtEuExCEtEsErCEtErEqCEuEvEwCEuEwExCEyEzE3DEyE3E2DEzE0E4DEzE4E3DE0E1E5DE0E5E4DE1EyE2DE1E2E5DE1E0EzDE1EzEyDE2E3E4DE2E4E5DE6E7E_CE6E_E-CE7E8FACE7FAE_CE8E9FBCE8FBFACE9E6E-CE9E-FBCE9E8E7CE9E7E6CE-E_FACE-FAFBCFCFDFHDFCFHFGDFDFEFIDFDFIFHDFEFFFJDFEFJFIDFFFCFGDFFFGFJDFFFEFDDFFFDFCDFGFHFIDFGFIFJDFKFLFPCFKFPFOCFLFMFQCFLFQFPCFMFNFRCFMFRFQCFNFKFOCFNFOFRCFNFMFLCFNFLFKCFOFPFQCFOFQFRCFSFTFYCFSFYFXCFTFUFZCFTFZFYCFUFVFaCFUFaFZCFVFWFbCFVFbFaCFWFSFXCFWFXFbCFSFWFVCFVFUFTCFVFTFSCFbFXFYCFYFZFaCFYFaFbCFcFdFhCFcFhFgCFdFeFiCFdFiFhCFeFfFjCFeFjFiCFfFcFgCFfFgFjCFfFeFdCFfFdFcCFgFhFiCFgFiFjCFkFlFpBFkFpFoBFlFmFqBFlFqFpBFmFnFrBFmFrFqBFnFkFoBFnFoFrBFnFmFlBFnFlFkBFoFpFqBFoFqFrBFsFtFxCFsFxFwCFtFuFyCFtFyFxCFuFvFzCFuFzFyCFvFsFwCFvFwFzCFvFuFtCFvFtFsCFwFxFyCFwFyFzCF0F1F5DF0F5F4DF1F2F6DF1F6F5DF2F3F7DF2F7F6DF3F0F4DF3F4F7DF3F2F1DF3F1F0DF4F5F6DF4F6F7DF8F9GBCF8GBGACF9F-GCCF9GCGBCF-F_GDCF-GDGCCF_F8GACF_GAGDCF_F-F9CF_F9F8CGAGBGCCGAGCGDCGEGFGJDGEGJGIDGFGGGKDGFGKGJDGGGHGLDGGGLGKDGHGEGIDGHGIGLDGHGGGFDGHGFGEDGIGJGKDGIGKGLDGMGNGRCGMGRGQCGNGOGSCGNGSGRCGOGPGTCGOGTGSCGPGMGQCGPGQGTCGPGOGNCGPGNGMCGQGRGSCGQGSGTCGUGVGaCGUGaGZCGVGWGbCGVGbGaCGWGXGcCGWGcGbCGXGYGdCGXGdGcCGYGUGZCGYGZGdCGUGYGXCGXGWGVCGXGVGUCGdGZGaCGaGbGcCGaGcGdCGeGfGjCGeGjGiCGfGgGkCGfGkGjCGgGhGlCGgGlGkCGhGeGiCGhGiGlCGhGgGfCGhGfGeCGiGjGkCGiGkGlCGmGnGrBGmGrGqBGnGoGsBGnGsGrBGoGpGtBGoGtGsBGpGmGqBGpGqGtBGpGoGnBGpGnGmBGqGrGsBGqGsGtBGuGvGzCGuGzGyCGvGwG0CGvG0GzCGwGxG1CGwG1G0CGxGuGyCGxGyG1CGxGwGvCGxGvGuCGyGzG0CGyG0G1CG2G3G7DG2G7G6DG3G4G8DG3G8G7DG4G5G9DG4G9G8DG5G2G6DG5G6G9DG5G4G3DG5G3G2DG6G7G8DG6G8G9DG-G_HDCG-HDHCCG_HAHECG_HEHDCHAHBHFCHAHFHECHBG-HCCHBHCHFCHBHAG_CHBG_G-CHCHDHECHCHEHFCHGHHHLDHGHLHKDHHHIHMDHHHMHLDHIHJHNDHIHNHMDHJHGHKDHJHKHNDHJHIHHDHJHHHGDHKHLHMDHKHMHNDHOHPHTCHOHTHSCHPHQHUCHPHUHTCHQHRHVCHQHVHUCHRHOHSCHRHSHVCHRHQHPCHRHPHOCHSHTHUCHSHUHVCHWHXHcCHWHcHbCHXHYHdCHXHdHcCHYHZHeCHYHeHdCHZHaHfCHZHfHeCHaHWHbCHaHbHfCHWHaHZCHZHYHXCHZHXHWCHfHbHcCHcHdHeCHcHeHfCHgHhHlCHgHlHkCHhHiHmCHhHmHlCHiHjHnCHiHnHmCHjHgHkCHjHkHnCHjHiHhCHjHhHgCHkHlHmCHkHmHnCHoHpHtBHoHtHsBHpHqHuBHpHuHtBHqHrHvBHqHvHuBHrHoHsBHrHsHvBHrHqHpBHrHpHoBHsHtHuBHsHuHvBHwHxH1CHwH1H0CHxHyH2CHxH2H1CHyHzH3CHyH3H2CHzHwH0CHzH0H3CHzHyHxCHzHxHwCH0H1H2CH0H2H3CH4H5H9DH4H9H8DH5H6H-DH5H-H9DH6H7H_DH6H_H-DH7H4H8DH7H8H_DH7H6H5DH7H5H4DH8H9H-DH8H-H_DIAIBIFCIAIFIECIBICIGCIBIGIFCICIDIHCICIHIGCIDIAIECIDIEIHCIDICIBCIDIBIACIEIFIGCIEIGIHCIIIJINDIIINIMDIJIKIODIJIOINDIKILIPDIKIPIODILIIIMDILIMIPDILIKIJDILIJIIDIMINIODIMIOIPDIQIRIVCIQIVIUCIRISIWCIRIWIVCISITIXCISIXIWCITIQIUCITIUIXCITISIRCITIRIQCIUIVIWCIUIWIXCIYIZIeCIYIeIdCIZIaIfCIZIfIeCIaIbIgCIaIgIfCIbIcIhCIbIhIgCIcIYIdCIcIdIhCIYIcIbCIbIaIZCIbIZIYCIhIdIeCIeIfIgCIeIgIhCIiIjInCIiInImCIjIkIoCIjIoInCIkIlIpCIkIpIoCIlIiImCIlImIpCIlIkIjCIlIjIiCImInIoCImIoIpCIqIrIvBIqIvIuBIrIsIwBIrIwIvBIsItIxBIsIxIwBItIqIuBItIuIxBItIsIrBItIrIqBIuIvIwBIuIwIxBIyIzI3CIyI3I2CIzI0I4CIzI4I3CI0I1I5CI0I5I4CI1IyI2CI1I2I5CI1I0IzCI1IzIyCI2I3I4CI2I4I5CI6I7I_DI6I_I-DI7I8JADI7JAI_DI8I9JBDI8JBJADI9I6I-DI9I-JBDI9I8I7DI9I7I6DI-I_JADI-JAJBDJCJDJHCJCJHJGCJDJEJICJDJIJHCJEJFJJCJEJJJICJFJCJGCJFJGJJCJFJEJDCJFJDJCCJGJHJICJGJIJJCJKJLJPDJKJPJODJLJMJQDJLJQJPDJMJNJRDJMJRJQDJNJKJODJNJOJRDJNJMJLDJNJLJKDJOJPJQDJOJQJRDJSJTJXCJSJXJWCJTJUJYCJTJYJXCJUJVJZCJUJZJYCJVJSJWCJVJWJZCJVJUJTCJVJTJSCJWJXJYCJWJYJZCJaJbJgCJaJgJfCJbJcJhCJbJhJgCJcJdJiCJcJiJhCJdJeJjCJdJjJiCJeJaJfCJeJfJjCJaJeJdCJdJcJbCJdJbJaCJjJfJgCJgJhJiCJgJiJjCJkJlJpCJkJpJoCJlJmJqCJlJqJpCJmJnJrCJmJrJqCJnJkJoCJnJoJrCJnJmJlCJnJlJkCJoJpJqCJoJqJrCJsJtJxBJsJxJwBJtJuJyBJtJyJxBJuJvJzBJuJzJyBJvJsJwBJvJwJzBJvJuJtBJvJtJsBJwJxJyBJwJyJzBJ0J1J5CJ0J5J4CJ1J2J6CJ1J6J5CJ2J3J7CJ2J7J6CJ3J0J4CJ3J4J7CJ3J2J1CJ3J1J0CJ4J5J6CJ4J6J7CJ8J9KBDJ8KBKADJ9J-KCDJ9KCKBDJ-J_KDDJ-KDKCDJ_J8KADJ_KAKDDJ_J-J9DJ_J9J8DKAKBKCDKAKCKDDKEKFKJCKEKJKICKFKGKKCKFKKKJCKGKHKLCKGKLKKCKHKEKICKHKIKLCKHKGKFCKHKFKECKIKJKKCKIKKKLCKMKNKRDKMKRKQDKNKOKSDKNKSKRDKOKPKTDKOKTKSDKPKMKQDKPKQKTDKPKOKNDKPKNKMDKQKRKSDKQKSKTDKUKVKZCKUKZKYCKVKWKaCKVKaKZCKWKXKbCKWKbKaCKXKUKYCKXKYKbCKXKWKVCKXKVKUCKYKZKaCKYKaKbCKcKdKiCKcKiKhCKdKeKjCKdKjKiCKeKfKkCKeKkKjCKfKgKlCKfKlKkCKgKcKhCKgKhKlCKcKgKfCKfKeKdCKfKdKcCKlKhKiCKiKjKkCKiKkKlCKmKnKrCKmKrKqCKnKoKsCKnKsKrCKoKpKtCKoKtKsCKpKmKqCKpKqKtCKpKoKnCKpKnKmCKqKrKsCKqKsKtCKuKvKzBKuKzKyBKvKwK0BKvK0KzBKwKxK1BKwK1K0BKxKuKyBKxKyK1BKxKwKvBKxKvKuBKyKzK0BKyK0K1BK2K3K7CK2K7K6CK3K4K8CK3K8K7CK4K5K9CK4K9K8CK5K2K6CK5K6K9CK5K4K3CK5K3K2CK6K7K8CK6K8K9CK-K_LDDK-LDLCDK_LALEDK_LELDDLALBLFDLALFLEDLBK-LCDLBLCLFDLBLAK_DLBK_K-DLCLDLEDLCLELFDLGLHLLCLGLLLKCLHLILMCLHLMLLCLILJLNCLILNLMCLJLGLKCLJLKLNCLJLILHCLJLHLGCLKLLLMCLKLMLNCLOLPLTDLOLTLSDLPLQLUDLPLULTDLQLRLVDLQLVLUDLRLOLSDLRLSLVDLRLQLPDLRLPLODLSLTLUDLSLULVDLWLXLbCLWLbLaCLXLYLcCLXLcLbCLYLZLdCLYLdLcCLZLWLaCLZLaLdCLZLYLXCLZLXLWCLaLbLcCLaLcLdCLeLfLkCLeLkLjCLfLgLlCLfLlLkCLgLhLmCLgLmLlCLhLiLnCLhLnLmCLiLeLjCLiLjLnCLeLiLhCLhLgLfCLhLfLeCLnLjLkCLkLlLmCLkLmLnCLoLpLtCLoLtLsCLpLqLuCLpLuLtCLqLrLvCLqLvLuCLrLoLsCLrLsLvCLrLqLpCLrLpLoCLsLtLuCLsLuLvC"},
 {"Oathstone","23394545576263717F9CAFA3C7975462787E76AA38596B7298BA44798D8B3D873A526674437F36315934579535","jFgAgAifgAe6g9gAePfDgAePdhgAe6c7gAgAdhgAhGfDgAhxg9gAhxifgAhGimgzgAiHgzfJgzgzenfNgzend5gzfJdagzgAd5gzg3fNgzhZgzgzhZiHgzg3iShqgAh1hqffgphqfKfKhqfKd-hqffdhhqgAd-hqghfKhqg2gphqg2h1hqghiemygAiBmyfgg0myfMfUmyfMeHmyfgdqmygAeHmyggfUmyg0g0myg0iBmyggh_njgAhqnjfjgxnjfSfsnjfSeznjfjeenjgAeznjgdfsnjgugxnjguhqnjgdg8oagAg4oafyguoafpghoafpgWoafygSoagAgWoagOghoagXguoagXg4oagOe5gPgAeggPe0dogPeic7gPfWc7gPgqdogPheeggPhMeKh8gAd9h8fNdgh8fAdIh8fkdIh8gcdgh8hAd9h8gzeGmGgAeAmGfYdxmGfOdlmGfqdlmGgWdxmGgyeAmGgoeKnegAeInef0eEnefxeAnef5eAnegHeEnegPeInegMeKh2gzeDh2gzeDh2g6eKh2g6eKmggzeDmggzeDmgg6eKmgg6eEmjgzeFmjg6eImdg6eImdgzgNnvgxgOnvg4gRnpg3gRnpgweKh2fGeDh2fGeDh2fNeKh2fNeKmgfGeDmgfGeDmgfNeKmgfNeFmjfGeFmjfNeImdfNeImdfGgNnvfJgOnvfQgRnpfPgRnpfIfPgHg_fBgFgjeogEgceRgDgneAgHg_eNgBhYeogGhsfAgFhafXgng_fGgngdeogkgUeMgngid3gmg_eHgnheeogmh1fFgmhgfLg2g_e_gzgleog4gfeTg1gpeEgyg_ePg0hWeog2hne9g2hYeyf2g_ehf7gmeKf2gVdvf4ghdkfzg_dwf4hceKf1hpekf1hee7gpg_elgsggeKgpgLdpgngbdbgkg_dqgnhjeKgrhyeqgnhleuhCg_eeg9goeKhFgZdxhBgkdnhDg_dyhFhaeKg8hleig9hbeNfxg_eFfxgldtfxgUdXfogidGfug_dWfohYdtfshpeEfxheeUgwg_eLgpgfdtgwgLdSglgcc9grg_dRgmhddtgohzeKguhkeKhFg_eDhLgndthHgYdZhNgldJhLg_dYhJhWdthMhleChOhbdygHg_dpgLgjdPgLgcc4gJgmcygJg_c0gKhadPgMhrdngMhcd5ghg_dvgjgcdPgjgVczgkggcrgkg_cvglhgdPgih1dsgmhidugwg_dngwgldPgzggc6gvgoc0gwg_c3gxhYdPgwhndlgyhZdmmHgtdmmHgndsmHgmdsmIgtd3ijhNd3iihHd9iihGd9ijhNdpmHgqdHl1gjdSmAg3ddl1hKc_lQhCdrlngud3lUhPeClfg7eNlUgoeVkwhGdulGgzdLk0gsdVk_hAdgk0hUdBkPhLdwklg3d4kShXeEkdhFeQkSgyeUjuhPdzkEg8dNjzg1dXj-hJdhjzhddBjOhUd1jkhAd9jRhheKjchOeWjRg7eaithYd3jDhFdZiwhBdni7hSd1iwhkdZiMhdjMgPgAizgPe0h7gPeihOgPfWhOgPgqh7gPheizgPhMi7h8gAiuh8fNiRh8fAh6h8fkh6h8gciRh8hAiuh8gzidmGgAiWmGfYiHmGfOh7mGfqh7mGgWiHmGgyiWmGgoiAnegAh-nef0h6nefxh3nef5h3negHh6negPh-negMh9h2gzh2h2gzh2h2g6h9h2g6h9mggzh2mggzh2mgg6h9mgg6h3mdg6h7mjg6h8mjgzh4mdgygNnpg3gRnvg4gSnvgxgNnpgwh9h2fGh2h2fGh2h2fNh9h2fNh9mgfGh2mgfGh2mgfNh9mgfNh3mdfNh8mjfOh8mjfGh4mdfGgNnpfPgRnvfQgRnvfJgNnpfIh_f6g_hwf1gihYf0gUg-f2gjg1f7g_hAf6hbhYf0hihxf7hdiHgpg_h2gogchYgogLg4glgdgtgqg_g6glhhhYgshph3gnhjh7g_g_hug_glhYg_gYhAg-gmg4hCg_hCg-hYhYhEhfhvg8haief9g_iNf_gih2f_gXhhgAgkhUf9g_hagDhch2gBhpiPgEhbinglg_iSgmgbh2gngPhcgmgehMglg_hUgkhih2gkhyiUgjhhiag6g_iLg2gkh2g4gbhjg5gmhXg5g_hdg7hZh2g6hliNg5hYi5f6g_iqf0gjiTf6gch7f3gihtf4g_h5f2hZiTf8hqiwf0hZjBgsg_ivglgdiTgkgUh2gngbhlgog_hzgqhfiTgohzi2gohei1hDg_iohCgmiTg_gfh-g_gkhwg_g_h7hEhXiThBhmithDhWjagIg_jIgIgiixgHgZicgGggiSgJg_iZgJhbixgHhsjJgGhbjjglg_jNgjgbixgjgQiXgjgZiMghg_iUglhhixgmh1jPgmhhjWgxg_jGgygkixgzgciegygjiVgzg_icg1hYixgwhnjHgyhYiUmIgtiUmHgniamHgniamIgtiSijhNiSiihHiZiihHiZijhNiXmHgqh0l1gjh_mAg3iKl1hKhrlQhCiXlnguiUlThLikleg7i0lTgrivkwhGiXlGgzhyk0gsh7k_hAiFk0hUhlkPhLiWklg3imkThYiwkehFi7kTgxjGjuhPiWkEg8hyjzg1h8j-hJiGjzhdhmjOhUiWjkhAikjShhivjdhOi5jSg6jDithYiWjDhFhviyg-h4i9hSiBiyhnhgiMhd","AAABALAAAALAKAABACAMAABAMALAACADANAACANAMAADAEAOAADAOANAAEAFAPAAEAPAOAAFAGAQAAFAQAPAAGAHARAAGARAQAAHAIASAAHASARAAIAJATAAIATASAAJAAAKAAJAKATAAKALAVAAKAVAUAALAMAWAALAWAVAAMANAXAAMAXAWAANAOAYAANAYAXAAOAPAZAAOAZAYAAPAQAaAAPAaAZAAQARAbAAQAbAaAARASAcAARAcAbAASATAdAASAdAcAATAKAUAATAUAdAAUAVAfAAUAfAeAAVAWAgAAVAgAfAAWAXAhAAWAhAgAAXAYAiAAXAiAhAAYAZAjAAYAjAiAAZAaAkAAZAkAjAAaAbAlAAaAlAkAAbAcAmAAbAmAlAAcAdAnAAcAnAmAAdAUAeAAdAeAnAAeAfApAAeApAoAAfAgAqAAfAqApAAgAhArAAgArAqAAhAiAsAAhAsArAAiAjAtAAiAtAsAAjAkAuAAjAuAtAAkAlAvAAkAvAuAAlAmAwAAlAwAvAAmAnAxAAmAxAwAAnAeAoAAnAoAxAAoApAzAAoAzAyAApAqA0AApA0AzAAqArA1AAqA1A0AArAsA2AArA2A1AAsAtA3AAsA3A2AAtAuA4AAtA4A3AAuAvA5AAuA5A4AAvAwA6AAvA6A5AAwAxA7AAwA7A6AAxAoAyAAxAyA7AAAAJAIAAIAHAGAAGAFAEAAEADACAACABAAAAAAIAGAAGAEACAAGACAAAA7AyAzBAzA0A1BA1A2A3BA3A4A5BA5A6A7BA7AzA1BA1A3A5BA1A5A7BA8A9BECA8BEBDCA9A-BFCA9BFBECA-A_BGCA-BGBFCA_BABHCA_BHBGCBABBBICBABIBHCBBBCBJCBBBJBICBCA8BDCBCBDBJCBDBEBLCBDBLBKCBEBFBMCBEBMBLCBFBGBNCBFBNBMCBGBHBOCBGBOBNCBHBIBPCBHBPBOCBIBJBQCBIBQBPCBJBDBKCBJBKBQCBKBLBSCBKBSBRCBLBMBTCBLBTBSCBMBNBUCBMBUBTCBNBOBVCBNBVBUCBOBPBWCBOBWBVCBPBQBXCBPBXBWCBQBKBRCBQBRBXCA8BCBBCBBBAA_CA_A-A9CA9A8BBCBBA_A9CBXBRBSDBSBTBUDBUBVBWDBWBXBSDBSBUBWDBYBZBdEBYBdBcEBZBaBeEBZBeBdEBaBbBfEBaBfBeEBbBYBcEBbBcBfEBbBaBZEBbBZBYEBcBdBeEBcBeBfEBgBhBlEBgBlBkEBhBiBmEBhBmBlEBiBjBnEBiBnBmEBjBgBkEBjBkBnEBjBiBhEBjBhBgEBkBlBmEBkBmBnEBoBpBtEBoBtBsEBpBqBuEBpBuBtEBqBrBvEBqBvBuEBrBoBsEBrBsBvEBrBqBpEBrBpBoEBsBtBuEBsBuBvEBwBxB1EBwB1B0EBxByB2EBxB2B1EByBzB3EByB3B2EBzBwB0EBzB0B3EBzByBxEBzBxBwEB0B1B2EB0B2B3EB4B5CBFB4CBCAFB5B6CCFB5CCCBFB6B7CDFB6CDCCFB7B8CEFB7CECDFB8B9CFFB8CFCEFB9B-CGFB9CGCFFB-B_CHFB-CHCGFB_B4CAFB_CACHFCACBCJFCACJCIFCBCCCKFCBCKCJFCCCDCLFCCCLCKFCDCECMFCDCMCLFCECFCNFCECNCMFCFCGCOFCFCOCNFCGCHCPFCGCPCOFCHCACIFCHCICPFB4B_B-FB-B9B8FB8B7B6FB6B5B4FB4B-B8FB8B6B4FCPCICJGCJCKCLGCLCMCNGCNCOCPGCPCJCLGCLCNCPGCQCRCZHCQCZCYHCRCSCaHCRCaCZHCSCTCbHCSCbCaHCTCUCcHCTCcCbHCUCVCdHCUCdCcHCVCWCeHCVCeCdHCWCXCfHCWCfCeHCXCQCYHCXCYCfHCYCZChHCYChCgHCZCaCiHCZCiChHCaCbCjHCaCjCiHCbCcCkHCbCkCjHCcCdClHCcClCkHCdCeCmHCdCmClHCeCfCnHCeCnCmHCfCYCgHCfCgCnHCQCXCWHCWCVCUHCUCTCSHCSCRCQHCQCWCUHCUCSCQHCnCgChIChCiCjICjCkClIClCmCnICnChCjICjClCnICoCpCxJCoCxCwJCpCqCyJCpCyCxJCqCrCzJCqCzCyJCrCsC0JCrC0CzJCsCtC1JCsC1C0JCtCuC2JCtC2C1JCuCvC3JCuC3C2JCvCoCwJCvCwC3JCwCxC5JCwC5C4JCxCyC6JCxC6C5JCyCzC7JCyC7C6JCzC0C8JCzC8C7JC0C1C9JC0C9C8JC1C2C-JC1C-C9JC2C3C_JC2C_C-JC3CwC4JC3C4C_JCoCvCuJCuCtCsJCsCrCqJCqCpCoJCoCuCsJCsCqCoJC_C4C5KC5C6C7KC7C8C9KC9C-C_KC_C5C7KC7C9C_KDADBDJLDADJDILDBDCDKLDBDKDJLDCDDDLLDCDLDKLDDDEDMLDDDMDLLDEDFDNLDEDNDMLDFDGDOLDFDODNLDGDHDPLDGDPDOLDHDADILDHDIDPLDIDJDRLDIDRDQLDJDKDSLDJDSDRLDKDLDTLDKDTDSLDLDMDULDLDUDTLDMDNDVLDMDVDULDNDODWLDNDWDVLDODPDXLDODXDWLDPDIDQLDPDQDXLDADHDGLDGDFDELDEDDDCLDCDBDALDADGDELDEDCDALDXDQDRMDRDSDTMDTDUDVMDVDWDXMDXDRDTMDTDVDXMDYDZDdNDYDdDcNDZDaDeNDZDeDdNDaDbDfNDaDfDeNDbDYDcNDbDcDfNDbDaDZNDbDZDYNDcDdDeNDcDeDfNDgDhDiGDiDhDkGDgDiDjGDjDiDkGDlDmDnKDnDmDpKDlDnDoKDoDnDpKDqDrDsKDsDrDuKDqDsDtKDtDsDuKDvDwDxKDxDwDzKDvDxDyKDyDxDzKD0D1D2ID2D1D4ID0D2D3ID3D2D4ID5D6D7OD7D6D9OD5D7D8OD8D7D9OD-D_EAKEAD_ECKD-EAEBKEBEAECKEDEEELCEDELEKCEEEFEMCEEEMELCEFEGENCEFENEMCEGEHEOCEGEOENCEHEIEPCEHEPEOCEIEJEQCEIEQEPCEJEDEKCEJEKEQCEKELESCEKESERCELEMETCELETESCEMENEUCEMEUETCENEOEVCENEVEUCEOEPEWCEOEWEVCEPEQEXCEPEXEWCEQEKERCEQEREXCERESEZCEREZEYCESETEaCESEaEZCETEUEbCETEbEaCEUEVEcCEUEcEbCEVEWEdCEVEdEcCEWEXEeCEWEeEdCEXEREYCEXEYEeCEDEJEICEIEHEGCEGEFEECEEEDEICEIEGEECEeEYEZDEZEaEbDEbEcEdDEdEeEZDEZEbEdDEfEgEkEEfEkEjEEgEhElEEgElEkEEhEiEmEEhEmElEEiEfEjEEiEjEmEEiEhEgEEiEgEfEEjEkElEEjElEmEEnEoEsEEnEsErEEoEpEtEEoEtEsEEpEqEuEEpEuEtEEqEnErEEqErEuEEqEpEoEEqEoEnEErEsEtEErEtEuEEvEwE0EEvE0EzEEwExE1EEwE1E0EExEyE2EExE2E1EEyEvEzEEyEzE2EEyExEwEEyEwEvEEzE0E1EEzE1E2EE3E4E8EE3E8E7EE4E5E9EE4E9E8EE5E6E-EE5E-E9EE6E3E7EE6E7E-EE6E5E4EE6E4E3EE7E8E9EE7E9E-EE_FAFIFE_FIFHFFAFBFJFFAFJFIFFBFCFKFFBFKFJFFCFDFLFFCFLFKFFDFEFMFFDFMFLFFEFFFNFFEFNFMFFFFGFOFFFFOFNFFGE_FHFFGFHFOFFHFIFQFFHFQFPFFIFJFRFFIFRFQFFJFKFSFFJFSFRFFKFLFTFFKFTFSFFLFMFUFFLFUFTFFMFNFVFFMFVFUFFNFOFWFFNFWFVFFOFHFPFFOFPFWFE_FGFFFFFFEFDFFDFCFBFFBFAE_FE_FFFDFFDFBE_FFWFPFQGFQFRFSGFSFTFUGFUFVFWGFWFQFSGFSFUFWGFXFYFgHFXFgFfHFYFZFhHFYFhFgHFZFaFiHFZFiFhHFaFbFjHFaFjFiHFbFcFkHFbFkFjHFcFdFlHFcFlFkHFdFeFmHFdFmFlHFeFXFfHFeFfFmHFfFgFoHFfFoFnHFgFhFpHFgFpFoHFhFiFqHFhFqFpHFiFjFrHFiFrFqHFjFkFsHFjFsFrHFkFlFtHFkFtFsHFlFmFuHFlFuFtHFmFfFnHFmFnFuHFXFeFdHFdFcFbHFbFaFZHFZFYFXHFXFdFbHFbFZFXHFuFnFoIFoFpFqIFqFrFsIFsFtFuIFuFoFqIFqFsFuIFvFwF4JFvF4F3JFwFxF5JFwF5F4JFxFyF6JFxF6F5JFyFzF7JFyF7F6JFzF0F8JFzF8F7JF0F1F9JF0F9F8JF1F2F-JF1F-F9JF2FvF3JF2F3F-JF3F4GAJF3GAF_JF4F5GBJF4GBGAJF5F6GCJF5GCGBJF6F7GDJF6GDGCJF7F8GEJF7GEGDJF8F9GFJF8GFGEJF9F-GGJF9GGGFJF-F3F_JF-F_GGJFvF2F1JF1F0FzJFzFyFxJFxFwFvJFvF1FzJFzFxFvJGGF_GAKGAGBGCKGCGDGEKGEGFGGKGGGAGCKGCGEGGKGHGIGQLGHGQGPLGIGJGRLGIGRGQLGJGKGSLGJGSGRLGKGLGTLGKGTGSLGLGMGULGLGUGTLGMGNGVLGMGVGULGNGOGWLGNGWGVLGOGHGPLGOGPGWLGPGQGYLGPGYGXLGQGRGZLGQGZGYLGRGSGaLGRGaGZLGSGTGbLGSGbGaLGTGUGcLGTGcGbLGUGVGdLGUGdGcLGVGWGeLGVGeGdLGWGPGXLGWGXGeLGHGOGNLGNGMGLLGLGKGJLGJGIGHLGHGNGLLGLGJGHLGeGXGYMGYGZGaMGaGbGcMGcGdGeMGeGYGaMGaGcGeMGfGgGkNGfGkGjNGgGhGlNGgGlGkNGhGiGmNGhGmGlNGiGfGjNGiGjGmNGiGhGgNGiGgGfNGjGkGlNGjGlGmNGnGoGpKGpGoGrKGnGpGqKGqGpGrKGsGtGuOGuGtGwOGsGuGvOGvGuGwOGxGyGzGGzGyG1GGxGzG0GG0GzG1GG2G3G4MG4G3G6MG2G4G5MG5G4G6MG7G8G9KG9G8G_KG7G9G-KG-G9G_KHAHBHCOHCHBHEOHAHCHDOHDHCHEOHFHGHHIHHHGHJIHFHHHIIHIHHHJI"},
 }
-local assets=game:GetService("AssetService")
 local palette="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"
 local lookup={}
 for i=1,#palette do lookup[palette:byte(i)]=i-1 end
 local function value(s,i) return 64*lookup[s:byte(i)]+lookup[s:byte(i+1)] end
+return function(folder,scope)
 local library={}
 -- Two material swatches packed into one atlas shared by every instance.
 local textures={}
@@ -5106,8 +5381,7 @@ local function texture()
 	local key="atlas"
 	if textures[key] then return textures[key] end
 	local size=Vector2.new(128,128)
-	local img=assets:CreateEditableImage({Size=size})
-	if not img then return end
+	local img=scope:image("Ruins/atlas",size,function(img)
 	local pixels=buffer.create(128*128*4)
 	for y=0,127 do
 		for x=0,127 do
@@ -5126,11 +5400,13 @@ local function texture()
 		end
 	end
 	img:WritePixelsBuffer(Vector2.zero,size,pixels)
+	end)
 	textures[key]=img
 	return img
 end
-local function prepare(data,mesh)
+local function prepare(data)
 	local name,colors,coords,faces=table.unpack(data)
+	local part=scope:asset("Ruins",name,function(mesh)
 	local ids,swatches={},{}
 	for i=1,#colors,6 do
 		table.insert(swatches,mesh:AddColor(Color3.fromHex(colors:sub(i,i+5)),1))
@@ -5148,21 +5424,16 @@ local function prepare(data,mesh)
 		mesh:SetFaceColors(f,{c,c,c})
 		mesh:SetFaceUVs(f,{uv[1],uv[2],uv[3]})
 	end
-	-- Freeze topology before sharing instances to keep the mobile mesh budget small.
-	local fixed=assets:CreateEditableMeshAsync(Content.fromObject(mesh),{FixedSize=true})
-	if fixed then mesh:Destroy() mesh=fixed end
-	local part=assets:CreateMeshPartAsync(Content.fromObject(mesh))
-	part.Name=name
-	part.Anchored,part.CanCollide,part.CanTouch,part.CanQuery=true,false,false,false
-	pcall(function() part.DoubleSided=true end)
+	end)
+	if not part then return end
 	part.Color=Color3.new(1,1,1)
 	part.Material=if name=="Bower" or name=="Ivyfall" or name=="FernBank" then Enum.Material.SmoothPlastic else Enum.Material.Slate
 	local ok,err=pcall(function()
 		local img=texture()
-		if img then part.TextureContent=Content.fromObject(img) end
+		if img and part.TextureContent.SourceType==Enum.ContentSourceType.None then part.TextureContent=img end
 	end)
 	if not ok then warn("Ruins texture",err) end
-	library[name]={part,mesh}
+	library[name]={part}
 end
 local function dress(a)
 	if not a:IsA("BasePart") or a:GetAttribute("ArtPlaced") then return end
@@ -5189,15 +5460,19 @@ local function dress(a)
 end
 -- Seamless polar sky painted once per visit. A missing editable budget leaves native stars.
 local function night(folder)
-	local mesh,img,dome
-	local function release()
-		if dome then dome:Destroy() end
-		if mesh then mesh:Destroy() end
-		if img then img:Destroy() end
+	local templates=script.Parent:FindFirstChild("NativeArt")
+	local sky=templates and templates:FindFirstChild("RuinsSky")
+	if sky and sky:IsA("Sky") then
+		local light=game:GetService("Lighting")
+		local old=light:FindFirstChildOfClass("Sky")
+		local active=scope:own(sky:Clone())
+		if old then old.Parent=nil end
+		active.Parent=light
+		scope.restoreSky=function() if old and not old.Parent then old.Parent=light end end
+		return
 	end
-	local ok,err=pcall(function()
-		local n=512
-		img=assert(assets:CreateEditableImage({Size=Vector2.new(n,n)}),"sky image budget")
+	local n=512
+	local img=scope:image("Ruins/sky",Vector2.new(n,n),function(img)
 		local buf=buffer.create(n*n*4)
 		local rng=Random.new(3208)
 		local function pixel(x,y,r,g,b)
@@ -5227,7 +5502,9 @@ local function night(folder)
 			end
 		end
 		img:WritePixelsBuffer(Vector2.zero,img.Size,buf)
-		mesh=assert(assets:CreateEditableMesh(),"sky mesh budget")
+		end)
+	if not img or not scope:alive() then return end
+	local dome=scope:asset("Ruins","Violet firmament",function(mesh)
 		local last={}
 		for i=0,18 do
 			local row={}
@@ -5250,19 +5527,18 @@ local function night(folder)
 			end
 			last=row
 		end
-		dome=assets:CreateMeshPartAsync(Content.fromObject(mesh))
+		end)
+	if not dome then return end
 		dome.Name="Violet firmament"
 		dome.Size=Vector3.new(580,210,580)
 		dome.Anchored,dome.CanCollide,dome.CanQuery,dome.CanTouch,dome.CastShadow=true,false,false,false,false
 		dome.Material=Enum.Material.Neon
 		dome.Color=Color3.fromRGB(241,233,248)
-		dome.TextureContent=Content.fromObject(img)
+		dome.TextureContent=img
 		dome.Parent=folder
-	end)
-	if not ok then warn("Night fallback",err) release() return end
 	local conn
-	conn=game:GetService("RunService").RenderStepped:Connect(function()
-		if not folder.Parent then conn:Disconnect() release() return end
+	conn=scope:connect(game:GetService("RunService").RenderStepped,function()
+		if not folder.Parent then conn:Disconnect() return end
 		if workspace.CurrentCamera then dome.Position=workspace.CurrentCamera.CFrame.Position-Vector3.new(0,26,0) end
 	end)
 end
@@ -5278,10 +5554,10 @@ local function animate(folder)
 			heads[a]={yaw=0,rest=a.CFrame,eyes={}}
 		end
 	end
-	folder.ChildAdded:Connect(add)
+	scope:connect(folder.ChildAdded,add)
 	for _,a in folder:GetChildren() do add(a) end
 	local frame
-	frame=game:GetService("RunService").RenderStepped:Connect(function(dt)
+	frame=scope:connect(game:GetService("RunService").RenderStepped,function(dt)
 		if not folder.Parent then frame:Disconnect() return end
 		local time=workspace:GetServerTimeNow()
 		local char=game.Players.LocalPlayer.Character
@@ -5359,38 +5635,15 @@ local function animate(folder)
 		end
 	end)
 end
-local state="cold"
-return function(folder)
-	if folder==false then
-		while state=="loading" do task.wait() end
-		for _,entry in library do entry[1]:Destroy() entry[2]:Destroy() end
-		table.clear(library)
-		for _,img in textures do img:Destroy() end
-		table.clear(textures)
-		state="cold"
-		return
+	for _,data in kit do
+		if not scope:alive() then return end
+		local ok,err=pcall(prepare,data)
+		if not ok then warn("Art template",data[1],err) end
 	end
-	if not folder then return end
-	if state=="cold" then
-		state="loading"
-		for _,data in kit do
-			local mesh
-			local ok,err=pcall(function()
-				mesh=assets:CreateEditableMesh()
-				assert(mesh,"mesh budget")
-				prepare(data,mesh)
-			end)
-			if not ok then
-				if mesh then mesh:Destroy() end
-				warn("Ruins scenery fallback",data[1],err)
-				break
-			end
-		end
-		state="ready"
-	end
-	while state=="loading" and folder.Parent do task.wait() end
-	if not folder.Parent then return end
-	task.spawn(night,folder)
+	if not scope:alive() then return end
+	local ok,err=pcall(night,folder)
+	if not ok then warn("Sky fallback",err) end
+	if not scope:alive() then return end
 	animate(folder)
 	local moving={}
 	local function place(a)
@@ -5400,12 +5653,14 @@ return function(folder)
 			if m then moving[m]=m.CFrame end
 		end
 	end
+	local quality=UserSettings():GetService("UserGameSettings").SavedQualityLevel.Value
+	local windInterval=if quality>0 and quality<=3 then .095 else .064
 	local elapsed=0
 	local wind
-	wind=game:GetService("RunService").Heartbeat:Connect(function(dt)
+	wind=scope:connect(game:GetService("RunService").Heartbeat,function(dt)
 		if not folder.Parent then wind:Disconnect() return end
 		elapsed+=dt
-		if elapsed<.064 then return end
+		if elapsed<windInterval then return end
 		elapsed=0
 		local cam=workspace.CurrentCamera
 		if not cam then return end
@@ -5418,27 +5673,24 @@ return function(folder)
 			end
 		end
 	end)
-	folder.ChildAdded:Connect(place)
+	scope:connect(folder.ChildAdded,place)
 	for i,a in folder:GetChildren() do
 		if i%260==0 then task.wait() end
-		if not folder.Parent then return end
+		if not scope:alive() then return end
 		if a.Parent==folder then place(a) end
 	end
 end
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="39">
+        <Item class="ModuleScript" referent="41">
           <Properties>
             <string name="Name">Twistwood</string>
             <string name="Source"><![CDATA[-- Geometry exported by twistwood.py. Consecutive rings have twelve vertices.
 local strips={11,6,6,6,6,6,6,6,7,4,4,7,4,4}
 local points={0,-200,-435,-290,-200,-502,-377,-200,-217,-580,-200,0,-377,-200,217,-290,-200,502,0,-200,435,290,-200,502,377,-200,217,580,-200,0,377,-200,-217,290,-200,-502,-47,11,-396,-317,-24,-424,-365,-13,-155,-526,-19,66,-318,16,241,-209,44,491,47,69,396,317,104,424,365,93,155,526,99,-66,318,64,-241,209,36,-491,-129,254,-314,-331,241,-310,-343,268,-110,-442,286,66,-274,314,174,-171,346,346,9,346,254,211,359,250,223,332,50,322,314,-126,154,286,-234,51,254,-406,-125,595,-317,-291,641,-301,-280,658,-129,-345,694,27,-195,663,108,-94,653,248,45,605,157,211,559,141,200,542,-31,265,506,-187,115,537,-268,14,547,-408,24,954,-297,-110,1011,-267,-97,991,-120,-145,998,21,-21,937,77,65,887,188,176,846,97,310,789,67,297,809,-80,345,802,-221,221,863,-277,135,913,-388,123,1275,-210,-27,1286,-165,2,1237,-18,-38,1200,130,109,1162,173,219,1113,275,337,1125,170,487,1114,125,458,1163,-22,498,1200,-170,351,1238,-213,241,1287,-315,95,1488,-95,-24,1426,-56,13,1416,78,-6,1381,212,119,1429,253,218,1455,348,305,1512,255,424,1574,216,387,1584,82,406,1619,-52,281,1571,-93,182,1545,-188,-108,1737,-31,-196,1684,9,-174,1712,113,-194,1713,222,-106,1775,245,-38,1829,313,28,1863,231,116,1916,191,94,1888,87,114,1887,-22,26,1825,-45,-42,1771,-113,-280,2053,-94,-362,2061,-58,-331,2097,19,-340,2132,102,-251,2144,114,-178,2171,160,-120,2147,94,-38,2139,58,-69,2103,-19,-60,2068,-102,-149,2056,-114,-222,2029,-160,-147,2515,-263,-185,2548,-243,-164,2548,-192,-162,2562,-139,-117,2533,-129,-77,2513,-97,-53,2485,-137,-15,2452,-157,-36,2452,-208,-38,2438,-261,-83,2467,-271,-123,2487,-303,295,2807,-211,290,2814,-206,292,2811,-198,292,2811,-188,297,2804,-187,302,2797,-182,305,2793,-189,310,2786,-194,308,2789,-202,308,2789,-212,303,2796,-213,298,2803,-218,89,596,-81,164,641,-101,185,657,-16,236,690,50,182,661,115,158,650,200,84,604,180,10,559,200,-11,543,115,-62,510,50,-9,539,-16,15,550,-101,235,377,-79,312,433,-92,333,437,1,385,465,76,330,420,139,305,393,227,230,343,197,153,287,211,132,283,118,80,255,43,135,300,-20,160,327,-108,388,198,-110,441,258,-112,466,246,-36,511,263,29,478,204,74,470,160,141,412,112,110,359,52,112,334,64,36,289,47,-29,322,106,-74,330,150,-141,544,110,-166,569,163,-156,583,151,-100,606,164,-46,592,111,-23,590,71,21,562,30,-13,536,-23,-22,523,-11,-79,500,-24,-132,514,29,-155,516,69,-199,717,56,-138,722,89,-127,706,84,-96,695,93,-63,682,61,-55,666,37,-34,669,10,-57,665,-23,-68,680,-18,-100,692,-27,-132,704,5,-140,720,29,-162,908,-17,53,908,-7,56,901,-9,65,895,-6,74,891,-17,75,884,-24,80,887,-33,73,887,-43,69,895,-41,61,901,-44,52,905,-33,51,911,-26,46,74,646,-157,151,687,-176,188,666,-97,254,666,-37,207,620,23,195,579,102,112,554,84,34,513,102,-2,534,23,-68,534,-37,-21,580,-97,-10,621,-176,177,429,-265,264,468,-278,299,431,-197,368,415,-134,313,361,-78,296,308,-1,205,291,-25,119,252,-12,84,289,-92,15,305,-156,70,359,-212,87,412,-289,240,244,-390,315,272,-396,345,218,-343,404,184,-299,355,129,-265,338,67,-217,259,66,-235,183,38,-230,154,92,-283,95,126,-326,144,181,-360,161,243,-409,267,149,-524,320,173,-515,342,126,-487,384,95,-458,350,47,-451,339,-8,-431,283,-9,-452,230,-33,-461,208,14,-489,166,45,-518,200,93,-525,211,148,-544,357,82,-620,376,99,-595,381,70,-576,394,51,-548,380,20,-558,374,-15,-556,355,-16,-586,335,-33,-611,330,-4,-630,317,15,-658,331,46,-647,338,81,-650,678,-9,-740,682,-4,-731,683,-14,-726,686,-21,-717,682,-30,-721,680,-41,-722,675,-41,-732,671,-46,-741,670,-36,-747,668,-29,-756,671,-20,-751,674,-9,-751,36,667,-208,123,669,-225,145,623,-152,202,583,-96,138,556,-40,108,515,34,23,533,16,-65,531,34,-87,577,-40,-144,617,-96,-80,644,-152,-50,685,-225,26,432,-357,119,419,-375,133,365,-298,185,312,-239,113,293,-181,73,252,-104,-14,288,-123,-107,301,-105,-120,355,-182,-173,408,-241,-100,427,-299,-60,468,-376,-56,220,-483,15,187,-504,13,132,-445,43,69,-403,-20,67,-352,-61,37,-289,-122,90,-297,-193,123,-276,-191,178,-335,-221,241,-377,-158,243,-428,-117,273,-491,-167,125,-571,-118,94,-586,-134,46,-554,-127,-9,-533,-178,-9,-502,-218,-33,-466,-253,15,-467,-302,46,-452,-286,94,-484,-293,149,-505,-242,149,-536,-202,173,-572,-218,74,-659,-185,60,-654,-198,27,-649,-194,-8,-643,-229,-14,-645,-258,-35,-643,-281,-8,-649,-314,6,-654,-301,39,-659,-305,74,-665,-270,80,-663,-241,101,-665,-158,-13,-1087,-149,-18,-1084,-153,-28,-1084,-153,-39,-1082,-164,-40,-1084,-174,-46,-1085,-180,-37,-1087,-190,-32,-1090,-185,-22,-1090,-185,-11,-1092,-174,-10,-1090,-165,-4,-1089,-41,630,-209,38,593,-228,51,562,-145,97,519,-82,35,532,-19,2,525,63,-72,570,44,-152,607,63,-164,638,-19,-210,681,-82,-149,668,-145,-115,675,-228,-164,374,-291,-85,324,-307,-75,298,-216,-32,254,-143,-95,284,-79,-131,290,9,-204,346,-17,-283,396,-2,-292,422,-93,-336,466,-166,-272,436,-230,-236,430,-318,-352,146,-291,-300,84,-301,-291,72,-222,-261,34,-157,-300,81,-104,-321,104,-29,-369,164,-56,-420,226,-46,-429,238,-125,-460,276,-190,-421,229,-243,-400,206,-318,-521,58,-244,-499,3,-246,-503,-5,-187,-497,-37,-137,-519,7,-103,-535,30,-50,-552,82,-75,-575,137,-73,-570,145,-132,-576,177,-182,-555,133,-216,-539,110,-268,-627,34,-247,-615,0,-246,-639,-10,-222,-655,-34,-201,-679,-11,-188,-706,-2,-167,-706,32,-179,-719,66,-179,-695,76,-204,-679,100,-225,-655,77,-238,-627,68,-258,-767,-25,-454,-763,-36,-452,-773,-39,-447,-780,-47,-442,-788,-39,-440,-798,-36,-436,-796,-25,-439,-800,-14,-440,-790,-11,-445,-784,-3,-451,-775,-11,-453,-765,-14,-457,-112,578,-135,-38,532,-155,-8,533,-71,52,514,-7,5,555,57,-10,583,141,-87,622,121,-161,668,141,-192,667,57,-251,686,-7,-204,645,-71,-190,617,-155,-247,314,-83,-168,263,-95,-136,279,-7,-73,272,64,-124,326,123,-140,369,207,-223,406,178,-303,457,190,-335,441,102,-398,448,31,-347,394,-29,-330,351,-112,-381,84,81,-317,35,81,-283,69,146,-226,78,202,-262,140,238,-269,198,295,-339,226,266,-403,275,266,-437,241,201,-495,232,145,-458,170,109,-452,112,53,-479,7,264,-441,-37,279,-416,-5,322,-377,3,367,-396,58,379,-395,110,409,-440,133,377,-478,177,362,-503,145,318,-542,137,274,-523,82,262,-523,30,232,-577,-7,356,-570,-35,378,-571,-14,407,-568,-9,443,-575,26,440,-581,59,453,-587,73,421,-595,101,400,-594,80,370,-596,75,335,-589,40,337,-584,7,324,-926,-39,361,-925,-47,368,-927,-40,377,-928,-37,388,-930,-26,386,-932,-15,389,-932,-11,379,-933,-3,371,-931,-10,362,-930,-13,351,-928,-24,353,-926,-35,350,-79,536,-40,5,511,-57,38,549,17,104,570,74,49,613,130,31,659,204,-57,664,187,-141,689,204,-173,651,130,-239,630,74,-185,587,17,-166,541,-57,-110,279,100,-17,264,85,11,316,159,76,354,218,11,397,273,-17,450,347,-110,441,327,-202,456,342,-230,404,268,-295,366,209,-230,323,154,-202,270,80,-74,67,313,6,69,298,19,132,347,65,187,384,4,220,425,-29,273,476,-104,243,467,-184,241,482,-197,178,433,-243,123,396,-182,90,355,-149,37,304,-15,-8,526,45,-5,521,47,51,543,76,100,560,26,128,576,-5,175,597,-57,148,592,-117,145,596,-119,89,575,-148,40,558,-98,12,542,-67,-35,520,-48,-18,694,-17,-20,711,-15,14,719,0,44,733,-26,65,722,-43,97,719,-70,84,701,-101,86,684,-103,52,676,-118,22,662,-92,1,673,-75,-31,676,-315,-41,1053,-306,-41,1060,-306,-30,1062,-302,-20,1066,-310,-14,1061,-316,-4,1059,-323,-9,1052,-333,-9,1045,-332,-20,1044,-336,-30,1039,-328,-36,1044,-323,-46,1047,34,547,-19,119,568,-37,131,611,40,180,657,99,113,663,158,76,689,235,-3,653,217,-88,632,235,-101,589,158,-149,543,99,-82,537,40,-46,511,-37,127,313,91,213,350,73,219,394,158,262,448,223,190,440,286,147,458,369,70,407,347,-16,370,364,-22,326,280,-65,272,214,7,280,152,50,262,69,278,126,202,337,180,184,334,216,256,357,271,311,305,245,367,269,246,440,220,184,424,162,130,442,165,94,370,142,39,315,194,65,258,229,64,185,453,49,302,485,98,289,467,127,337,465,174,374,428,148,412,395,146,462,376,91,452,344,42,465,362,13,416,364,-34,379,401,-8,341,434,-6,291,550,7,463,576,33,463,554,58,476,546,91,486,512,84,493,479,92,504,467,59,499,441,33,499,463,8,486,471,-25,476,505,-18,469,538,-26,458,525,-33,739,533,-25,741,525,-17,743,521,-6,745,510,-9,745,499,-7,745,496,-17,743,489,-25,741,496,-33,739,500,-44,737,511,-41,738,522,-43,737,125,1037,-159,37,1104,-184,-7,1098,-80,-83,1122,0,-31,1061,80,-20,1019,184,75,963,159,163,896,184,207,902,80,283,878,0,231,939,-80,220,981,-184,357,1343,-42,289,1422,-73,229,1416,17,146,1445,82,172,1373,159,157,1323,255,243,1257,242,311,1178,273,371,1184,183,454,1155,118,428,1227,41,443,1277,-55,573,1487,193,551,1573,175,493,1579,244,432,1623,295,419,1552,350,382,1510,421,427,1433,407,449,1347,425,507,1341,356,568,1297,305,581,1368,250,618,1410,179,842,1523,393,830,1598,371,797,1618,440,763,1668,490,755,1615,547,733,1591,618,758,1517,607,770,1442,629,803,1422,560,837,1372,510,845,1425,453,867,1449,382,1045,1587,416,1010,1625,375,969,1645,422,918,1680,444,924,1658,505,907,1655,568,955,1613,584,990,1575,625,1031,1555,578,1082,1520,556,1076,1542,495,1093,1545,432,1141,1883,538,1115,1907,499,1079,1926,531,1035,1953,542,1037,1943,593,1020,1946,642,1059,1917,662,1085,1893,701,1121,1874,669,1165,1847,658,1163,1857,607,1180,1854,558,1412,2188,580,1405,2195,566,1394,2206,575,1381,2219,577,1382,2218,595,1377,2223,611,1388,2212,620,1395,2205,634,1406,2194,625,1419,2181,623,1418,2182,605,1423,2177,589,675,1492,317,654,1547,304,666,1568,359,667,1611,400,691,1576,441,713,1564,496,725,1508,483,746,1453,496,734,1432,441,733,1389,400,709,1424,359,687,1436,304,976,1589,240,959,1629,236,970,1642,277,972,1670,310,994,1643,337,1013,1631,374,1024,1591,360,1041,1551,364,1030,1538,323,1028,1510,290,1006,1537,263,987,1549,226,1190,1707,156,1180,1736,156,1184,1740,186,1182,1756,213,1193,1733,230,1202,1720,257,1210,1693,244,1220,1664,244,1216,1660,214,1218,1644,187,1207,1667,170,1198,1680,143,1599,1804,188,1597,1812,188,1597,1812,197,1596,1816,205,1598,1809,210,1599,1804,217,1601,1796,212,1603,1788,212,1603,1788,203,1604,1784,195,1602,1791,190,1601,1796,183,-180,1827,-88,-218,1754,-102,-173,1713,-44,-151,1646,0,-94,1687,44,-34,1692,102,-20,1773,88,18,1846,102,-27,1887,44,-49,1954,0,-106,1913,-44,-166,1908,-102,-463,1910,229,-500,1856,235,-467,1833,286,-455,1790,334,-404,1824,357,-354,1834,399,-337,1890,371,-300,1944,365,-333,1967,314,-345,2010,266,-396,1976,243,-446,1966,201,-649,2200,451,-682,2171,469,-658,2162,508,-651,2142,551,-609,2162,558,-569,2171,582,-551,2200,549,-518,2229,531,-542,2238,492,-549,2258,449,-591,2238,442,-631,2229,418,-813,2599,689,-821,2592,694,-814,2591,704,-812,2587,715,-801,2592,715,-791,2594,720,-787,2601,711,-779,2608,706,-786,2609,696,-788,2613,685,-799,2608,685,-809,2606,680,75,963,-159,-20,1019,-184,-31,1061,-80,-83,1122,0,-7,1098,80,37,1104,184,125,1037,159,220,981,184,231,939,80,283,878,0,207,902,-80,163,896,-184,274,1231,-241,186,1283,-278,178,1347,-191,132,1426,-131,204,1416,-50,246,1443,47,326,1369,41,414,1317,78,422,1253,-9,468,1174,-69,396,1184,-150,354,1157,-247,462,1376,-394,402,1424,-442,411,1498,-390,393,1583,-367,449,1582,-296,491,1619,-224,538,1544,-206,598,1496,-158,589,1422,-210,607,1337,-233,551,1338,-304,509,1301,-376,790,1440,-581,755,1479,-640,752,1546,-601,734,1622,-593,762,1627,-520,779,1664,-452,810,1600,-419,845,1561,-360,848,1494,-399,866,1418,-407,838,1413,-480,821,1376,-548,1031,1555,-579,989,1576,-625,955,1614,-583,907,1655,-568,924,1658,-505,918,1680,-443,969,1645,-421,1011,1624,-375,1045,1586,-417,1093,1545,-432,1076,1542,-495,1082,1520,-557,1136,1866,-659,1106,1879,-700,1072,1907,-671,1029,1936,-664,1036,1940,-612,1023,1957,-564,1064,1934,-541,1094,1921,-500,1128,1893,-529,1171,1864,-536,1164,1860,-588,1177,1843,-636,1414,2186,-617,1408,2192,-633,1396,2204,-626,1384,2216,-626,1382,2218,-608,1376,2224,-593,1386,2214,-583,1392,2208,-567,1404,2196,-574,1416,2184,-574,1418,2182,-592,1424,2176,-607,725,1508,-483,713,1564,-496,691,1576,-441,667,1611,-400,666,1568,-359,654,1547,-304,675,1492,-317,687,1436,-304,709,1424,-359,733,1389,-400,734,1432,-441,746,1453,-496,1019,1603,-360,1005,1644,-367,988,1647,-326,966,1669,-294,969,1635,-266,961,1615,-228,981,1577,-240,995,1536,-233,1012,1533,-274,1034,1511,-306,1031,1545,-334,1039,1565,-372,1204,1710,-244,1194,1740,-245,1188,1741,-215,1179,1755,-189,1184,1731,-171,1185,1716,-144,1196,1690,-156,1206,1660,-155,1212,1659,-185,1221,1645,-211,1216,1669,-229,1215,1684,-256,1599,1804,-212,1597,1812,-212,1597,1812,-203,1596,1816,-195,1598,1809,-190,1599,1804,-183,1601,1796,-188,1603,1788,-188,1603,1788,-197,1604,1784,-205,1602,1791,-210,1601,1796,-217,-20,1773,-88,-34,1692,-102,-94,1687,-44,-151,1646,0,-173,1713,44,-218,1754,102,-180,1827,88,-166,1908,102,-106,1913,44,-49,1954,0,-27,1887,-44,18,1846,-102,-346,1874,-375,-373,1817,-393,-419,1818,-347,-470,1794,-314,-473,1844,-272,-497,1877,-221,-454,1926,-225,-427,1983,-207,-381,1982,-253,-330,2006,-286,-327,1956,-328,-303,1923,-379,-570,2183,-560,-601,2153,-580,-632,2157,-544,-673,2146,-521,-662,2174,-484,-671,2193,-441,-630,2217,-440,-599,2247,-420,-568,2243,-456,-527,2254,-479,-538,2226,-516,-529,2207,-559,-794,2595,-716,-803,2589,-720,-810,2590,-710,-820,2588,-704,-816,2595,-695,-817,2600,-684,-806,2605,-684,-797,2611,-680,-790,2610,-690,-780,2612,-696,-784,2605,-705,-783,2600,-716}
-local asset=game:GetService("AssetService")
-local proto,mesh
-local function prepare()
-	mesh=asset:CreateEditableMesh()
-	assert(mesh,"No client mesh budget")
+return function(folder,scope)
+	local proto=scope:asset("Shared","Twistwood",function(mesh)
 	local ids={}
 	for i=1,#points,3 do
 		local p=Vector3.new(points[i],points[i+1],points[i+2])/100
@@ -5462,23 +5714,9 @@ local function prepare()
 		end
 		base=last+12
 	end
-	local part=asset:CreateMeshPartAsync(Content.fromObject(mesh))
-	part.Name="Twistwood"
-	part.Anchored,part.CanCollide,part.CanTouch,part.CanQuery=true,false,false,false
-	part.Material=Enum.Material.Wood
-	proto=part
-end
-
--- Reuse one mesh for all runs. Retain native branches on restricted clients.
-return function(folder)
-	if not folder then return end
-	if not proto then
-		local ok=pcall(prepare)
-		if not ok then
-			if mesh then mesh:Destroy() mesh=nil end
-			return
-		end
-	end
+	end)
+	if not proto or not scope:alive() then return end
+	proto.Material=Enum.Material.Wood
 	local function place(anchor)
 		if anchor.Name~="Rootstock" or anchor:FindFirstChild("Twistwood") then return end
 		local k=anchor.Size.X
@@ -5495,7 +5733,7 @@ return function(folder)
 		for _,b in anchor:GetChildren() do hide(b) end
 	end
 	if not folder.Parent then return end
-	folder.ChildAdded:Connect(place)
+	scope:connect(folder.ChildAdded,place)
 	for _,a in folder:GetChildren() do place(a) end
 end
 ]]></string>
@@ -5504,12 +5742,12 @@ end
       </Item>
     </Item>
   </Item>
-  <Item class="Workspace" referent="40">
+  <Item class="Workspace" referent="42">
     <Properties>
       <string name="Name">Workspace</string>
       <bool name="NeedsPivotMigration">false</bool>
     </Properties>
-    <Item class="Part" referent="41">
+    <Item class="Part" referent="43">
       <Properties>
         <string name="Name">Phase01Floor</string>
         <bool name="Anchored">true</bool>
@@ -5526,7 +5764,7 @@ end
         </Vector3>
       </Properties>
     </Item>
-    <Item class="SpawnLocation" referent="42">
+    <Item class="SpawnLocation" referent="44">
       <Properties>
         <string name="Name">Phase01Spawn</string>
         <bool name="Anchored">true</bool>

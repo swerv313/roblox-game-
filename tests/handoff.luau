@@ -1,0 +1,135 @@
+--!nonstrict
+-- Simulated atomic datastore. No network or real account access.
+local policy=require("../src/server/SessionStore")
+local data=require("../src/server/PlayerDataService")
+local currency=require("../src/server/CurrencyService")
+local create=require("../src/server/Equipment")
+local catalog=require("../src/server/Catalog")
+local checks=0
+local function check(condition,name)
+	assert(condition,name)
+	checks+=1
+end
+local cfg={mode="Development",productionUniverse=9,developmentUniverse=8,autosaveSeconds=60,leaseSeconds=180}
+local function choose(mode,studio,id)
+	local c=table.clone(cfg)
+	c.mode=mode
+	return policy.namespace(c,studio,id)
+end
+check(choose("Memory",true,0)==nil,"memory offline")
+check(choose("Development",true,7)~=choose("Production",false,9),"separate stores")
+check(choose("Development",false,8)=="DungeonRNG_Dev_Profiles","approved private test server")
+for _,args in {{"Production",true,9},{"Production",false,8},{"Production",false,0},{"Development",false,7},
+	{"Development",true,9},{"Development",true,0},{"typo",true,8}} do
+	check(not pcall(choose,table.unpack(args)),"environment guard")
+end
+local serial=0
+local function guid() serial+=1; return "guid-"..serial end
+local now,requests,writes,delays=1000,0,0,0
+local records={}
+local failures,ackLost,budget=0,0,true
+local hook
+local function clone(x)
+	if type(x)~="table" then return x end
+	local out={}
+	for k,v in x do out[k]=clone(v) end
+	return out
+end
+local io={
+	guid=guid,now=function() return now end,
+	wait=function(seconds) now+=seconds; delays+=1 end,
+	budget=function() return budget end,
+	report=function() end,
+	update=function(id,fn)
+		requests+=1
+		if failures>0 then failures-=1; error("service down") end
+		if hook then
+			local run=hook
+			hook=nil
+			run()
+		end
+		local value,users=fn(clone(records[id]))
+		if not value then return nil end
+		assert(users[1]==id)
+		writes+=1
+		records[id]=clone(value)
+		if ackLost>0 then ackLost-=1; error("acknowledgement lost") end
+		return clone(value)
+	end,
+}
+local function make()
+	return create(catalog,data,currency,policy.new(cfg,io),guid,function() return 0.8 end)
+end
+local function run(fn,...) fn(...) end
+local function tick(db,delta)
+	now+=delta
+	db.tick(run)
+end
+
+local transfer=require("../src/server/TransferService")
+local reward=require("../src/server/DungeonConfig").rewards.exit
+local tickets={}
+local function atomic(key,fn)
+	local change=fn(clone(tickets[key]))
+	if change then tickets[key]=clone(change) end
+	return change
+end
+local a,b=make(),make()
+local src,dst=a.profiles,b.profiles
+local from=transfer(src,atomic,io.now,"Development")
+local to=transfer(dst,atomic,io.now,"Development")
+assert(src.open(7))
+assert(a.reward(7,"run.exit",reward,"ash"))
+hook=function() assert(not from.prepare(7,"run","busy","Forest","reserved")) end
+tick(src,61)
+failures=4
+assert(not from.prepare(7,"run","failed","Forest","reserved"))
+assert(not src.ready(7) and not tickets.failed)
+assert(from.cancel(7,"failed") and src.ready(7))
+assert(from.prepare(7,"run","old","Forest","reserved"))
+assert(not to.arrive(7,"run","old","Forest","reserved","early"))
+assert(from.cancel(7,"old"))
+local offline=transfer(src,function() error("offline") end,io.now,"Development")
+assert(not offline.prepare(7,"run","offline","Forest","reserved"))
+assert(not offline.cancel(7,"offline") and not src.ready(7))
+assert(from.cancel(7,"offline"))
+ackLost=1
+local ticket=assert(from.prepare(7,"next","new","Forest","reserved"))
+assert(not from.cancel(7,"old") and not src.ready(7))
+assert(not a.reward(7,"extra",reward,"ash"))
+assert(not to.arrive(7,"run","old","Forest","reserved","B"))
+assert(not to.arrive(8,"next","new","Forest","reserved","B"))
+assert(not to.arrive(7,"next","new","Forest","other","B"))
+assert(not to.arrive(7,"next","new","Lobby","reserved","B"))
+local _,issue=to.arrive(7,"next","new","Forest","reserved","B")
+assert(issue=="locked")
+assert(src.close(7))
+assert(not to.arrive(7,"next","new","Forest","reserved","C"))
+ackLost=1
+local rev=records[7].revision
+local p=assert(to.arrive(7,"next","new","Forest","reserved","B"))
+assert(#p.items==2 and not p.transfer and records[7].revision==rev+1)
+assert(not b.reward(7,"run.exit",reward,"ash"))
+assert(not b.reward(7,"other.exit",reward,"ash",ticket.proof))
+assert(not b.reward(7,"run.exit",reward,"ash",ticket.proof))
+assert(b.reward(7,"next.exit",reward,"ash",ticket.proof))
+assert(dst.update(7,function(draft) draft.receipts={} end))
+assert(not b.reward(7,"next.exit",reward,"ash",ticket.proof))
+ackLost=1
+assert(dst.close(7))
+assert(not dst.open(7,ticket.proof))
+assert(not dst.open(999,ticket.proof) and not records[999])
+assert(src.open(7))
+assert(not a.reward(7,"next.exit",reward,"ash",ticket.proof))
+local exp=assert(from.prepare(7,"run2","late","Lobby","lobby"))
+now+=91
+assert(not to.arrive(7,"run2","late","Lobby","lobby","D"))
+assert(src.close(7))
+assert(not dst.open(7,exp.proof))
+assert(#dst.open(7).items>=2)
+assert(dst.close(7))
+assert(src.open(7))
+hook=function() src.close(7) end
+assert(not from.prepare(7,"run","disconnect","Forest","reserved"))
+assert(not tickets.disconnect and #dst.open(7).items>=2)
+print("PASS simulated handoff, reservations, save failures, cancellation, stale arrivals and receipts")

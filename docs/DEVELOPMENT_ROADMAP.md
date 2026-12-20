@@ -1,5 +1,8 @@
 # Delivery gates
 
+- [Migration 1–3](MIGRATION_1_3.md) offline prototype ready for review. Stage 4 requires approval.
+- [Asset review](ASSET_PIPELINE.md) pending real device memory, native imports and longer retry/clear verification. Hold Arena 3.
+
 - Phase 00 — Setup and startup integrated into RNG DUNGEON.
 - Phase 01 — Owner reports all 17 manual tests passed. The admin controls are also integrated.
 - Phase 01.5 — Development mode saved in shared Team Create version 8. [Real autosave and reconnect verified](DEV_VERIFICATION.md). Owner accepted three consecutive restarts.

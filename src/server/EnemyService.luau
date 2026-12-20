@@ -20,7 +20,8 @@ function EnemyService.new(config,fx,stats,guid,clear)
 		display(slot.hp,slot.state)
 		model:SetAttribute("State",slot.state)
 	end
-	for _,v in config.spawns do
+	local role=script.Parent:FindFirstChild("BuildRole")
+	for _,v in (if role and role.Value=="Forest" then {} else config.spawns) do
 		local spec=config.enemies[v[1]]
 		local height=if spec.kind=="slime" then 1.55 elseif spec.kind=="dummy" and v[2]==19 then 3.2 else 2.9
 		local slot={spec=spec,home=Vector3.new(v[2],height,v[3])}

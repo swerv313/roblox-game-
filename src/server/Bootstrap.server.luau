@@ -8,6 +8,11 @@ local catalog = require(server.Catalog)
 local data = require(server.PlayerDataService)
 local currency = require(server.CurrencyService)
 local config = require(server.StorageConfig)
+local role = if typeof(server)=="Instance" then server:FindFirstChild("BuildRole") else nil
+if role then
+	assert(role:IsA("StringValue") and (role.Value=="Lobby" or role.Value=="Forest"))
+	assert(game.PlaceId==0 and game:GetService("RunService"):IsStudio() and config.mode=="Memory","Offline preview only")
+end
 local okStore, adapter = pcall(require(server.RobloxStore),config,data)
 if not okStore then
 	warn("[Dungeon RNG] Storage disabled by configuration", adapter)
@@ -22,7 +27,7 @@ local boosts = {}
 engine.testBoosts = boosts
 local channel = protocol.channel
 assert(not storage:FindFirstChild(channel) and not storage:FindFirstChild("DungeonSession") and not storage:FindFirstChild("DungeonTuning"), "Duplicate startup")
-require(server.Lobby)()
+if not role or (role:IsA("StringValue") and role.Value=="Lobby") then require(server.Lobby)() end
 local remote = Instance.new("RemoteEvent")
 remote.Name = "DungeonSession"
 

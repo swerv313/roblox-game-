@@ -1,0 +1,138 @@
+{
+  "Forest/Flag0": {
+    "triangles": 38,
+    "size": [
+      1.123,
+      0.9553,
+      0.9888
+    ]
+  },
+  "Forest/Bluff0": {
+    "triangles": 308,
+    "size": [
+      1.0751,
+      1.0739,
+      1.1462
+    ]
+  },
+  "Forest/Crown0": {
+    "triangles": 384,
+    "size": [
+      1.3415,
+      1.1394,
+      1.2574
+    ]
+  },
+  "Forest/Brush0": {
+    "triangles": 492,
+    "size": [
+      6.2335,
+      1.7392,
+      4.51
+    ]
+  },
+  "Forest/Drape": {
+    "triangles": 220,
+    "size": [
+      3.8397,
+      5.6306,
+      0.9545
+    ]
+  },
+  "Forest/Arcade": {
+    "triangles": 1212,
+    "size": [
+      6.2165,
+      20.9594,
+      4.4165
+    ]
+  },
+  "Forest/Mycena": {
+    "triangles": 312,
+    "size": [
+      2.67,
+      2.0994,
+      2.0
+    ]
+  },
+  "Ruins/Warden": {
+    "triangles": 2744,
+    "size": [
+      11.72,
+      13.9127,
+      7.92
+    ]
+  },
+  "Ruins/WatchHelm": {
+    "triangles": 1212,
+    "size": [
+      7.7966,
+      6.9524,
+      3.9239
+    ]
+  },
+  "Ruins/Archivolt": {
+    "triangles": 1900,
+    "size": [
+      21.8039,
+      12.431,
+      5.4129
+    ]
+  },
+  "Ruins/Stele": {
+    "triangles": 1324,
+    "size": [
+      7.1885,
+      16.4274,
+      7.5771
+    ]
+  },
+  "Ruins/Ashlar": {
+    "triangles": 44,
+    "size": [
+      1.0,
+      1.0,
+      1.0
+    ]
+  },
+  "Ruins/Bower": {
+    "triangles": 1714,
+    "size": [
+      1.1995,
+      1.2726,
+      1.2384
+    ]
+  },
+  "Ruins/FernBank": {
+    "triangles": 1256,
+    "size": [
+      8.6403,
+      4.0912,
+      6.474
+    ]
+  },
+  "Ruins/Vigil": {
+    "triangles": 1224,
+    "size": [
+      3.7495,
+      5.52,
+      3.7495
+    ]
+  },
+  "Ruins/Oathstone": {
+    "triangles": 748,
+    "size": [
+      5.4973,
+      7.029,
+      2.8826
+    ]
+  },
+  "Shared/Twistwood": {
+    "triangles": 1936,
+    "size": [
+      25.3684,
+      30.1398,
+      21.577
+    ]
+  }
+}

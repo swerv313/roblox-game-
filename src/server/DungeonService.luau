@@ -1,12 +1,12 @@
 -- Solo, server-owned route. A client can only start or leave its own session.
 local Players=game:GetService("Players")
 local Http=game:GetService("HttpService")
-local forest=require(script.Parent.DungeonConfig)
-local ruins=require(script.Parent.RuinsConfig)
-local buildRuins=require(script.Parent.RuinsMap)
-local combat=require(script.Parent.RuinsCombat)
+local forest=if script.Parent:FindFirstChild("DungeonConfig") then require(script.Parent.DungeonConfig) else nil
+local ruins=if script.Parent:FindFirstChild("RuinsConfig") then require(script.Parent.RuinsConfig) else nil
+local buildRuins=if script.Parent:FindFirstChild("RuinsMap") then require(script.Parent.RuinsMap) else nil
+local combat=if script.Parent:FindFirstChild("RuinsCombat") then require(script.Parent.RuinsCombat) else nil
 local rules=require(script.Parent.DungeonRules)
-local map=require(script.Parent.ForestMap)
+local map=if script.Parent:FindFirstChild("ForestMap") then require(script.Parent.ForestMap) else nil
 local drop=require(script.Parent.AbilityService).drop
 local v=Vector3.new
 local function prompt(part,action,title,callback)
@@ -266,16 +266,18 @@ return function(engine,canAct,send,refresh,fx,arena,stats)
 			finish(r,"Entry failed")
 		end
 	end
+	if script.Parent:FindFirstChild("Lobby") then
 	local portal=workspace.Phase01Courtyard.TrailMap
 	prompt(portal,"Inspect","Forgotten Forest",function(p)
 		local root=p.Character and p.Character:FindFirstChild("HumanoidRootPart")
 		if root and not runs[p] and (root.Position-portal.Position).Magnitude<=10 then remote:FireClient(p,"Preview") end
 	end)
+	end
 	remote.OnServerEvent:Connect(function(p,action,id,...)
 		if select("#",...)>0 or os.clock()<(rate[p] or 0) then return end
 		rate[p]=os.clock()+0.45
-		if action=="Enter" and id==forest.id then enter(p,forest)
-		elseif action=="Enter" and id==ruins.id then enter(p,ruins)
+		if action=="Enter" and forest and id==forest.id then enter(p,forest)
+		elseif action=="Enter" and ruins and id==ruins.id then enter(p,ruins)
 		elseif action=="Leave" and runs[p] and runs[p].id==id then finish(runs[p],"Left early") end
 	end)
 	remote.Parent=game.ReplicatedStorage
@@ -385,7 +387,7 @@ return function(engine,canAct,send,refresh,fx,arena,stats)
 			remote:FireClient(p,"Progress",r.index,n,fighting,needsRune,title,shield)
 		end
 	end
-	return {incoming=combat.incoming,get=function(p) return runs[p] end,allowed=allowed,
+	return {incoming=combat and combat.incoming,get=function(p) return runs[p] end,allowed=allowed,
 		kill=function(r,e)
 			e.model:Destroy()
 			r.total.kills+=1

@@ -1,5 +1,9 @@
 # Changes
 
+## Team Create 47 · asset lifecycle and offline previews
+
+Added [immutable scenery conversion, GLB export, budgets and measurements](ASSET_PIPELINE.md), isolated [build roles and simulated handoffs](MIGRATION_1_3.md). No live travel, public release or storage switch.
+
 ## Overgrown Ruins · Twilight · Team Create 43
 
 Rebuilt the shrine stones, paired inward-facing knights with tracking helmets and bronze bridge fire baskets in Blender. Added a violet star field, cleared waterfall planting, realigned approaches and moved the reliquary to the temple. Both bridge waves share one title. Reduced impact volume and camera shake, moved projectile and Sentinel presentation to render frames and replaced the pillar prompt with a server-checked walk-in portal. Existing rewards and saves are unchanged.

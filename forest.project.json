@@ -1,0 +1,170 @@
+{
+  "name": "DungeonRNG_Forest",
+  "tree": {
+    "$className": "DataModel",
+    "Workspace": {
+      "$className": "Workspace",
+      "$ignoreUnknownInstances": true,
+      "Phase01Floor": {
+        "$className": "Part",
+        "$properties": {
+          "Anchored": true,
+          "Size": [
+            96,
+            2,
+            96
+          ],
+          "Position": [
+            0,
+            -1,
+            0
+          ],
+          "Color": [
+            0.19,
+            0.29,
+            0.32
+          ]
+        }
+      },
+      "Phase01Spawn": {
+        "$className": "SpawnLocation",
+        "$properties": {
+          "Anchored": true,
+          "Neutral": true,
+          "Size": [
+            10,
+            1,
+            10
+          ],
+          "Position": [
+            0,
+            0.5,
+            0
+          ],
+          "Duration": 0,
+          "Color": [
+            0.76,
+            0.62,
+            0.34
+          ]
+        }
+      }
+    },
+    "ReplicatedStorage": {
+      "$className": "ReplicatedStorage",
+      "$ignoreUnknownInstances": true,
+      "DungeonShared": {
+        "$path": "src/shared"
+      }
+    },
+    "ServerScriptService": {
+      "$className": "ServerScriptService",
+      "$ignoreUnknownInstances": true,
+      "DungeonServer": {
+        "$className": "Folder",
+        "BuildRole": {
+          "$className": "StringValue",
+          "$properties": {
+            "Value": "Forest"
+          }
+        },
+        "AbilityService": {
+          "$path": "src/server/AbilityService.luau"
+        },
+        "Appearance": {
+          "$path": "src/server/Appearance.luau"
+        },
+        "Bootstrap": {
+          "$path": "src/server/Bootstrap.server.luau"
+        },
+        "Catalog": {
+          "$path": "src/server/Catalog.luau"
+        },
+        "CombatConfig": {
+          "$path": "src/server/CombatConfig.luau"
+        },
+        "CombatService": {
+          "$path": "src/server/CombatService.luau"
+        },
+        "CurrencyService": {
+          "$path": "src/server/CurrencyService.luau"
+        },
+        "DungeonConfig": {
+          "$path": "src/server/DungeonConfig.luau"
+        },
+        "DungeonRules": {
+          "$path": "src/server/DungeonRules.luau"
+        },
+        "DungeonService": {
+          "$path": "src/server/DungeonService.luau"
+        },
+        "EncounterModels": {
+          "$path": "src/server/EncounterModels.luau"
+        },
+        "EnemyService": {
+          "$path": "src/server/EnemyService.luau"
+        },
+        "Equipment": {
+          "$path": "src/server/Equipment.luau"
+        },
+        "ForestMap": {
+          "$path": "src/server/ForestMap.luau"
+        },
+        "PlayerDataService": {
+          "$path": "src/server/PlayerDataService.luau"
+        },
+        "RobloxStore": {
+          "$path": "src/server/RobloxStore.luau"
+        },
+        "SessionStore": {
+          "$path": "src/server/SessionStore.luau"
+        },
+        "StatService": {
+          "$path": "src/server/StatService.luau"
+        },
+        "StorageConfig": {
+          "$path": "src/server/StorageConfig.luau"
+        }
+      }
+    },
+    "StarterPlayer": {
+      "$className": "StarterPlayer",
+      "$ignoreUnknownInstances": true,
+      "StarterPlayerScripts": {
+        "$className": "StarterPlayerScripts",
+        "$ignoreUnknownInstances": true,
+        "DungeonClient": {
+          "$className": "Folder",
+          "AdminPanel": {
+            "$path": "src/client/AdminPanel.luau"
+          },
+          "ArtLibrary": {
+            "$path": "src/client/ArtLibrary.luau"
+          },
+          "Bootstrap": {
+            "$path": "src/client/Bootstrap.client.luau"
+          },
+          "CombatClient": {
+            "$path": "src/client/CombatClient.luau"
+          },
+          "CombatEffects": {
+            "$path": "src/client/CombatEffects.luau"
+          },
+          "ForestArt": {
+            "$path": "src/client/ForestArt.luau"
+          },
+          "ForestHud": {
+            "$path": "src/client/ForestHud.luau"
+          },
+          "Hud": {
+            "$path": "src/client/Hud.luau"
+          },
+          "Twistwood": {
+            "$path": "src/client/Twistwood.luau"
+          }
+        }
+      }
+    }
+  },
+  "servePort": 34912
+}

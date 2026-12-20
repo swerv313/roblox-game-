@@ -1,0 +1,9 @@
+{
+  "maxTriangles": 4000,
+  "kitLimits": {
+    "Forest": 6000,
+    "Ruins": 15000
+  },
+  "maxAtlasPixels": 262144,
+  "overrides": {}
+}

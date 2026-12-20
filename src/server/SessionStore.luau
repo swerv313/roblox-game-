@@ -48,12 +48,13 @@ local function new(config, io)
 		return nil,"delayed"
 	end
 
-	local function acquire(id, prepare)
+	local function acquire(id, prepare, expected)
 		local token, op = io.guid(), io.guid()
 		local record, issue = attempt(id,op,function(old,now)
 			local rev, profile = 0,nil
 			if old~=nil then
 				if validRecord(old) then
+					if old.operation==op and old.token==token then return old end
 					if old.token and old.token~=token and old.expires>now then return nil,"locked" end
 					rev,profile = old.revision,old.profile
 				elseif type(old)=="table" and old.version==1 and old.format==nil
@@ -62,6 +63,11 @@ local function new(config, io)
 				else
 					return nil,"invalid"
 				end
+			end
+			if expected then
+				local t=profile and profile.transfer
+				if not t or t.kind~="pilot1" or t.run~=expected.run or profile.owner~=id or t.generation~=expected.generation or t.destination~=expected.destination
+					or t.expires<=now or rev<expected.revision then return nil,"stale" end
 			end
 			return {format=1,revision=rev+1,token=token,operation=op,
 				expires=now+config.leaseSeconds,profile=prepare(profile)}

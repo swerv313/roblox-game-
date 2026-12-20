@@ -147,10 +147,17 @@ local function create(catalog, data, currency, adapter, nextId, sample)
 		end)
 	end
 	-- Internal only. The live encounter seals its death before invoking this transaction.
-	local function reward(owner,receipt,spec,dropId)
+	local function reward(owner,receipt,spec,dropId,arrival)
 		if spec.guaranteed and not pool.byId[dropId] then return nil,"Missing clear gear" end
 		local result={}
 		local saved,reason=profiles.update(owner,function(p)
+			-- Offline transfer pilot. Bind the clear and the grant to the same draft.
+			if arrival or (p.pilotRun and spec.guaranteed) then
+				local run=p.pilotRun
+				if not run or not arrival or not spec.guaranteed or run.settled or run.generation~=arrival.generation
+					or run.id~=arrival.run or receipt~=run.id..".exit" then return "Invalid settlement" end
+				run.settled=true
+			end
 			if table.find(p.receipts,receipt) then return "Already rewarded" end
 			assert(type(receipt)=="string" and #receipt>0 and spec.kind~="dummy")
 			assert(currency.valid(spec.xp) and spec.xp>0)

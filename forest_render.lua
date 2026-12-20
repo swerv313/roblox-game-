@@ -2,14 +2,15 @@
 local kit={
 -- PACKED GEOMETRY
 }
-local assets=game:GetService("AssetService")
 local palette="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"
 local lookup={}
 for i=1,#palette do lookup[palette:byte(i)]=i-1 end
 local function value(s,i) return 64*lookup[s:byte(i)]+lookup[s:byte(i+1)] end
+return function(folder,scope)
 local library={}
-local function prepare(data,mesh)
+local function prepare(data)
 	local name,colors,coords,faces=table.unpack(data)
+	local part=scope:asset("Forest",name,function(mesh)
 	local ids,swatches={},{}
 	for i=1,#colors,6 do
 		table.insert(swatches,mesh:AddColor(Color3.fromHex(colors:sub(i,i+5)),1))
@@ -23,13 +24,11 @@ local function prepare(data,mesh)
 		local c=swatches[lookup[faces:byte(i+6)]+1]
 		mesh:SetFaceColors(f,{c,c,c})
 	end
-	local part=assets:CreateMeshPartAsync(Content.fromObject(mesh))
-	part.Name=name
-	part.Anchored,part.CanCollide,part.CanTouch,part.CanQuery=true,false,false,false
-	pcall(function() part.DoubleSided=true end)
+	end)
+	if not part then return end
 	part.Color=Color3.new(1,1,1)
 	part.Material=if name=="Mycena" then Enum.Material.Neon elseif name=="Flag0" or name=="Arcade" or name=="Bluff0" then Enum.Material.Slate else Enum.Material.SmoothPlastic
-	library[name]={part,mesh}
+	library[name]={part}
 end
 local cf,v=CFrame.new,Vector3.new
 local function turn(y) return CFrame.Angles(0,y,0) end
@@ -149,39 +148,16 @@ local function dress(a)
 	end
 end
 
-local state="cold"
-return function(folder)
-	if folder==false then
-		while state=="loading" do task.wait() end
-		for _,entry in library do entry[1]:Destroy() entry[2]:Destroy() end
-		table.clear(library)
-		state="cold"
-		return
+	for _,data in kit do
+		if not scope:alive() then return end
+		local ok,err=pcall(prepare,data)
+		if not ok then warn("Art template",data[1],err) end
 	end
-	if not folder then return end
-	if state=="cold" then
-		state="loading"
-		for _,data in kit do
-			local mesh
-			local ok,err=pcall(function()
-				mesh=assets:CreateEditableMesh()
-				assert(mesh,"mesh budget")
-				prepare(data,mesh)
-			end)
-			if not ok then
-				if mesh then mesh:Destroy() end
-				warn("Forest scenery fallback",data[1],err)
-				break
-			end
-		end
-		state="ready"
-	end
-	while state=="loading" and folder.Parent do task.wait() end
-	if not folder.Parent then return end
-	folder.ChildAdded:Connect(dress)
+	if not scope:alive() then return end
+	scope:connect(folder.ChildAdded,dress)
 	for i,a in folder:GetChildren() do
 		if i%260==0 then task.wait() end
-		if not folder.Parent then return end
+		if not scope:alive() then return end
 		if a.Parent==folder then dress(a) end
 	end
 end

@@ -1,0 +1,25 @@
+-- Studio Edit command bar. Inject failures in a private copy only.
+local module=game.StarterPlayer.StarterPlayerScripts.DungeonClient.ArtLibrary:Clone()
+local container=Instance.new("Folder")
+module.Parent=container
+local folder=Instance.new("Folder",module)
+local result,issue=pcall(function()
+	module.Source=module.Source:gsub("local function bake%(edit%)","local function bake(edit) if true then return nil end")
+	local api=require(module)
+	local function triangle(m)
+		m:AddTriangle(m:AddVertex(Vector3.zero),m:AddVertex(Vector3.xAxis),m:AddVertex(Vector3.yAxis))
+	end
+	api.start(folder,function(_,s)
+		assert(not s:asset("Fault","failed",function() error("injected failure") end))
+		assert(s:asset("Fault","valid",triangle))
+	end,function() end)
+	local c=api.inspect()
+	assert(c.failed==1 and c.retained==1 and c.live==1,"compatibility path")
+	api.stop()
+	api.stop()
+	local after=api.inspect()
+	assert(not after.active and after.connections==0 and after.retained==0 and after.live==0)
+end)
+container:Destroy()
+assert(result,issue)
+return "PASS injected failure, later asset, fixed fallback and double cleanup"

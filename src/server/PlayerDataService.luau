@@ -50,7 +50,7 @@ local function new(adapter,validate,fresh,migrate)
 		notify(s,"Data unavailable")
 	end
 	local function accessible(s)
-		if not s or not s.profile or s.lost or s.closing then return false end
+		if not s or not s.profile or s.lost or s.frozen or s.closing then return false end
 		if persistent and adapter.now()>=s.lock.expires-15 then
 			if adapter.now()>=s.lock.expires then invalidate(s) else notify(s,"Save delayed") end
 			return false
@@ -71,14 +71,22 @@ local function new(adapter,validate,fresh,migrate)
 	end
 
 	local flush
-	local function open(id)
+	local function open(id,expected)
+		if expected and not persistent then return nil,"No persistent store" end
 		if sessions[id] then return nil,"Session already open" end
 		local s = {id=id,turn=0,opening=true}
 		sessions[id]=s
 		notify(s,"Loading profile")
 		local ok, profile, lock = pcall(function()
 			if persistent then
-				return adapter.acquire(id,function(raw) return prepare(id,raw) end)
+				return adapter.acquire(id,function(raw)
+					local p=prepare(id,raw)
+					if expected or (type(p.transfer)=="table" and p.transfer.kind=="pilot1") then p.transfer=nil end
+					if expected then
+						p.pilotRun=if expected.destination=="Forest" then {id=expected.run,generation=expected.generation,settled=false} else nil
+					end
+					return p
+				end,expected)
 			end
 			local p=prepare(id,adapter.read(id))
 			adapter.write(id,copy(p))
@@ -188,8 +196,38 @@ local function new(adapter,validate,fresh,migrate)
 			end
 		end
 	end
+	-- Stage 3 only. Hold the lease until departure. Never thaw on an ambiguous save.
+	local function checkpoint(id,generation,destination,expires,run)
+		local s=sessions[id]
+		if not persistent or not accessible(s) or s.busy or s.saving then return nil,"busy" end
+		if type(run)~="string" or #run==0 or #run>55 or type(generation)~="string" or generation=="" or type(destination)~="string" or destination==""
+			or not (expires>adapter.now() and expires<=adapter.now()+120) then return nil,"invalid" end
+		s.frozen=generation
+		s.profile.transfer={kind="pilot1",run=run,generation=generation,destination=destination,expires=expires}
+		s.turn+=1
+		s.dirty=true
+		if not flush(id,false) or sessions[id]~=s or s.closing or s.lost or s.dirty or adapter.now()>=expires then
+			return nil,"unconfirmed"
+		end
+		return {run=run,generation=generation,destination=destination,revision=s.lock.revision}
+	end
+	local function cancel(id,generation)
+		local s=sessions[id]
+		if not s or not generation or s.frozen~=generation or s.closing or s.saving or s.lost then return false end
+		s.profile.transfer=nil
+		s.turn+=1
+		s.dirty=true
+		if not flush(id,false) or sessions[id]~=s or s.closing or s.lost or s.dirty then return false end
+		s.frozen=nil
+		return accessible(s)
+	end
 	local function close(id) return flush(id,true) end
 	return {
+		checkpoint=checkpoint,cancel=cancel,
+		departing=function(id,generation)
+			local s=sessions[id]
+			return s and generation and s.frozen==generation and not s.closing and not s.lost and adapter.now()<s.lock.expires
+		end,
 		open=open, update=update, close=close, tick=tick,
 		ready=function(id) return accessible(sessions[id]) end,
 		onStatus=function(fn) listener=fn end,

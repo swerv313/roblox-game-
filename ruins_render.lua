@@ -2,11 +2,11 @@
 local kit={
 -- PACKED GEOMETRY
 }
-local assets=game:GetService("AssetService")
 local palette="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"
 local lookup={}
 for i=1,#palette do lookup[palette:byte(i)]=i-1 end
 local function value(s,i) return 64*lookup[s:byte(i)]+lookup[s:byte(i+1)] end
+return function(folder,scope)
 local library={}
 -- Two material swatches packed into one atlas shared by every instance.
 local textures={}
@@ -14,8 +14,7 @@ local function texture()
 	local key="atlas"
 	if textures[key] then return textures[key] end
 	local size=Vector2.new(128,128)
-	local img=assets:CreateEditableImage({Size=size})
-	if not img then return end
+	local img=scope:image("Ruins/atlas",size,function(img)
 	local pixels=buffer.create(128*128*4)
 	for y=0,127 do
 		for x=0,127 do
@@ -34,11 +33,13 @@ local function texture()
 		end
 	end
 	img:WritePixelsBuffer(Vector2.zero,size,pixels)
+	end)
 	textures[key]=img
 	return img
 end
-local function prepare(data,mesh)
+local function prepare(data)
 	local name,colors,coords,faces=table.unpack(data)
+	local part=scope:asset("Ruins",name,function(mesh)
 	local ids,swatches={},{}
 	for i=1,#colors,6 do
 		table.insert(swatches,mesh:AddColor(Color3.fromHex(colors:sub(i,i+5)),1))
@@ -56,21 +57,16 @@ local function prepare(data,mesh)
 		mesh:SetFaceColors(f,{c,c,c})
 		mesh:SetFaceUVs(f,{uv[1],uv[2],uv[3]})
 	end
-	-- Freeze topology before sharing instances to keep the mobile mesh budget small.
-	local fixed=assets:CreateEditableMeshAsync(Content.fromObject(mesh),{FixedSize=true})
-	if fixed then mesh:Destroy() mesh=fixed end
-	local part=assets:CreateMeshPartAsync(Content.fromObject(mesh))
-	part.Name=name
-	part.Anchored,part.CanCollide,part.CanTouch,part.CanQuery=true,false,false,false
-	pcall(function() part.DoubleSided=true end)
+	end)
+	if not part then return end
 	part.Color=Color3.new(1,1,1)
 	part.Material=if name=="Bower" or name=="Ivyfall" or name=="FernBank" then Enum.Material.SmoothPlastic else Enum.Material.Slate
 	local ok,err=pcall(function()
 		local img=texture()
-		if img then part.TextureContent=Content.fromObject(img) end
+		if img and part.TextureContent.SourceType==Enum.ContentSourceType.None then part.TextureContent=img end
 	end)
 	if not ok then warn("Ruins texture",err) end
-	library[name]={part,mesh}
+	library[name]={part}
 end
 local function dress(a)
 	if not a:IsA("BasePart") or a:GetAttribute("ArtPlaced") then return end
@@ -97,15 +93,19 @@ local function dress(a)
 end
 -- Seamless polar sky painted once per visit. A missing editable budget leaves native stars.
 local function night(folder)
-	local mesh,img,dome
-	local function release()
-		if dome then dome:Destroy() end
-		if mesh then mesh:Destroy() end
-		if img then img:Destroy() end
+	local templates=script.Parent:FindFirstChild("NativeArt")
+	local sky=templates and templates:FindFirstChild("RuinsSky")
+	if sky and sky:IsA("Sky") then
+		local light=game:GetService("Lighting")
+		local old=light:FindFirstChildOfClass("Sky")
+		local active=scope:own(sky:Clone())
+		if old then old.Parent=nil end
+		active.Parent=light
+		scope.restoreSky=function() if old and not old.Parent then old.Parent=light end end
+		return
 	end
-	local ok,err=pcall(function()
-		local n=512
-		img=assert(assets:CreateEditableImage({Size=Vector2.new(n,n)}),"sky image budget")
+	local n=512
+	local img=scope:image("Ruins/sky",Vector2.new(n,n),function(img)
 		local buf=buffer.create(n*n*4)
 		local rng=Random.new(3208)
 		local function pixel(x,y,r,g,b)
@@ -135,7 +135,9 @@ local function night(folder)
 			end
 		end
 		img:WritePixelsBuffer(Vector2.zero,img.Size,buf)
-		mesh=assert(assets:CreateEditableMesh(),"sky mesh budget")
+		end)
+	if not img or not scope:alive() then return end
+	local dome=scope:asset("Ruins","Violet firmament",function(mesh)
 		local last={}
 		for i=0,18 do
 			local row={}
@@ -158,19 +160,18 @@ local function night(folder)
 			end
 			last=row
 		end
-		dome=assets:CreateMeshPartAsync(Content.fromObject(mesh))
+		end)
+	if not dome then return end
 		dome.Name="Violet firmament"
 		dome.Size=Vector3.new(580,210,580)
 		dome.Anchored,dome.CanCollide,dome.CanQuery,dome.CanTouch,dome.CastShadow=true,false,false,false,false
 		dome.Material=Enum.Material.Neon
 		dome.Color=Color3.fromRGB(241,233,248)
-		dome.TextureContent=Content.fromObject(img)
+		dome.TextureContent=img
 		dome.Parent=folder
-	end)
-	if not ok then warn("Night fallback",err) release() return end
 	local conn
-	conn=game:GetService("RunService").RenderStepped:Connect(function()
-		if not folder.Parent then conn:Disconnect() release() return end
+	conn=scope:connect(game:GetService("RunService").RenderStepped,function()
+		if not folder.Parent then conn:Disconnect() return end
 		if workspace.CurrentCamera then dome.Position=workspace.CurrentCamera.CFrame.Position-Vector3.new(0,26,0) end
 	end)
 end
@@ -186,10 +187,10 @@ local function animate(folder)
 			heads[a]={yaw=0,rest=a.CFrame,eyes={}}
 		end
 	end
-	folder.ChildAdded:Connect(add)
+	scope:connect(folder.ChildAdded,add)
 	for _,a in folder:GetChildren() do add(a) end
 	local frame
-	frame=game:GetService("RunService").RenderStepped:Connect(function(dt)
+	frame=scope:connect(game:GetService("RunService").RenderStepped,function(dt)
 		if not folder.Parent then frame:Disconnect() return end
 		local time=workspace:GetServerTimeNow()
 		local char=game.Players.LocalPlayer.Character
@@ -267,38 +268,15 @@ local function animate(folder)
 		end
 	end)
 end
-local state="cold"
-return function(folder)
-	if folder==false then
-		while state=="loading" do task.wait() end
-		for _,entry in library do entry[1]:Destroy() entry[2]:Destroy() end
-		table.clear(library)
-		for _,img in textures do img:Destroy() end
-		table.clear(textures)
-		state="cold"
-		return
+	for _,data in kit do
+		if not scope:alive() then return end
+		local ok,err=pcall(prepare,data)
+		if not ok then warn("Art template",data[1],err) end
 	end
-	if not folder then return end
-	if state=="cold" then
-		state="loading"
-		for _,data in kit do
-			local mesh
-			local ok,err=pcall(function()
-				mesh=assets:CreateEditableMesh()
-				assert(mesh,"mesh budget")
-				prepare(data,mesh)
-			end)
-			if not ok then
-				if mesh then mesh:Destroy() end
-				warn("Ruins scenery fallback",data[1],err)
-				break
-			end
-		end
-		state="ready"
-	end
-	while state=="loading" and folder.Parent do task.wait() end
-	if not folder.Parent then return end
-	task.spawn(night,folder)
+	if not scope:alive() then return end
+	local ok,err=pcall(night,folder)
+	if not ok then warn("Sky fallback",err) end
+	if not scope:alive() then return end
 	animate(folder)
 	local moving={}
 	local function place(a)
@@ -308,12 +286,14 @@ return function(folder)
 			if m then moving[m]=m.CFrame end
 		end
 	end
+	local quality=UserSettings():GetService("UserGameSettings").SavedQualityLevel.Value
+	local windInterval=if quality>0 and quality<=3 then .095 else .064
 	local elapsed=0
 	local wind
-	wind=game:GetService("RunService").Heartbeat:Connect(function(dt)
+	wind=scope:connect(game:GetService("RunService").Heartbeat,function(dt)
 		if not folder.Parent then wind:Disconnect() return end
 		elapsed+=dt
-		if elapsed<.064 then return end
+		if elapsed<windInterval then return end
 		elapsed=0
 		local cam=workspace.CurrentCamera
 		if not cam then return end
@@ -326,10 +306,10 @@ return function(folder)
 			end
 		end
 	end)
-	folder.ChildAdded:Connect(place)
+	scope:connect(folder.ChildAdded,place)
 	for i,a in folder:GetChildren() do
 		if i%260==0 then task.wait() end
-		if not folder.Parent then return end
+		if not scope:alive() then return end
 		if a.Parent==folder then place(a) end
 	end
 end

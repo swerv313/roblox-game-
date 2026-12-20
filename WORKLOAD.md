@@ -25,9 +25,10 @@ Say “done for the day” to save your own handoff. Your next project chat star
 
 ## Tasks
 
-### swerv313-035 · Stage 4 private Forest pilot · Planned
+### swerv313-035 · Stage 4 private Forest pilot · In progress
 - **Owner** RLGSwerve (@swerv313) · main and RNG DUNGEON · Private Forest place, transfer and profile wiring, entry, HUD, builds, tests and docs · Depends on TC71 and verified private access
 - 2026-12-20 15:53 UTC · Planned · Owner approved Stage 4 only. Keep Production, Stage 5 and Arena 3 off.
+- 2026-12-20 15:53 UTC · In progress · Verifying private experience settings and transfer prerequisites; preserve single-place fallback.
 
 ### swerv313-034 · Ruins bridge and wall repairs · Done
 - **Owner** RLGSwerve (@swerv313) · main and RNG DUNGEON · RuinsMap, geometry tests, changelog and release · Depends on TC68

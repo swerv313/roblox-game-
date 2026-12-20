@@ -25,7 +25,7 @@ Say “done for the day” to save your own handoff. Your next project chat star
 
 ## Tasks
 
-### swerv313-030 · Asset lifecycle and migration preparation · In progress
+### swerv313-030 · Asset lifecycle and migration preparation · Done
 - **Owner** RLGSwerve (@swerv313) · main and RNG DUNGEON · Blender pipeline, renderers, shared modules and build targets, profile handoff preparation, tests, documentation and release · Team Create 43 baseline
 - 2026-12-19 15:41 UTC · Planned · Measure and optimize Forest and Ruins assets, prepare approved migration stages 1–3 only. No new places, Arena 3, publication or production changes.
 - 2026-12-19 15:41 UTC · In progress · Inspecting Blender and mesh ownership, verifying baseline and designing isolated transfer tests.
@@ -33,6 +33,7 @@ Say “done for the day” to save your own handoff. Your next project chat star
 - 2026-12-20 05:41 UTC · In progress · Added bounded immutable cache, Studio counters and keyed atlas/sky in ArtLibrary and RuinsArt, offline lobby and Forest projects, role gates in Bootstrap, EnemyService and DungeonService, opt-in SessionStore and PlayerDataService checkpoints, TransferService and tests/handoff. Three Rojo builds and CLI suite passed. Eight cloned clears passed before installation. Next verify Studio integration and client performance.
 - 2026-12-20 05:46 UTC · In progress · Verified shared scripts, geometry and eight isolated clears. In eight live reentries after warmup there were zero additional editable allocations. Fixture comparisons retained source triangle counts. Added comparison and budget tests. Next verify Blender native exports, pilot settlement after receipt eviction and final save. Studio total memory increased, device testing pending.
 - 2026-12-20 05:50 UTC · In progress · Team Create 47 saved and verified. Blender GLB exporter verified 17 files. Updated Equipment, PlayerDataService, SessionStore and TransferService pilot guards. Tests passed for receipt eviction, offline roles, faults, eight cloned clears, client kit reuse, builds and CLI suites. Added docs, sample metrics, manifest, changelog, roadmap and release. Pending GitHub verification, device review and real retry soak. No Stage 4 or Arena 3.
+- 2026-12-20 05:51 UTC · Done · GitHub d8d72f6 verified by reading back all 34 files. Shared RNG DUNGEON saved Team Create 47. Offline stages 1–3 and Studio optimization pass delivered. NativeArt GLBs local, reproducible exporter and manifest shared. Real-device memory, long-session Retry/Next and independent server tests remain open, total memory savings unproven. Await asset review and separate Stage 4 approval.
 
 ### swerv313-029 · Multi-place investigation · Done
 - **Owner** RLGSwerve (@swerv313) · main · docs/MULTI_PLACE_PLAN.md and WORKLOAD.md only · Review Team Create 43 and current source, no migration or publishing

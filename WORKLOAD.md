@@ -25,6 +25,10 @@ Say “done for the day” to save your own handoff. Your next project chat star
 
 ## Tasks
 
+### swerv313-031 · Native art and memory tests · Planned
+- **Owner** RLGSwerve (@swerv313) · main and RNG DUNGEON · NativeArt, client library, Blender imports and retry/transition diagnostics, tests, documentation and release · Depends on v47 and approved upload directory
+- 2026-12-20 06:02 UTC · Planned · Verify and import 17 GLBs, investigate repeated entry memory in Forest and Ruins. No routing changes.
+
 ### swerv313-030 · Asset lifecycle and migration preparation · Done
 - **Owner** RLGSwerve (@swerv313) · main and RNG DUNGEON · Blender pipeline, renderers, shared modules and build targets, profile handoff preparation, tests, documentation and release · Team Create 43 baseline
 - 2026-12-19 15:41 UTC · Planned · Measure and optimize Forest and Ruins assets, prepare approved migration stages 1–3 only. No new places, Arena 3, publication or production changes.

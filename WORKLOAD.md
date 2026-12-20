@@ -25,12 +25,13 @@ Say “done for the day” to save your own handoff. Your next project chat star
 
 ## Tasks
 
-### swerv313-033 · Arena spawn safety · In progress
+### swerv313-033 · Arena spawn safety · Done
 - **Owner** RLGSwerve (@swerv313) · main and RNG DUNGEON · DungeonService, ForestHud, tests, changelog and release · Depends on TC53
 - 2026-12-20 15:28 UTC · Planned · Guard retry and Next entry until the new arena floor is ready, test both arenas.
 - 2026-12-20 15:28 UTC · In progress · Observed Ruins retry falling to Y 2.7 below Y 180.16. Also inspecting RuinsMap tree clearance against side barriers per owner.
 - 2026-12-20 15:31 UTC · In progress · Added per-run anchored spawn, five client floor checks, server ray and timeout in DungeonService and ForestHud. RuinsMap trees moved onto ridge ledges; extended four Studio tests. Isolated run checks passed; testing live retries.
 - 2026-12-20 15:35 UTC · In progress · 32 live cycles with no falls after waiting separately for KitReady. Two real Retry clicks per arena and two Next Arena clicks using simulated clear UI succeeded on client/server. Seven geometry seeds passed. Blending ridge shelves, adding timeout regression.
+- 2026-12-20 15:37 UTC · Done · Saved TC68, source verified. All 10 files read back from main 6065500. 38 live landing cycles, 33 simulated clears, timeout cleanup, seven Ruins geometry seeds, real Retry and simulated-result Next clicks passed. See docs/CHANGELOG.md. Full live clears through buttons and device tests pending. No public release.
 
 ### swerv313-032 · Forest map repairs · Done
 - **Owner** RLGSwerve (@swerv313) · main and RNG DUNGEON · ForestMap, renderer, native placement, tests, reports and release · Depends on TC51

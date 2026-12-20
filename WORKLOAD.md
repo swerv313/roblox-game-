@@ -25,6 +25,10 @@ Say “done for the day” to save your own handoff. Your next project chat star
 
 ## Tasks
 
+### swerv313-034 · Ruins bridge and wall repairs · Planned
+- **Owner** RLGSwerve (@swerv313) · main and RNG DUNGEON · RuinsMap, geometry tests, changelog and release · Depends on TC68
+- 2026-12-20 15:41 UTC · Planned · Close exposed approaches, add moss and vines, clear paired statues. Observe full live transitions.
+
 ### swerv313-033 · Arena spawn safety · Done
 - **Owner** RLGSwerve (@swerv313) · main and RNG DUNGEON · DungeonService, ForestHud, tests, changelog and release · Depends on TC53
 - 2026-12-20 15:28 UTC · Planned · Guard retry and Next entry until the new arena floor is ready, test both arenas.

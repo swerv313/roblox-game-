@@ -30,6 +30,7 @@ Say “done for the day” to save your own handoff. Your next project chat star
 - 2026-12-19 15:41 UTC · Planned · Measure and optimize Forest and Ruins assets, prepare approved migration stages 1–3 only. No new places, Arena 3, publication or production changes.
 - 2026-12-19 15:41 UTC · In progress · Inspecting Blender and mesh ownership, verifying baseline and designing isolated transfer tests.
 - 2026-12-20 05:38 UTC · In progress · Recovered TC43 backup, local render templates and ArtLibrary, ForestHud, Twistwood, ForestArt and RuinsArt after interruption. Studio reopened at v44. Repeating performance measurements and verifying server harness, build roles and simulated transfers. No routing or publishing.
+- 2026-12-20 05:41 UTC · In progress · Added bounded immutable cache, Studio counters and keyed atlas/sky in ArtLibrary and RuinsArt, offline lobby and Forest projects, role gates in Bootstrap, EnemyService and DungeonService, opt-in SessionStore and PlayerDataService checkpoints, TransferService and tests/handoff. Three Rojo builds and CLI suite passed. Eight cloned clears passed before installation. Next verify Studio integration and client performance.
 
 ### swerv313-029 · Multi-place investigation · Done
 - **Owner** RLGSwerve (@swerv313) · main · docs/MULTI_PLACE_PLAN.md and WORKLOAD.md only · Review Team Create 43 and current source, no migration or publishing

@@ -25,13 +25,14 @@ Say “done for the day” to save your own handoff. Your next project chat star
 
 ## Tasks
 
-### swerv313-032 · Forest map repairs · In progress
+### swerv313-032 · Forest map repairs · Done
 - **Owner** RLGSwerve (@swerv313) · main and RNG DUNGEON · ForestMap, renderer, native placement, tests, reports and release · Depends on TC51
 - 2026-12-20 14:32 UTC · Planned · Inspect solid scenery, crossing, trails, walls and native alignment.
 - 2026-12-20 14:32 UTC · In progress · Reproduce forest placement and collision failures; check both arenas.
 - 2026-12-20 14:35 UTC · In progress · Corrected ArtLibrary native rotation in Studio for both arenas. New tests/native_alignment.studio.lua measured tree 8.312 → 0.009 studs, all 17 ≤0.014. Next ForestMap and forest_render.lua floor, walls and collision.
 - 2026-12-20 14:37 UTC · In progress · ForestMap and Blender-generated ForestArt updated in Studio. Extended tests/forest_geometry.studio.lua caught lanterns on bends; centred all gate approaches and passed six seeds. 24 isolated Forest/Ruins clears passed. Checking rendered paths.
 - 2026-12-20 14:40 UTC · In progress · Team Create 53 saved. Forest gate masonry and banner supports refined. Tested live tree contact twice including re-entry, Forest/Ruins switching, Ruins geometry and 24 simulated clears. No public publish. Syncing changelog and release.
+- 2026-12-20 14:40 UTC · Done · Verified all eight files on main 25b2fc8, TC53 source readback, Rojo builds, Luau suite and asset budgets. See docs/CHANGELOG.md. Live UI button clicks, full manual clears and physical mobile runs not tested. Next review in Studio.
 
 ### swerv313-031 · Native art and memory tests · Done
 - **Owner** RLGSwerve (@swerv313) · main and RNG DUNGEON · NativeArt, client library, Blender imports and retry/transition diagnostics, tests, documentation and release · Depends on v47 and approved upload directory

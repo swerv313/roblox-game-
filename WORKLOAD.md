@@ -25,7 +25,7 @@ Say “done for the day” to save your own handoff. Your next project chat star
 
 ## Tasks
 
-### swerv313-031 · Native art and memory tests · In progress
+### swerv313-031 · Native art and memory tests · Done
 - **Owner** RLGSwerve (@swerv313) · main and RNG DUNGEON · NativeArt, client library, Blender imports and retry/transition diagnostics, tests, documentation and release · Depends on v47 and approved upload directory
 - 2026-12-20 06:02 UTC · Planned · Verify and import 17 GLBs, investigate repeated entry memory in Forest and Ruins. No routing changes.
 - 2026-12-20 06:02 UTC · In progress · Confirmed owner, read/write scopes and shared version 47 sources. Waiting on upload directory. Running extended baseline and isolating retained resources.
@@ -34,6 +34,7 @@ Say “done for the day” to save your own handoff. Your next project chat star
 - 2026-12-20 06:43 UTC · In progress · Owner manually imported all 17 GLBs into Workspace. Verified IDs, dimensions, wrapper contents and installed v48 source. Integrating these exact assets into DungeonClient.NativeArt, Rojo and release, then repeating controlled Studio runs. No new uploads.
 - 2026-12-20 06:44 UTC · In progress · Confirmed 17 source triangle counts, UVs and vertex colors against imported assets. Moved exact GLBs out of empty Scene wrappers into StarterPlayerScripts.DungeonClient.NativeArt by kit. Shared Play native hits confirmed. Running 24 visits and adding Rojo templates.
 - 2026-12-20 06:49 UTC · In progress · First 24 native visits passed ID and cleanup checks. Visual review found centered imports displaced original pivots. Restored offsets in ArtLibrary, Twistwood and both Blender render templates, regenerated ForestArt and RuinsArt. Added Rojo libraries and size/mesh ID checks, repeating 24-visit test after alignment.
+- 2026-12-20 06:53 UTC · Done · Team Create 51 saved, source and 17 templates verified. GitHub a80c7b6 all 19 files read back. Two 24-entry native sessions and 24 simulated clears passed, 49,433 aligned instance ID checks, editable warmup 20 to 3. BaseParts 303.7 to 16.1 MB after 90 seconds idle. Early FPS lower, settled 60.2 at both entrances. Tests, release, changelog, roadmap and docs/NATIVE_RESULTS.md updated. Real post-win buttons and physical devices remain unverified. Await review, no public publish, Stage 4 or Arena 3.
 
 ### swerv313-030 · Asset lifecycle and migration preparation · Done
 - **Owner** RLGSwerve (@swerv313) · main and RNG DUNGEON · Blender pipeline, renderers, shared modules and build targets, profile handoff preparation, tests, documentation and release · Team Create 43 baseline

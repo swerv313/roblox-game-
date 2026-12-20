@@ -25,6 +25,10 @@ Say “done for the day” to save your own handoff. Your next project chat star
 
 ## Tasks
 
+### swerv313-033 · Arena spawn safety · Planned
+- **Owner** RLGSwerve (@swerv313) · main and RNG DUNGEON · DungeonService, ForestHud, tests, changelog and release · Depends on TC53
+- 2026-12-20 15:28 UTC · Planned · Guard retry and Next entry until the new arena floor is ready, test both arenas.
+
 ### swerv313-032 · Forest map repairs · Done
 - **Owner** RLGSwerve (@swerv313) · main and RNG DUNGEON · ForestMap, renderer, native placement, tests, reports and release · Depends on TC51
 - 2026-12-20 14:32 UTC · Planned · Inspect solid scenery, crossing, trails, walls and native alignment.

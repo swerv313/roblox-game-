@@ -1,5 +1,11 @@
 # Changes
 
+## Team Create 71 · Overgrown Ruins bridge approach
+
+Closed the exposed sides at the ravine bend with overlapping solid stone. Added moss, ferns and trailing ivy to the wall faces. Moved the first pair of guardians and their foundations 24 studs farther along the bridge to clear the entrance rail. Lighting and progression unchanged.
+
+Observed actual Forest completion → Next Arena and Ruins completion → Retry before the scenery edit. Both landed on solid ground. Forest Retry after a live clear was not selected. Trunk checks found no visible wall intersections across 93 trees. Some upper trunks overlap invisible containment volumes. Studio inspection after the edit covered both approach corners, seven layout seeds with 246 added wall samples each and 24 simulated clears.
+
 ## Team Create 68 · Retry and Next Arena landings
 
 A Ruins retry left the character on the baseplate at Y 2.7 with the floor at Y 180.16. Entry previously released physics immediately on map creation. DungeonService now anchors the root with velocity cleared. ForestHud checks the matching run folder and five collidable ground samples on both sides of a heartbeat. The server checks the run ID and floor before release. Leave and timeout restore the original anchor state. A missing acknowledgement returns the player to the lobby after 20 seconds. No persistence or reward changes.

@@ -37,6 +37,28 @@ local function probe()
 			assert(world:Raycast(Vector3.new(28,y+1,z),Vector3.new(21*side,0,0),params),"rail "..z)
 		end
 	end
+	-- Exclude invisible blockers: the bend must have actual stone on both sides.
+	local backing=RaycastParams.new()
+	backing.FilterType=Enum.RaycastFilterType.Include
+	local stones={}
+	local pairs=0
+	for _,obj in world:GetChildren() do
+		if obj.Name=="Bridge return" and obj.CanCollide and obj.Transparency==0 then table.insert(stones,obj) end
+		if obj.Name=="Bastion" then
+			assert(obj.Position.Z+obj.Size.Z/2< -714 and obj.Position.Z-obj.Size.Z/2> -1146,"Bastion clips rail")
+			if obj.Position.Z> -770 then pairs+=1 end
+		end
+	end
+	assert(pairs==2)
+	backing.FilterDescendantsInstances=stones
+	for z=-672,-712,-1 do
+		for _,side in {-1,1} do
+			for _,h in {2,10,16} do
+				local eye=Vector3.new(rules.center(def,z),rules.floorAt(def,z)+h,z)
+				assert(world:Raycast(eye,Vector3.new(90*side,0,0),backing),"Sky gap "..side.." at "..z)
+			end
+		end
+	end
 	local roots=0
 	for _,obj in world:GetDescendants() do
 		if obj.Name=="Buttress" then assert(obj.CanCollide and obj.CanQuery) roots+=1 end
@@ -53,7 +75,7 @@ local function probe()
 			local k=a.Size.X
 			local pos=a.Position+Vector3.yAxis*9*k
 			for _,part in world:GetPartBoundsInBox(CFrame.new(pos),Vector3.new(8*k,17*k,8*k)) do
-				if part.Name=="Grove shelf" or part.Name=="Ridge outcrop" or part.Name=="Crag" or part.Name=="Court wall" or part.Name=="Ravine" or part.Name=="Court backdrop" or part.Name=="Ravine backdrop" or part.Name=="Entrance bluff" then
+				if part.Name=="Bridge return" or part.Name=="Grove shelf" or part.Name=="Ridge outcrop" or part.Name=="Crag" or part.Name=="Court wall" or part.Name=="Ravine" or part.Name=="Court backdrop" or part.Name=="Ravine backdrop" or part.Name=="Entrance bluff" then
 					error("Buried tree "..tostring(a.Position).." in "..part.Name)
 				end
 			end

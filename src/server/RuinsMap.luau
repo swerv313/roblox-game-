@@ -227,6 +227,29 @@ return function(r,def,rng)
 		end
 		z-=n
 	end
+	-- Stone backing follows the bend behind the playable boundary. Overlap each
+	-- segment so the shift to the much wider ravine never reveals the void.
+	for _,s in {-1,1} do
+		for z=-668,-708,-8 do
+			local mid=z-4
+			local p=v(rules.center(def,mid)+s*60,0,mid)
+			local y=rules.floorAt(def,mid)
+			local rise=26+4*math.cos(mid*.18+s)
+			local dir=v(rules.center(def,z-8)-rules.center(def,z),0,-8)
+			local frame=cf(Vector3.zero,dir)
+			add("Bridge return",p+v(0,(y+rise-9)/2,0),v(15,y+rise+9,dir.Magnitude+7),"35485A",stone,frame)
+			add("Moss coping",p+v(0,y+rise,0),v(16,1.3,dir.Magnitude+7.5),"486845",moss,frame)
+			local facing=frame*rot(0,-s*math.pi/2,0)
+			local lip=p+frame*v(-s*8,y+rise,0)
+			local length=1.65+.64*math.cos(z*.4+s)
+			art("Ivyfall",lip+facing*v(0,-2.95*length,.1),v(1.48,length,.77),facing,"C8E59C")
+			for _,j in {-1,1} do
+				local trail=length*(if j==s then 1.52 else .74)
+				art("Ivyfall",lip+facing*v(j*2.75,-3.12*trail,.33),v(.38,trail,.51),facing*rot(0,0,.066*j),"9CBC72")
+			end
+			art("FernBank",lip+facing*v(0,.1,-1),1.12,facing)
+		end
+	end
 	-- A second skyline behind the playable walls gives depth through the arches.
 	for j=0,53 do
 		local depth=-24*j
@@ -238,7 +261,17 @@ return function(r,def,rng)
 			local h=rng:NextNumber(20,43)
 			if crossing then add("Ravine",q+v(s*8,-35,0),v(30,78,34),"273958") end
 			add("Crag",q+v(s*10,h/2-8,0),v(26,h+16,36),"37485B",stone,rot(.09,.13,.12*s))
-			art("Ivyfall",q+v(-s*4,h,0),2.4)
+			-- Attach weathering to the exposed face in its own tilted frame.
+			local cliff=cf(q+v(s*10,h/2-8,0))*rot(.09,.13,.12*s)
+			local face=cliff.Rotation*rot(0,-s*math.pi/2,0)
+			local ledge=cliff*v(-s*13,h*.12,4*math.sin(j))
+			add("Moss ledge",ledge,v(12,1.15,2.8),"405D39",moss,face)
+			art("FernBank",ledge+face*v(0,.42,.1),.87,face)
+			for strand=-1,1 do
+				local k=.72+.34*math.sin(j*2+strand*4+s)
+				art("Ivyfall",ledge+face*v(strand*3.7,-2.65*k,1.24),k,face,"83AB68")
+			end
+			art("Ivyfall",cliff*v(-s*13,h/2+3,-5),1.76,face)
 			local k=rng:NextNumber(1.1,1.9)
 			local wet=false
 			for i,room in def.rooms do
@@ -307,7 +340,8 @@ return function(r,def,rng)
 				banner(pole+v(3.4*s,9,0),true)
 			end
 			if j%3==0 then
-				local b=q+v(55*s,-4,0)
+				-- Leave room for the full 31-stud bastion and sword base past the rail.
+				local b=q+v(55*s,-4,if j==0 then -24 else 0)
 				add("Bastion",b-v(0,h/2+5,0),v(32,h+10,31),"39445E")
 				knight(b,3.25,s)
 				rune(b+v(0,-10,15.7),2)

@@ -25,9 +25,10 @@ Say “done for the day” to save your own handoff. Your next project chat star
 
 ## Tasks
 
-### swerv313-032 · Forest map repairs · Planned
+### swerv313-032 · Forest map repairs · In progress
 - **Owner** RLGSwerve (@swerv313) · main and RNG DUNGEON · ForestMap, renderer, native placement, tests, reports and release · Depends on TC51
 - 2026-12-20 14:32 UTC · Planned · Inspect solid scenery, crossing, trails, walls and native alignment.
+- 2026-12-20 14:32 UTC · In progress · Reproduce forest placement and collision failures; check both arenas.
 
 ### swerv313-031 · Native art and memory tests · Done
 - **Owner** RLGSwerve (@swerv313) · main and RNG DUNGEON · NativeArt, client library, Blender imports and retry/transition diagnostics, tests, documentation and release · Depends on v47 and approved upload directory

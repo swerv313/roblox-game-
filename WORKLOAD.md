@@ -29,6 +29,7 @@ Say “done for the day” to save your own handoff. Your next project chat star
 - **Owner** RLGSwerve (@swerv313) · main and RNG DUNGEON · DungeonService, ForestHud, tests, changelog and release · Depends on TC53
 - 2026-12-20 15:28 UTC · Planned · Guard retry and Next entry until the new arena floor is ready, test both arenas.
 - 2026-12-20 15:28 UTC · In progress · Observed Ruins retry falling to Y 2.7 below Y 180.16. Also inspecting RuinsMap tree clearance against side barriers per owner.
+- 2026-12-20 15:31 UTC · In progress · Added per-run anchored spawn, five client floor checks, server ray and timeout in DungeonService and ForestHud. RuinsMap trees moved onto ridge ledges; extended four Studio tests. Isolated run checks passed; testing live retries.
 
 ### swerv313-032 · Forest map repairs · Done
 - **Owner** RLGSwerve (@swerv313) · main and RNG DUNGEON · ForestMap, renderer, native placement, tests, reports and release · Depends on TC51

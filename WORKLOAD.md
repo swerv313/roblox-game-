@@ -39,6 +39,7 @@ Say “done for the day” to save your own handoff. Your next project chat star
 - 2026-12-21 11:48 UTC · In progress · Pinned PilotConfig forest=135870310124963. Changed Bootstrap, ForestHud, ForestPilot and handoff tests locally and applied scripts to Forest. Studio preview uses Memory. Server switch gates departures while allowing in-flight returns. Simulated 10 clears, disabled departure and drain return passed. Next verify Play and save destination.
 - 2026-12-21 11:49 UTC · In progress · Forest TC3 saved. Studio Memory Play confirmed protocol 1, 2694 rendered MeshParts, four leave and re-entry cycles with fresh run IDs, floor and movement checks. No real transfer yet. Next confirm access and private publication.
 - 2026-12-21 11:51 UTC · In progress · Creator Dashboard shows Private audience but Fully Open place entry. Applying approved Stage 4 secure server-only access and checking the Forest override. No change to audience.
+- 2026-12-21 11:52 UTC · In progress · Creator Dashboard confirmed Game Access Update Success and Direct Access Control on 135870310124963 shows Secure within Universe only. Private audience retained. Forest reader TC3 ready for private publishing.
 
 ### swerv313-034 · Ruins bridge and wall repairs · Done
 - **Owner** RLGSwerve (@swerv313) · main and RNG DUNGEON · RuinsMap, geometry tests, changelog and release · Depends on TC68

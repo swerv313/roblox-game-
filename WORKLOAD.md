@@ -58,6 +58,7 @@ Say “done for the day” to save your own handoff. Your next project chat star
 - 2026-12-21 19:39 UTC · In progress · Local DungeonService, ForestHud, ForestPilot and TransferService plus four regression tests implemented. Luau transfer suite and Studio clone runs passed 36 simulated clears. Next offline visual check and transitions, then install and sync verified changes.
 - 2026-12-21 19:42 UTC · In progress · Offline Memory Play simulated final blows in both boss rooms. Confirmed rendered reward cards, Ruins fade, Continue, Restart with one folder, Return with movement restored and no folders. Four Rojo builds, all Luau and build/asset checks passed. Next shared lobby and Forest install, private publication and GitHub verification.
 - 2026-12-21 19:42 UTC · In progress · Lobby TC83 saved, verified four scripts and Studio confirmed publication to private RNG DUNGEON. Next private Forest install. Fresh client server pair required to test live onward transfer.
+- 2026-12-21 19:43 UTC · In progress · Forest TC5 saved and all four scripts verified. Studio confirmed private publication. Updating docs/FOREST_PILOT.md, docs/CHANGELOG.md, Memory release and GitHub. Live full clear through new server pair pending.
 
 ### swerv313-034 · Ruins bridge and wall repairs · Done
 - **Owner** RLGSwerve (@swerv313) · main and RNG DUNGEON · RuinsMap, geometry tests, changelog and release · Depends on TC68

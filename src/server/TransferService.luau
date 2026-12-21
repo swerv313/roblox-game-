@@ -1,4 +1,4 @@
--- Offline stage 3 prototype. No listeners, external services or client-supplied destinations.
+-- Server transfer protocol. No listeners, external services or client-supplied destinations.
 -- atomic(key, transform) must serialize writes and return the committed value or nil.
 return function(profiles, atomic, now, environment)
 	assert(environment=="Development")

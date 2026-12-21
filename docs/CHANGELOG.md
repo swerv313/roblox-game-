@@ -1,5 +1,9 @@
 # Changes
 
+## Team Create 78 · Private Forest pilot preparation
+
+Added the disabled owner-only travel route, reserved server adapter, protected return, retry receipts and Forest-only build. Fixed the carrier reward lookup to use the active dungeon definition. [Deployment and checks](FOREST_PILOT.md).
+
 ## Team Create 71 · Overgrown Ruins bridge approach
 
 Closed the exposed sides at the ravine bend with overlapping solid stone. Added moss, ferns and trailing ivy to the wall faces. Moved the first pair of guardians and their foundations 24 studs farther along the bridge to clear the entrance rail. Lighting and progression unchanged.

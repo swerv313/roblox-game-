@@ -84,6 +84,8 @@ local function new(adapter,validate,fresh,migrate)
 					if expected or (type(p.transfer)=="table" and p.transfer.kind=="pilot1") then p.transfer=nil end
 					if expected then
 						p.pilotRun=if expected.destination=="Forest" then {id=expected.run,generation=expected.generation,settled=false} else nil
+					else
+						p.pilotRun=nil -- normal lobby rejoin abandons a disconnected pilot
 					end
 					return p
 				end,expected)

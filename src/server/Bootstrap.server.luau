@@ -9,7 +9,15 @@ local data = require(server.PlayerDataService)
 local currency = require(server.CurrencyService)
 local config = require(server.StorageConfig)
 local role = if typeof(server)=="Instance" then server:FindFirstChild("BuildRole") else nil
-if role then
+local route=nil
+if config.mode=="Development" and not game:GetService("RunService"):IsStudio() then
+	local cfg=require(server.PilotConfig)
+	assert(game.GameId==cfg.universe and config.developmentUniverse==cfg.universe)
+	assert((not role and game.PlaceId==cfg.lobby) or
+		(role and role.Value=="Forest" and game.PlaceId==cfg.forest and cfg.forest~=cfg.lobby))
+	if cfg.enabled and cfg.forest>0 and cfg.forest~=cfg.lobby then route=cfg end
+	assert(not role or route,"Forest pilot disabled")
+elseif role then
 	assert(role:IsA("StringValue") and (role.Value=="Lobby" or role.Value=="Forest"))
 	assert(game.PlaceId==0 and game:GetService("RunService"):IsStudio() and config.mode=="Memory","Offline preview only")
 end
@@ -22,6 +30,9 @@ local random = Random.new()
 local engine = require(server.Equipment)(catalog, data, currency, adapter,
 	function() return http:GenerateGUID(false) end, function() return random:NextNumber() end)
 local profiles = engine.profiles
+local pilot=if route and adapter.acquire then require(server.PilotRuntime)(profiles,route) else nil
+if route and role then assert(pilot,"Forest requires durable storage") end
+engine.pilot=pilot
 -- Session only. Never attach playtest overrides to profile data.
 local boosts = {}
 engine.testBoosts = boosts
@@ -81,7 +92,7 @@ local function sync(player: Player, action: string)
 	end
 end
 local combat=require(server.CombatService)(engine,catalog,function(player: Player)
-	return not stopping and owners[player.UserId]==player and subscribed[player]==true
+	return not stopping and (not pilot or not pilot.busy(player)) and owners[player.UserId]==player and subscribed[player]==true
 end,sync)
 local show = require(server.Appearance)
 local function render(player: Player)
@@ -104,12 +115,21 @@ local function join(player: Player)
 	local id = player.UserId
 	if stopping or owners[id] or player.Parent~=players then return end
 	owners[id] = player
-	local p, err = profiles.open(id)
+	local p,err
+	if pilot then
+		p,err=pilot.open(player)
+	else
+		p,err=profiles.open(id)
+	end
 	if owners[id]~=player or stopping then return end
 	if not p then
 		warn("[Dungeon RNG] Load refused", err)
+		if pilot then player:Kick("Unable to verify entry. Rejoin RNG DUNGEON from the lobby.") end
 		if subscribed[player] then status(player,"Data unavailable") end
 		return
+	end
+	if pilot and pilot.eligible(player) then
+		player:SetAttribute("ForestPilot",if pilot.forest then "Forest" else "Lobby")
 	end
 	appearances[player] = player.CharacterAdded:Connect(function(character)
 		character:WaitForChild("HumanoidRootPart", 10)
@@ -127,6 +147,7 @@ local function leave(player: Player)
 	if appearances[player] then appearances[player]:Disconnect() end
 	appearances[player], last[player], owners[player.UserId] = nil, nil, nil
 	boosts[player]=nil
+	if pilot then pilot.forget(player) end
 	combat.forget(player)
 	subscribed[player]=nil
 	profiles.close(player.UserId)

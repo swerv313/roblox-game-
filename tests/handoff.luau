@@ -133,3 +133,68 @@ hook=function() src.close(7) end
 assert(not from.prepare(7,"run","disconnect","Forest","reserved"))
 assert(not tickets.disconnect and #dst.open(7).items>=2)
 print("PASS simulated handoff, reservations, save failures, cancellation, stale arrivals and receipts")
+
+-- Run the actual pilot controller with two servers, isolated profiles and fake transport.
+local controller=require("../src/server/ForestPilot")
+local route={lobby=11,forest=12,universe=8,tester=17}
+local function nonce() serial+=1 return string.format("%036d",serial) end
+local join={}
+local player={UserId=17,GetJoinData=function() return join end}
+local registry={UpdateAsync=function(_,key,fn,ttl) assert(ttl==150) return atomic(key,fn) end,
+	GetAsync=function(_,key) return clone(tickets[key]) end}
+local sent,timeout,fail
+local function host(place)
+	return {registry=registry,place=place,job=tostring(place),private="",owner=0,
+		guid=nonce,now=io.now,active=function() return true end,notify=function() end,
+		wait=function() error("unexpected wait") end,
+		delay=function(_,fn) timeout=fn end,
+		send=function(_,target,key,reservation)
+			if fail then error("init failed") end
+			sent={target=target,key=key,reservation=reservation}
+			join={SourceGameId=8,SourcePlaceId=place,TeleportData=key}
+		end}
+end
+local l,h=host(11),host(12)
+local lobby,arena=controller(src,transfer,route,l),controller(dst,transfer,route,h)
+assert(not arena.open(player) and not arena.open({UserId=22}))
+assert(lobby.open(player))
+fail=true
+lobby.travel(player)
+assert(src.ready(17) and not lobby.busy(player))
+fail=false
+lobby.travel(player)
+local old=sent
+lobby.travel(player)
+assert(old==sent and sent.target==12 and not src.ready(17))
+lobby.failed(player,12,nonce())
+assert(lobby.busy(player))
+lobby.failed(player,12,sent.key)
+assert(src.ready(17))
+lobby.travel(player)
+timeout()
+assert(src.ready(17))
+lobby.travel(player)
+assert(not arena.open(player))
+h.private=sent.reservation
+join.SourceGameId=9
+assert(not arena.open(player))
+join.SourceGameId=8
+h.wait=function() assert(src.close(17)) lobby.forget(player) end
+local before=assert(arena.open(player))
+for i=1,10 do
+	local proof=assert(arena.begin(player))
+	assert(b.reward(17,proof.run..".exit",reward,"ash",proof))
+	assert(not b.reward(17,proof.run..".exit",reward,"ash",proof))
+end
+local saved=dst.get(17)
+assert(saved.gold==before.gold+reward.gold*10)
+arena.travel(player)
+assert(sent.target==11 and not sent.reservation and not arena.begin(player))
+assert(dst.close(17))
+arena.forget(player)
+local home=assert(lobby.open(player))
+assert(not home.pilotRun and home.gold==saved.gold and home.level==saved.level and home.xp==saved.xp)
+assert(home.essence==saved.essence and home.equipped==saved.equipped and home.clearedArena==1)
+for i,item in saved.items do assert(home.items[i].uid==item.uid) end
+assert(src.close(17) and not lobby.open(player))
+print("PASS private Forest pilot failures, timeout, lock wait, admission, 10 clears, return and replay rejection")

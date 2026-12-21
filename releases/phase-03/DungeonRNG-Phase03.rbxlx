@@ -160,7 +160,15 @@ local data = require(server.PlayerDataService)
 local currency = require(server.CurrencyService)
 local config = require(server.StorageConfig)
 local role = if typeof(server)=="Instance" then server:FindFirstChild("BuildRole") else nil
-if role then
+local route=nil
+if config.mode=="Development" and not game:GetService("RunService"):IsStudio() then
+	local cfg=require(server.PilotConfig)
+	assert(game.GameId==cfg.universe and config.developmentUniverse==cfg.universe)
+	assert((not role and game.PlaceId==cfg.lobby) or
+		(role and role.Value=="Forest" and game.PlaceId==cfg.forest and cfg.forest~=cfg.lobby))
+	if cfg.enabled and cfg.forest>0 and cfg.forest~=cfg.lobby then route=cfg end
+	assert(not role or route,"Forest pilot disabled")
+elseif role then
 	assert(role:IsA("StringValue") and (role.Value=="Lobby" or role.Value=="Forest"))
 	assert(game.PlaceId==0 and game:GetService("RunService"):IsStudio() and config.mode=="Memory","Offline preview only")
 end
@@ -173,6 +181,9 @@ local random = Random.new()
 local engine = require(server.Equipment)(catalog, data, currency, adapter,
 	function() return http:GenerateGUID(false) end, function() return random:NextNumber() end)
 local profiles = engine.profiles
+local pilot=if route and adapter.acquire then require(server.PilotRuntime)(profiles,route) else nil
+if route and role then assert(pilot,"Forest requires durable storage") end
+engine.pilot=pilot
 -- Session only. Never attach playtest overrides to profile data.
 local boosts = {}
 engine.testBoosts = boosts
@@ -232,7 +243,7 @@ local function sync(player: Player, action: string)
 	end
 end
 local combat=require(server.CombatService)(engine,catalog,function(player: Player)
-	return not stopping and owners[player.UserId]==player and subscribed[player]==true
+	return not stopping and (not pilot or not pilot.busy(player)) and owners[player.UserId]==player and subscribed[player]==true
 end,sync)
 local show = require(server.Appearance)
 local function render(player: Player)
@@ -255,12 +266,21 @@ local function join(player: Player)
 	local id = player.UserId
 	if stopping or owners[id] or player.Parent~=players then return end
 	owners[id] = player
-	local p, err = profiles.open(id)
+	local p,err
+	if pilot then
+		p,err=pilot.open(player)
+	else
+		p,err=profiles.open(id)
+	end
 	if owners[id]~=player or stopping then return end
 	if not p then
 		warn("[Dungeon RNG] Load refused", err)
+		if pilot then player:Kick("Unable to verify entry. Rejoin RNG DUNGEON from the lobby.") end
 		if subscribed[player] then status(player,"Data unavailable") end
 		return
+	end
+	if pilot and pilot.eligible(player) then
+		player:SetAttribute("ForestPilot",if pilot.forest then "Forest" else "Lobby")
 	end
 	appearances[player] = player.CharacterAdded:Connect(function(character)
 		character:WaitForChild("HumanoidRootPart", 10)
@@ -278,6 +298,7 @@ local function leave(player: Player)
 	if appearances[player] then appearances[player]:Disconnect() end
 	appearances[player], last[player], owners[player.UserId] = nil, nil, nil
 	boosts[player]=nil
+	if pilot then pilot.forget(player) end
 	combat.forget(player)
 	subscribed[player]=nil
 	profiles.close(player.UserId)
@@ -891,6 +912,7 @@ local function prompt(part,action,title,callback)
 	return p
 end
 return function(engine,canAct,send,refresh,fx,arena,stats)
+	local pilot=engine.pilot
 	local remote=Instance.new("RemoteEvent")
 	remote.Name="DungeonRun"
 	local runs,occupied,rate={},{},{}
@@ -940,7 +962,9 @@ return function(engine,canAct,send,refresh,fx,arena,stats)
 	local function grant(r,key,spec)
 		if r.paid[key] or runs[r.player]~=r then return false end
 		local p=r.player
-		local result=engine.reward(p.UserId,r.id..key,spec,r.drops[key])
+		local proof=if key=="exit" then r.arrival else nil
+		local receipt=if proof then r.id..".exit" else r.id..key
+		local result=engine.reward(p.UserId,receipt,spec,r.drops[key],proof)
 		if not result then
 			remote:FireClient(p,"Note","Save unavailable · try again")
 			return false
@@ -1137,7 +1161,7 @@ return function(engine,canAct,send,refresh,fx,arena,stats)
 		r.start=workspace:GetServerTimeNow()
 		remote:FireClient(p,"Start",r.id,r.start,r.theme,#def.rooms,def.id,r.origin)
 	end
-	local function enter(p,def)
+	local function enter(p,def,travel)
 		if runs[p] or not canAct(p) or p.Presence~=Enum.PlayerPresence.Connected then return end
 		local char=p.Character
 		local hum=char and char:FindFirstChildOfClass("Humanoid")
@@ -1152,9 +1176,18 @@ return function(engine,canAct,send,refresh,fx,arena,stats)
 			remote:FireClient(p,"Note","Clear Forest Entrance first")
 			return
 		end
+		if travel then
+			if pilot and not pilot.forest and def==forest then pilot.travel(p) end
+			return
+		end
+		local arrival
+		if pilot and pilot.forest then
+			arrival=pilot.begin(p)
+			if not arrival then return end
+		end
 		local slot=1
 		while occupied[slot] do slot+=1 end
-		local r={def=def,ruins=def==ruins,player=p,char=char,hum=hum,slot=slot,origin=v(600+slot*300,if def==ruins then 180 else 0,0),id=Http:GenerateGUID(false),
+		local r={def=def,ruins=def==ruins,player=p,char=char,hum=hum,slot=slot,origin=v(600+slot*300,if def==ruins then 180 else 0,0),arrival=arrival,id=if arrival then arrival.run else Http:GenerateGUID(false),
 			slots={},shrines={},keys={},doors={},chests={},gates={},paid={},drops={},folder=Instance.new("Folder"),
 			total={gold=0,xp=0,essence=0,kills=0,chests=0,items={}}}
 		r.note=function(msg) remote:FireClient(p,"Note",msg) end
@@ -1176,11 +1209,13 @@ return function(engine,canAct,send,refresh,fx,arena,stats)
 	remote.OnServerEvent:Connect(function(p,action,id,...)
 		if select("#",...)>0 then return end
 		if action=="FloorReady" then confirm(p,id) return end
-		if action=="Enter" then
+		if action=="Enter" or action=="Pilot" or action=="Return" then
 			if os.clock()<(rate[p] or 0) then return end
 			rate[p]=os.clock()+0.45
 		end
-		if action=="Enter" and forest and id==forest.id then enter(p,forest)
+		if action=="Pilot" and forest then enter(p,forest,true)
+		elseif action=="Return" and pilot and pilot.forest and not runs[p] then pilot.travel(p)
+		elseif action=="Enter" and forest and id==forest.id then enter(p,forest)
 		elseif action=="Enter" and ruins and id==ruins.id then enter(p,ruins)
 		elseif action=="Leave" and runs[p] and runs[p].id==id then finish(runs[p],"Left early") end
 	end)
@@ -1299,7 +1334,7 @@ return function(engine,canAct,send,refresh,fx,arena,stats)
 		kill=function(r,e)
 			e.model:Destroy()
 			r.total.kills+=1
-			if e.group=="bonus" then grant(r,"carrier",def.rewards.carrier) end
+			if e.group=="bonus" then grant(r,"carrier",r.def.rewards.carrier) end
 		end,
 		step=function(now,dt,living)
 			for p,r in runs do
@@ -2527,6 +2562,102 @@ return build
       </Item>
       <Item class="ModuleScript" referent="19">
         <Properties>
+          <string name="Name">ForestPilot</string>
+          <string name="Source"><![CDATA[-- The client carries only an opaque ticket key. All routing decisions stay here.
+return function(profiles,transferFactory,cfg,host)
+	local function atomic(key,transform)
+		return host.registry:UpdateAsync(key,transform,150)
+	end
+	local transfers=transferFactory(profiles,atomic,host.now,"Development")
+	local pending,admitted={},{}
+	local forest=host.place==cfg.forest
+	local destination=if forest then cfg.lobby else cfg.forest
+	local function eligible(p)
+		return p.UserId==cfg.tester and host.active(p)
+	end
+	local function open(p)
+		local user=p.UserId
+		if not forest and not eligible(p) then return profiles.open(user) end
+		if not eligible(p) then return nil,"unauthorized" end
+		local join=p:GetJoinData()
+		local key=join.TeleportData
+		if not forest and join.SourcePlaceId~=cfg.forest then return profiles.open(user) end
+		if join.SourceGameId~=cfg.universe or join.SourcePlaceId~=destination
+			or type(key)~="string" or #key~=36 then return nil,"invalid source" end
+		local ok,t=pcall(function() return host.registry:GetAsync(key) end)
+		if not ok or not t or t.cancelled or t.user~=user or t.proof.generation~=key then return nil,"invalid ticket" end
+		local reservation=if forest then host.private else "lobby"
+		if forest and (reservation=="" or host.owner~=0) then return nil,"not reserved" end
+		for attempt=1,8 do
+			if not eligible(p) then break end
+			local profile,issue=transfers.arrive(user,t.run,key,if forest then "Forest" else "Lobby",reservation,host.job)
+			if profile then
+				if forest and eligible(p) then admitted[p]={run=t.run,generation=key} end
+				return profile
+			end
+			if issue~="locked" then return nil,issue end
+			host.wait(math.min(attempt,3))
+		end
+		return nil,"release timed out"
+	end
+	local function recover(p,key)
+		local state=pending[p]
+		if not state or state.key~=key or state.recovering then return end
+		state.recovering=true
+		for attempt=1,4 do
+			if pending[p]~=state or not host.active(p) then return end
+			if transfers.cancel(p.UserId,key) or profiles.ready(p.UserId) then
+				if pending[p]==state then
+					pending[p]=nil
+					host.notify(p,"Travel failed · try again")
+				end
+				return
+			end
+			host.wait(attempt)
+		end
+		if pending[p]==state then p:Kick("Transfer unconfirmed. Rejoin RNG DUNGEON from the lobby.") end
+	end
+	local function travel(p)
+		if not eligible(p) or pending[p] or not profiles.ready(p.UserId) or (forest and not admitted[p]) then return end
+		local key=host.guid()
+		local state={key=key}
+		pending[p]=state
+		local reservation=if forest then "lobby" else host.guid()
+		local run=if forest then admitted[p].run else host.guid()
+		host.notify(p,if forest then "Returning to lobby…" else "Preparing Forest Entrance…")
+		local ok=pcall(function()
+			local ticket=transfers.prepare(p.UserId,run,key,if forest then "Lobby" else "Forest",reservation)
+			assert(ticket and ticket.expires>host.now()+30 and pending[p]==state and eligible(p))
+			host.delay(40,function() recover(p,key) end)
+			host.send(p,destination,key,if forest then nil else reservation)
+		end)
+		if not ok then recover(p,key) end
+	end
+	local function begin(p)
+		local a=admitted[p]
+		if not forest or not eligible(p) or not a or pending[p] then return nil end
+		if a.started then
+			local fresh=host.guid()
+			if not profiles.update(p.UserId,function(draft)
+				local old=draft.pilotRun
+				if not old or old.id~=a.run or old.generation~=a.generation then return "Stale run" end
+				draft.pilotRun={id=fresh,generation=a.generation,settled=false}
+			end) then return nil end
+			a.run=fresh
+		end
+		a.started=true
+		return {run=a.run,generation=a.generation}
+	end
+	return {open=open,forest=forest,eligible=eligible,travel=travel,begin=begin,
+		busy=function(p) return pending[p]~=nil end,
+		forget=function(p) pending[p],admitted[p]=nil,nil end,
+		failed=function(p,target,key) if target==destination then recover(p,key) end end}
+end
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="20">
+        <Properties>
           <string name="Name">Lobby</string>
           <string name="Source"><![CDATA[--!strict
 -- Reproducible test courtyard. Forest Entrance preview.
@@ -2592,7 +2723,47 @@ end
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="20">
+      <Item class="ModuleScript" referent="21">
+        <Properties>
+          <string name="Name">PilotConfig</string>
+          <string name="Source"><![CDATA[-- Enable only after checking private access and publishing the destination.
+return table.freeze({
+	universe=10788700143, lobby=138463859862025, tester=124119576,
+	forest=0, enabled=false,
+})
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="22">
+        <Properties>
+          <string name="Name">PilotRuntime</string>
+          <string name="Source"><![CDATA[return function(profiles,cfg)
+	local teleport=game:GetService("TeleportService")
+	local players=game:GetService("Players")
+	local host={
+		place=game.PlaceId,job=game.JobId,private=game.PrivateServerId,owner=game.PrivateServerOwnerId,
+		registry=game:GetService("MemoryStoreService"):GetHashMap("DungeonRNG_Dev_Forest_v1"),
+		now=os.time,wait=task.wait,delay=task.delay,
+		active=function(p) return p.Parent==players end,
+		guid=function() return game:GetService("HttpService"):GenerateGUID(false) end,
+		notify=function(p,msg) game.ReplicatedStorage.DungeonRun:FireClient(p,"Note",msg) end,
+		send=function(p,target,key,reservation)
+			local options=Instance.new("TeleportOptions")
+			if reservation then options.ReservedServerId=reservation end
+			options:SetTeleportData(key)
+			teleport:TeleportAsync(target,{p},options)
+		end,
+	}
+	local pilot=require(script.Parent.ForestPilot)(profiles,require(script.Parent.TransferService),cfg,host)
+	teleport.TeleportInitFailed:Connect(function(p,_,_,target,options)
+		if options then pilot.failed(p,target,options:GetTeleportData()) end
+	end)
+	return pilot
+end
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="23">
         <Properties>
           <string name="Name">PlayerDataService</string>
           <string name="Source"><![CDATA[--!nonstrict
@@ -2681,6 +2852,8 @@ local function new(adapter,validate,fresh,migrate)
 					if expected or (type(p.transfer)=="table" and p.transfer.kind=="pilot1") then p.transfer=nil end
 					if expected then
 						p.pilotRun=if expected.destination=="Forest" then {id=expected.run,generation=expected.generation,settled=false} else nil
+					else
+						p.pilotRun=nil -- normal lobby rejoin abandons a disconnected pilot
 					end
 					return p
 				end,expected)
@@ -2844,7 +3017,7 @@ return table.freeze({memory=memory,new=new})
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="21">
+      <Item class="ModuleScript" referent="24">
         <Properties>
           <string name="Name">RobloxStore</string>
           <string name="Source"><![CDATA[--!strict
@@ -2875,7 +3048,7 @@ end
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="22">
+      <Item class="ModuleScript" referent="25">
         <Properties>
           <string name="Name">RuinsCombat</string>
           <string name="Source"><![CDATA[local def=if script then require(script.Parent.RuinsConfig) else require('./RuinsConfig')
@@ -3116,7 +3289,7 @@ return {update=update,tickEnemy=tickEnemy,incoming=incoming}
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="23">
+      <Item class="ModuleScript" referent="26">
         <Properties>
           <string name="Name">RuinsConfig</string>
           <string name="Source"><![CDATA[-- World 1, second arena. All positions relative to the player's run.
@@ -3161,7 +3334,7 @@ return {
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="24">
+      <Item class="ModuleScript" referent="27">
         <Properties>
           <string name="Name">RuinsMap</string>
           <string name="Source"><![CDATA[-- Night terraces and a twin-encounter processional bridge.
@@ -3718,7 +3891,7 @@ end
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="25">
+      <Item class="ModuleScript" referent="28">
         <Properties>
           <string name="Name">SessionStore</string>
           <string name="Source"><![CDATA[--!nonstrict
@@ -3828,7 +4001,7 @@ return table.freeze({namespace=namespace,new=new})
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="26">
+      <Item class="ModuleScript" referent="29">
         <Properties>
           <string name="Name">StatService</string>
           <string name="Source"><![CDATA[--!nonstrict
@@ -3870,7 +4043,7 @@ return table.freeze({calculate=calculate,equipped=equipped,damage=damage,finite=
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="27">
+      <Item class="ModuleScript" referent="30">
         <Properties>
           <string name="Name">StorageConfig</string>
           <string name="Source"><![CDATA[--!strict
@@ -3886,10 +4059,10 @@ return table.freeze({
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="28">
+      <Item class="ModuleScript" referent="31">
         <Properties>
           <string name="Name">TransferService</string>
-          <string name="Source"><![CDATA[-- Offline stage 3 prototype. No listeners, external services or client-supplied destinations.
+          <string name="Source"><![CDATA[-- Server transfer protocol. No listeners, external services or client-supplied destinations.
 -- atomic(key, transform) must serialize writes and return the committed value or nil.
 return function(profiles, atomic, now, environment)
 	assert(environment=="Development")
@@ -3942,19 +4115,19 @@ end
       </Item>
     </Item>
   </Item>
-  <Item class="StarterPlayer" referent="29">
+  <Item class="StarterPlayer" referent="32">
     <Properties>
       <string name="Name">StarterPlayer</string>
     </Properties>
-    <Item class="StarterPlayerScripts" referent="30">
+    <Item class="StarterPlayerScripts" referent="33">
       <Properties>
         <string name="Name">StarterPlayerScripts</string>
       </Properties>
-      <Item class="Folder" referent="31">
+      <Item class="Folder" referent="34">
         <Properties>
           <string name="Name">DungeonClient</string>
         </Properties>
-        <Item class="ModuleScript" referent="32">
+        <Item class="ModuleScript" referent="35">
           <Properties>
             <string name="Name">AdminPanel</string>
             <string name="Source"><![CDATA[--!nonstrict
@@ -4089,7 +4262,7 @@ end
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="33">
+        <Item class="ModuleScript" referent="36">
           <Properties>
             <string name="Name">ArtLibrary</string>
             <string name="Source"><![CDATA[-- One owner per local run. Templates are immutable and cloned per streamed anchor.
@@ -4304,7 +4477,7 @@ return api
 ]]></string>
           </Properties>
         </Item>
-        <Item class="LocalScript" referent="34">
+        <Item class="LocalScript" referent="37">
           <Properties>
             <string name="Name">Bootstrap</string>
             <string name="Source"><![CDATA[--!strict
@@ -4320,7 +4493,7 @@ print("[Dungeon RNG][Client] Ready | protocol " .. ready.Value)
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="35">
+        <Item class="ModuleScript" referent="38">
           <Properties>
             <string name="Name">CombatClient</string>
             <string name="Source"><![CDATA[--!nonstrict
@@ -4495,7 +4668,7 @@ end
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="36">
+        <Item class="ModuleScript" referent="39">
           <Properties>
             <string name="Name">CombatEffects</string>
             <string name="Source"><![CDATA[--!nonstrict
@@ -4666,7 +4839,7 @@ end}
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="37">
+        <Item class="ModuleScript" referent="40">
           <Properties>
             <string name="Name">ForestArt</string>
             <string name="Source"><![CDATA[-- Generated by forest_kit.py from forest_render.lua. Local decoration only.
@@ -4842,7 +5015,7 @@ end
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="38">
+        <Item class="ModuleScript" referent="41">
           <Properties>
             <string name="Name">ForestHud</string>
             <string name="Source"><![CDATA[-- Area playtest. Environment changes are local to the participant.
@@ -4929,12 +5102,27 @@ return function(gui,top,bar,bag,resize,panel,label,button)
 	local endScene,sky,stars,bodies
 	local selected="forestEntrance"
 	local results=false
+	local trial=button(card,"Private pilot",278,8,134,32,ink,gold)
+	trial.Visible=false
+	local function travel(action)
+		local screen=Instance.new("ScreenGui")
+		screen.IgnoreGuiInset=true
+		local message=Instance.new("TextLabel",screen)
+		message.Size=UDim2.fromScale(1,1)
+		message.BackgroundColor3,message.TextColor3=ink,mint
+		message.Font,message.TextSize=Enum.Font.GothamMedium,22
+		message.Text=if action=="Pilot" then "Forest Entrance  ·  Crossing the veil" else "Returning to the courtyard"
+		game:GetService("TeleportService"):SetTeleportGui(screen)
+		remote:FireServer(action)
+	end
+	trial.Activated:Connect(function() travel("Pilot") end)
 	local function preview()
 		if id or bag.Visible or not bar.Visible then return end
 		card.Visible=true
 		results=false
+		trial.Visible=player:GetAttribute("ForestPilot")=="Lobby"
 		selected="forestEntrance"
-		nextArena.Visible=true
+		nextArena.Visible=player:GetAttribute("ForestPilot")~="Forest"
 		nextArena.Text=if (gui:GetAttribute("ClearedArena") or 0)>=1 then "Ruins" else "Ruins locked"
 		title.Text="Forest Entrance"
 		body.Text="Arena 1   /   Level 1+   /   2–4 min\n\nClear six seals and face the Briar Sentinel.\nFollow the stones to the golden trailstone.\n\nOne weapon  ·  40 Gold  ·  6 Essence  ·  65 XP\nSecret caches  ·  2% Epic Thornblade each"
@@ -4942,7 +5130,10 @@ return function(gui,top,bar,bag,resize,panel,label,button)
 		resize()
 	end
 	launch.Activated:Connect(preview)
-	close.Activated:Connect(function() card.Visible=false resize() end)
+	close.Activated:Connect(function()
+		if player:GetAttribute("ForestPilot")=="Forest" then travel("Return") return end
+		card.Visible=false resize()
+	end)
 	enter.Activated:Connect(function() remote:FireServer("Enter",selected) end)
 	nextArena.Activated:Connect(function()
 		if results then
@@ -4953,6 +5144,7 @@ return function(gui,top,bar,bag,resize,panel,label,button)
 			title.Text="Clear Forest Entrance first"
 			return
 		end
+		trial.Visible=false
 		selected="overgrownRuins"
 		title.Text="Overgrown Ruins"
 		body.Text="Arena 2   /   4–6 min   /   The Ruined Sentinel\n\nOne weapon  ·  65 Gold  ·  10 Essence  ·  100 XP\nRuined Cleaver 15%   ·   Forgotten Longbow 8%\nRunebound Staff 5%   ·   Sentinel's Blade 2%\nAncient Colossus 0.5%   ·   Standard 69.5%"
@@ -5195,13 +5387,32 @@ return function(gui,top,bar,bag,resize,panel,label,button)
 			hud.Visible,card.Visible=false,true
 			title.Text=a
 			results=true
-			nextArena.Visible=a=="Trail cleared" and selected=="forestEntrance"
+			trial.Visible=false
+			nextArena.Visible=player:GetAttribute("ForestPilot")~="Forest" and a=="Trail cleared" and selected=="forestEntrance"
 			nextArena.Text="Next Arena"
 			body.Text=("%s   /   %s\n\n%d defeated    ·    %d caches opened\n%d XP    ·    %d Gold    ·    %d Essence\n\n%s"):format(if selected=="overgrownRuins" then "Overgrown Ruins" else "Forest Entrance",timeText(c),b.kills,b.chests,b.xp,b.gold,b.essence,if #b.items>0 then table.concat(b.items,", ") else "No equipment found")
 			enter.Text="Retry"
 			resize()
 		end
 	end)
+	local function arrival()
+		if player:GetAttribute("ForestPilot")~="Forest" then return end
+		task.spawn(function()
+			for _=1,40 do
+				task.wait(.5)
+				if id or results then return end
+				local char=player.Character
+				if char and char:FindFirstChild("HumanoidRootPart") then
+					remote:FireServer("Enter","forestEntrance")
+					break
+				end
+			end
+			task.wait(6)
+			if not id and not results then preview() end
+		end)
+	end
+	player:GetAttributeChangedSignal("ForestPilot"):Connect(arrival)
+	arrival()
 	local bg=bar.BackgroundTransparency
 	return function(size,compact,scale,bottom)
 		card.UIScale.Scale=math.min(1,(size.X-16)/428,(size.Y-16)/322)
@@ -5226,7 +5437,7 @@ end
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="39">
+        <Item class="ModuleScript" referent="42">
           <Properties>
             <string name="Name">Hud</string>
             <string name="Source"><![CDATA[--!nonstrict
@@ -5527,15 +5738,15 @@ end
 ]]></string>
           </Properties>
         </Item>
-        <Item class="Folder" referent="40">
+        <Item class="Folder" referent="43">
           <Properties>
             <string name="Name">NativeArt</string>
           </Properties>
-          <Item class="Folder" referent="41">
+          <Item class="Folder" referent="44">
             <Properties>
               <string name="Name">Forest</string>
             </Properties>
-            <Item class="MeshPart" referent="42">
+            <Item class="MeshPart" referent="45">
               <Properties>
                 <string name="Name">Flag0</string>
                 <bool name="Anchored">true</bool>
@@ -5557,7 +5768,7 @@ end
                 </Vector3>
               </Properties>
             </Item>
-            <Item class="MeshPart" referent="43">
+            <Item class="MeshPart" referent="46">
               <Properties>
                 <string name="Name">Bluff0</string>
                 <bool name="Anchored">true</bool>
@@ -5579,7 +5790,7 @@ end
                 </Vector3>
               </Properties>
             </Item>
-            <Item class="MeshPart" referent="44">
+            <Item class="MeshPart" referent="47">
               <Properties>
                 <string name="Name">Crown0</string>
                 <bool name="Anchored">true</bool>
@@ -5601,7 +5812,7 @@ end
                 </Vector3>
               </Properties>
             </Item>
-            <Item class="MeshPart" referent="45">
+            <Item class="MeshPart" referent="48">
               <Properties>
                 <string name="Name">Brush0</string>
                 <bool name="Anchored">true</bool>
@@ -5623,7 +5834,7 @@ end
                 </Vector3>
               </Properties>
             </Item>
-            <Item class="MeshPart" referent="46">
+            <Item class="MeshPart" referent="49">
               <Properties>
                 <string name="Name">Drape</string>
                 <bool name="Anchored">true</bool>
@@ -5645,7 +5856,7 @@ end
                 </Vector3>
               </Properties>
             </Item>
-            <Item class="MeshPart" referent="47">
+            <Item class="MeshPart" referent="50">
               <Properties>
                 <string name="Name">Arcade</string>
                 <bool name="Anchored">true</bool>
@@ -5667,7 +5878,7 @@ end
                 </Vector3>
               </Properties>
             </Item>
-            <Item class="MeshPart" referent="48">
+            <Item class="MeshPart" referent="51">
               <Properties>
                 <string name="Name">Mycena</string>
                 <bool name="Anchored">true</bool>
@@ -5690,11 +5901,11 @@ end
               </Properties>
             </Item>
           </Item>
-          <Item class="Folder" referent="49">
+          <Item class="Folder" referent="52">
             <Properties>
               <string name="Name">Ruins</string>
             </Properties>
-            <Item class="MeshPart" referent="50">
+            <Item class="MeshPart" referent="53">
               <Properties>
                 <string name="Name">Warden</string>
                 <bool name="Anchored">true</bool>
@@ -5716,7 +5927,7 @@ end
                 </Vector3>
               </Properties>
             </Item>
-            <Item class="MeshPart" referent="51">
+            <Item class="MeshPart" referent="54">
               <Properties>
                 <string name="Name">WatchHelm</string>
                 <bool name="Anchored">true</bool>
@@ -5738,7 +5949,7 @@ end
                 </Vector3>
               </Properties>
             </Item>
-            <Item class="MeshPart" referent="52">
+            <Item class="MeshPart" referent="55">
               <Properties>
                 <string name="Name">Archivolt</string>
                 <bool name="Anchored">true</bool>
@@ -5760,7 +5971,7 @@ end
                 </Vector3>
               </Properties>
             </Item>
-            <Item class="MeshPart" referent="53">
+            <Item class="MeshPart" referent="56">
               <Properties>
                 <string name="Name">Stele</string>
                 <bool name="Anchored">true</bool>
@@ -5782,7 +5993,7 @@ end
                 </Vector3>
               </Properties>
             </Item>
-            <Item class="MeshPart" referent="54">
+            <Item class="MeshPart" referent="57">
               <Properties>
                 <string name="Name">Ashlar</string>
                 <bool name="Anchored">true</bool>
@@ -5804,7 +6015,7 @@ end
                 </Vector3>
               </Properties>
             </Item>
-            <Item class="MeshPart" referent="55">
+            <Item class="MeshPart" referent="58">
               <Properties>
                 <string name="Name">Bower</string>
                 <bool name="Anchored">true</bool>
@@ -5826,7 +6037,7 @@ end
                 </Vector3>
               </Properties>
             </Item>
-            <Item class="MeshPart" referent="56">
+            <Item class="MeshPart" referent="59">
               <Properties>
                 <string name="Name">FernBank</string>
                 <bool name="Anchored">true</bool>
@@ -5848,7 +6059,7 @@ end
                 </Vector3>
               </Properties>
             </Item>
-            <Item class="MeshPart" referent="57">
+            <Item class="MeshPart" referent="60">
               <Properties>
                 <string name="Name">Vigil</string>
                 <bool name="Anchored">true</bool>
@@ -5870,7 +6081,7 @@ end
                 </Vector3>
               </Properties>
             </Item>
-            <Item class="MeshPart" referent="58">
+            <Item class="MeshPart" referent="61">
               <Properties>
                 <string name="Name">Oathstone</string>
                 <bool name="Anchored">true</bool>
@@ -5893,11 +6104,11 @@ end
               </Properties>
             </Item>
           </Item>
-          <Item class="Folder" referent="59">
+          <Item class="Folder" referent="62">
             <Properties>
               <string name="Name">Shared</string>
             </Properties>
-            <Item class="MeshPart" referent="60">
+            <Item class="MeshPart" referent="63">
               <Properties>
                 <string name="Name">Twistwood</string>
                 <bool name="Anchored">true</bool>
@@ -5921,7 +6132,7 @@ end
             </Item>
           </Item>
         </Item>
-        <Item class="ModuleScript" referent="61">
+        <Item class="ModuleScript" referent="64">
           <Properties>
             <string name="Name">RuinsArt</string>
             <string name="Source"><![CDATA[-- Generated by ruins_kit.py from ruins_render.lua. Local decoration only.
@@ -6251,7 +6462,7 @@ end
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="62">
+        <Item class="ModuleScript" referent="65">
           <Properties>
             <string name="Name">Twistwood</string>
             <string name="Source"><![CDATA[-- Geometry exported by twistwood.py. Consecutive rings have twelve vertices.
@@ -6310,12 +6521,12 @@ end
       </Item>
     </Item>
   </Item>
-  <Item class="Workspace" referent="63">
+  <Item class="Workspace" referent="66">
     <Properties>
       <string name="Name">Workspace</string>
       <bool name="NeedsPivotMigration">false</bool>
     </Properties>
-    <Item class="Part" referent="64">
+    <Item class="Part" referent="67">
       <Properties>
         <string name="Name">Phase01Floor</string>
         <bool name="Anchored">true</bool>
@@ -6332,7 +6543,7 @@ end
         </Vector3>
       </Properties>
     </Item>
-    <Item class="SpawnLocation" referent="65">
+    <Item class="SpawnLocation" referent="68">
       <Properties>
         <string name="Name">Phase01Spawn</string>
         <bool name="Anchored">true</bool>

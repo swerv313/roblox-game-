@@ -82,12 +82,27 @@ return function(gui,top,bar,bag,resize,panel,label,button)
 	local endScene,sky,stars,bodies
 	local selected="forestEntrance"
 	local results=false
+	local trial=button(card,"Private pilot",278,8,134,32,ink,gold)
+	trial.Visible=false
+	local function travel(action)
+		local screen=Instance.new("ScreenGui")
+		screen.IgnoreGuiInset=true
+		local message=Instance.new("TextLabel",screen)
+		message.Size=UDim2.fromScale(1,1)
+		message.BackgroundColor3,message.TextColor3=ink,mint
+		message.Font,message.TextSize=Enum.Font.GothamMedium,22
+		message.Text=if action=="Pilot" then "Forest Entrance  ·  Crossing the veil" else "Returning to the courtyard"
+		game:GetService("TeleportService"):SetTeleportGui(screen)
+		remote:FireServer(action)
+	end
+	trial.Activated:Connect(function() travel("Pilot") end)
 	local function preview()
 		if id or bag.Visible or not bar.Visible then return end
 		card.Visible=true
 		results=false
+		trial.Visible=player:GetAttribute("ForestPilot")=="Lobby"
 		selected="forestEntrance"
-		nextArena.Visible=true
+		nextArena.Visible=player:GetAttribute("ForestPilot")~="Forest"
 		nextArena.Text=if (gui:GetAttribute("ClearedArena") or 0)>=1 then "Ruins" else "Ruins locked"
 		title.Text="Forest Entrance"
 		body.Text="Arena 1   /   Level 1+   /   2–4 min\n\nClear six seals and face the Briar Sentinel.\nFollow the stones to the golden trailstone.\n\nOne weapon  ·  40 Gold  ·  6 Essence  ·  65 XP\nSecret caches  ·  2% Epic Thornblade each"
@@ -95,7 +110,10 @@ return function(gui,top,bar,bag,resize,panel,label,button)
 		resize()
 	end
 	launch.Activated:Connect(preview)
-	close.Activated:Connect(function() card.Visible=false resize() end)
+	close.Activated:Connect(function()
+		if player:GetAttribute("ForestPilot")=="Forest" then travel("Return") return end
+		card.Visible=false resize()
+	end)
 	enter.Activated:Connect(function() remote:FireServer("Enter",selected) end)
 	nextArena.Activated:Connect(function()
 		if results then
@@ -106,6 +124,7 @@ return function(gui,top,bar,bag,resize,panel,label,button)
 			title.Text="Clear Forest Entrance first"
 			return
 		end
+		trial.Visible=false
 		selected="overgrownRuins"
 		title.Text="Overgrown Ruins"
 		body.Text="Arena 2   /   4–6 min   /   The Ruined Sentinel\n\nOne weapon  ·  65 Gold  ·  10 Essence  ·  100 XP\nRuined Cleaver 15%   ·   Forgotten Longbow 8%\nRunebound Staff 5%   ·   Sentinel's Blade 2%\nAncient Colossus 0.5%   ·   Standard 69.5%"
@@ -348,13 +367,32 @@ return function(gui,top,bar,bag,resize,panel,label,button)
 			hud.Visible,card.Visible=false,true
 			title.Text=a
 			results=true
-			nextArena.Visible=a=="Trail cleared" and selected=="forestEntrance"
+			trial.Visible=false
+			nextArena.Visible=player:GetAttribute("ForestPilot")~="Forest" and a=="Trail cleared" and selected=="forestEntrance"
 			nextArena.Text="Next Arena"
 			body.Text=("%s   /   %s\n\n%d defeated    ·    %d caches opened\n%d XP    ·    %d Gold    ·    %d Essence\n\n%s"):format(if selected=="overgrownRuins" then "Overgrown Ruins" else "Forest Entrance",timeText(c),b.kills,b.chests,b.xp,b.gold,b.essence,if #b.items>0 then table.concat(b.items,", ") else "No equipment found")
 			enter.Text="Retry"
 			resize()
 		end
 	end)
+	local function arrival()
+		if player:GetAttribute("ForestPilot")~="Forest" then return end
+		task.spawn(function()
+			for _=1,40 do
+				task.wait(.5)
+				if id or results then return end
+				local char=player.Character
+				if char and char:FindFirstChild("HumanoidRootPart") then
+					remote:FireServer("Enter","forestEntrance")
+					break
+				end
+			end
+			task.wait(6)
+			if not id and not results then preview() end
+		end)
+	end
+	player:GetAttributeChangedSignal("ForestPilot"):Connect(arrival)
+	arrival()
 	local bg=bar.BackgroundTransparency
 	return function(size,compact,scale,bottom)
 		card.UIScale.Scale=math.min(1,(size.X-16)/428,(size.Y-16)/322)

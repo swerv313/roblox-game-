@@ -18,6 +18,7 @@ local function prompt(part,action,title,callback)
 	return p
 end
 return function(engine,canAct,send,refresh,fx,arena,stats)
+	local pilot=engine.pilot
 	local remote=Instance.new("RemoteEvent")
 	remote.Name="DungeonRun"
 	local runs,occupied,rate={},{},{}
@@ -67,7 +68,9 @@ return function(engine,canAct,send,refresh,fx,arena,stats)
 	local function grant(r,key,spec)
 		if r.paid[key] or runs[r.player]~=r then return false end
 		local p=r.player
-		local result=engine.reward(p.UserId,r.id..key,spec,r.drops[key])
+		local proof=if key=="exit" then r.arrival else nil
+		local receipt=if proof then r.id..".exit" else r.id..key
+		local result=engine.reward(p.UserId,receipt,spec,r.drops[key],proof)
 		if not result then
 			remote:FireClient(p,"Note","Save unavailable · try again")
 			return false
@@ -264,7 +267,7 @@ return function(engine,canAct,send,refresh,fx,arena,stats)
 		r.start=workspace:GetServerTimeNow()
 		remote:FireClient(p,"Start",r.id,r.start,r.theme,#def.rooms,def.id,r.origin)
 	end
-	local function enter(p,def)
+	local function enter(p,def,travel)
 		if runs[p] or not canAct(p) or p.Presence~=Enum.PlayerPresence.Connected then return end
 		local char=p.Character
 		local hum=char and char:FindFirstChildOfClass("Humanoid")
@@ -279,9 +282,18 @@ return function(engine,canAct,send,refresh,fx,arena,stats)
 			remote:FireClient(p,"Note","Clear Forest Entrance first")
 			return
 		end
+		if travel then
+			if pilot and not pilot.forest and def==forest then pilot.travel(p) end
+			return
+		end
+		local arrival
+		if pilot and pilot.forest then
+			arrival=pilot.begin(p)
+			if not arrival then return end
+		end
 		local slot=1
 		while occupied[slot] do slot+=1 end
-		local r={def=def,ruins=def==ruins,player=p,char=char,hum=hum,slot=slot,origin=v(600+slot*300,if def==ruins then 180 else 0,0),id=Http:GenerateGUID(false),
+		local r={def=def,ruins=def==ruins,player=p,char=char,hum=hum,slot=slot,origin=v(600+slot*300,if def==ruins then 180 else 0,0),arrival=arrival,id=if arrival then arrival.run else Http:GenerateGUID(false),
 			slots={},shrines={},keys={},doors={},chests={},gates={},paid={},drops={},folder=Instance.new("Folder"),
 			total={gold=0,xp=0,essence=0,kills=0,chests=0,items={}}}
 		r.note=function(msg) remote:FireClient(p,"Note",msg) end
@@ -303,11 +315,13 @@ return function(engine,canAct,send,refresh,fx,arena,stats)
 	remote.OnServerEvent:Connect(function(p,action,id,...)
 		if select("#",...)>0 then return end
 		if action=="FloorReady" then confirm(p,id) return end
-		if action=="Enter" then
+		if action=="Enter" or action=="Pilot" or action=="Return" then
 			if os.clock()<(rate[p] or 0) then return end
 			rate[p]=os.clock()+0.45
 		end
-		if action=="Enter" and forest and id==forest.id then enter(p,forest)
+		if action=="Pilot" and forest then enter(p,forest,true)
+		elseif action=="Return" and pilot and pilot.forest and not runs[p] then pilot.travel(p)
+		elseif action=="Enter" and forest and id==forest.id then enter(p,forest)
 		elseif action=="Enter" and ruins and id==ruins.id then enter(p,ruins)
 		elseif action=="Leave" and runs[p] and runs[p].id==id then finish(runs[p],"Left early") end
 	end)
@@ -426,7 +440,7 @@ return function(engine,canAct,send,refresh,fx,arena,stats)
 		kill=function(r,e)
 			e.model:Destroy()
 			r.total.kills+=1
-			if e.group=="bonus" then grant(r,"carrier",def.rewards.carrier) end
+			if e.group=="bonus" then grant(r,"carrier",r.def.rewards.carrier) end
 		end,
 		step=function(now,dt,living)
 			for p,r in runs do

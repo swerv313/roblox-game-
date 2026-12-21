@@ -50,6 +50,7 @@ Say “done for the day” to save your own handoff. Your next project chat star
 - 2026-12-21 12:05 UTC · In progress · DungeonService, ForestHud and tests/arena_retries.studio.lua updated locally. Studio clone passed 24 local and three simulated private clears, including position hold, single payouts and cleanup. Installing both scripts to shared Studio and private Forest.
 - 2026-12-21 12:07 UTC · In progress · Shared lobby TC80 saved with source parity. Four builds, Luau simulations, placement and native asset checks passed. Updating docs/FOREST_PILOT.md, docs/CHANGELOG.md and the Memory release alongside the tested fix. Private Forest install pending.
 - 2026-12-21 12:13 UTC · In progress · Verified GitHub 9728296 and both scripts in Forest TC4 after reconnect. Publishing the private destination only. Live client visual retest pending.
+- 2026-12-21 12:13 UTC · In progress · Forest results fix published via Studio, private visibility reconfirmed. GitHub 9728296 verified. New reserved server required for live retest. Stage 4 extended client checks remain open in docs/FOREST_PILOT.md. No Stage 5 or Arena 3.
 
 ### swerv313-034 · Ruins bridge and wall repairs · Done
 - **Owner** RLGSwerve (@swerv313) · main and RNG DUNGEON · RuinsMap, geometry tests, changelog and release · Depends on TC68

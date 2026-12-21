@@ -59,6 +59,7 @@ Say “done for the day” to save your own handoff. Your next project chat star
 - 2026-12-21 19:42 UTC · In progress · Offline Memory Play simulated final blows in both boss rooms. Confirmed rendered reward cards, Ruins fade, Continue, Restart with one folder, Return with movement restored and no folders. Four Rojo builds, all Luau and build/asset checks passed. Next shared lobby and Forest install, private publication and GitHub verification.
 - 2026-12-21 19:42 UTC · In progress · Lobby TC83 saved, verified four scripts and Studio confirmed publication to private RNG DUNGEON. Next private Forest install. Fresh client server pair required to test live onward transfer.
 - 2026-12-21 19:43 UTC · In progress · Forest TC5 saved and all four scripts verified. Studio confirmed private publication. Updating docs/FOREST_PILOT.md, docs/CHANGELOG.md, Memory release and GitHub. Live full clear through new server pair pending.
+- 2026-12-21 19:44 UTC · In progress · Boss ending changes delivered to private TC83 / TC5 and GitHub 57e91ad. All 11 files read back and verified. Removed generated offline QA copies. No Stage 5 or Arena 3 work. Stage 4 remains open for a live full clear, Continue between fresh servers, extended return and device checks.
 
 ### swerv313-034 · Ruins bridge and wall repairs · Done
 - **Owner** RLGSwerve (@swerv313) · main and RNG DUNGEON · RuinsMap, geometry tests, changelog and release · Depends on TC68

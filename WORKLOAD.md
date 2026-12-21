@@ -61,6 +61,7 @@ Say “done for the day” to save your own handoff. Your next project chat star
 - 2026-12-21 19:43 UTC · In progress · Forest TC5 saved and all four scripts verified. Studio confirmed private publication. Updating docs/FOREST_PILOT.md, docs/CHANGELOG.md, Memory release and GitHub. Live full clear through new server pair pending.
 - 2026-12-21 19:44 UTC · In progress · Boss ending changes delivered to private TC83 / TC5 and GitHub 57e91ad. All 11 files read back and verified. Removed generated offline QA copies. No Stage 5 or Arena 3 work. Stage 4 remains open for a live full clear, Continue between fresh servers, extended return and device checks.
 - 2026-12-21 20:17 UTC · In progress · TC83 / TC5 acceptance pass planned and in progress under RLGSwerve. Inspect live Development client and profile, repeated transitions, simulated failures, equipment and payouts. Update docs/FOREST_PILOT.md, targeted tests and proven defects only. Stage 5, Arena 3 and public release held.
+- 2026-12-21 20:29 UTC · In progress · Live Windows Player, Development. First return after two early restarts preserved all 58 item UIDs and 59 receipts. Second private arrival and reset paid zero and Restart recovered. Reset exposed the bare arrival pad behind Run ended. Scope includes a private Forest results backdrop and isolated regression tests. No publication or balance changes.
 
 ### swerv313-034 · Ruins bridge and wall repairs · Done
 - **Owner** RLGSwerve (@swerv313) · main and RNG DUNGEON · RuinsMap, geometry tests, changelog and release · Depends on TC68

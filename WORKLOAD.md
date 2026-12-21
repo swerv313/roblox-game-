@@ -33,6 +33,7 @@ Say “done for the day” to save your own handoff. Your next project chat star
 - 2026-12-21 11:37 UTC · In progress · Local Bootstrap, DungeonService, ForestHud, PlayerDataService and TransferService wired to separate pilot path. Added pilot-forest.project.json and pinned shared Development to 10788700143. Pilot stays disabled pending private target. Next validate builds, failure and reward handling.
 - 2026-12-21 11:38 UTC · In progress · tests/handoff.luau now exercises wrong source, direct joins, timeout, failed init, lease wait, ten clears with duplicate rejection, return, equipment UIDs and replay. Passed in simulation. All scripts compiled. Stopped Play for guarded installation.
 - 2026-12-21 11:39 UTC · In progress · Installed guarded source and shared Development config in RNG DUNGEON TC78, read back, verified 24 simulated clears in Studio and Play startup with normal Forest visible and pilot hidden. No public publish. Next check destination file and private deployment.
+- 2026-12-21 11:43 UTC · In progress · Verified local Forest-Entrance.rbxlx in Studio, Forest role, 7 Forest + 1 Shared native templates, no RuinsMap. Updated docs/FOREST_PILOT.md, CHANGELOG and DEVELOPMENT_ROADMAP. Next sync source and Memory release. Awaiting private place creation and access verification.
 
 ### swerv313-034 · Ruins bridge and wall repairs · Done
 - **Owner** RLGSwerve (@swerv313) · main and RNG DUNGEON · RuinsMap, geometry tests, changelog and release · Depends on TC68

@@ -25,7 +25,7 @@ Say “done for the day” to save your own handoff. Your next project chat star
 
 ## Tasks
 
-### swerv313-035 · Stage 4 private Forest pilot · Blocked
+### swerv313-035 · Stage 4 private Forest pilot · In progress
 - **Owner** RLGSwerve (@swerv313) · main and RNG DUNGEON · Private Forest place, transfer and profile wiring, entry, HUD, builds, tests and docs · Depends on TC71 and verified private access
 - 2026-12-20 15:53 UTC · Planned · Owner approved Stage 4 only. Keep Production, Stage 5 and Arena 3 off.
 - 2026-12-20 15:53 UTC · In progress · Verifying private experience settings and transfer prerequisites; preserve single-place fallback.
@@ -35,6 +35,7 @@ Say “done for the day” to save your own handoff. Your next project chat star
 - 2026-12-21 11:39 UTC · In progress · Installed guarded source and shared Development config in RNG DUNGEON TC78, read back, verified 24 simulated clears in Studio and Play startup with normal Forest visible and pilot hidden. No public publish. Next check destination file and private deployment.
 - 2026-12-21 11:43 UTC · In progress · Verified local Forest-Entrance.rbxlx in Studio, Forest role, 7 Forest + 1 Shared native templates, no RuinsMap. Updated docs/FOREST_PILOT.md, CHANGELOG and DEVELOPMENT_ROADMAP. Next sync source and Memory release. Awaiting private place creation and access verification.
 - 2026-12-21 11:43 UTC · Blocked · Verified all 15 files on main a66f539, including releases/phase-03 Memory build. TC78 saved. Studio shows local Forest-Entrance.rbxlx only. Waiting for Studio Add as a new place, private access verification and destination ID before activation. Real client round trips not yet run.
+- 2026-12-21 11:47 UTC · In progress · Resuming Stage 4 on main. Verified Forest role and Development settings in non-start place 135870310124963, private universe 10788700143. Plan PilotConfig on both places, Studio preview guard, deployment tests, docs and builds. Pending secure entry check and private publishes.
 
 ### swerv313-034 · Ruins bridge and wall repairs · Done
 - **Owner** RLGSwerve (@swerv313) · main and RNG DUNGEON · RuinsMap, geometry tests, changelog and release · Depends on TC68

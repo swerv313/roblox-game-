@@ -44,6 +44,7 @@ Say “done for the day” to save your own handoff. Your next project chat star
 - 2026-12-21 11:54 UTC · In progress · Published Forest v3 privately via Studio, verified in published-only history. Next enable lobby-only departures, rerun tests and publish private lobby.
 - 2026-12-21 11:55 UTC · In progress · Applied lobby PilotConfig enabled for owner, Bootstrap, ForestPilot and ForestHud in shared lobby after source comparison. Kept existing scene and both HUD kits. Studio regression passed 24 clears. Next save and publish private lobby.
 - 2026-12-21 11:56 UTC · In progress · Lobby edit TC79 saved, private visibility confirmed. Next publish TC79 and test in Roblox client.
+- 2026-12-21 11:58 UTC · In progress · Published RNG DUNGEON privately after TC79. Studio confirmed collaborator-only test availability. Roblox Player loaded Development profile and Private pilot button. Observed Forest combat after pilot request with same level, XP and weapon. Awaiting destination/return verification, player controlling run.
 
 ### swerv313-034 · Ruins bridge and wall repairs · Done
 - **Owner** RLGSwerve (@swerv313) · main and RNG DUNGEON · RuinsMap, geometry tests, changelog and release · Depends on TC68

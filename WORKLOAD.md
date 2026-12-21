@@ -53,6 +53,7 @@ Say “done for the day” to save your own handoff. Your next project chat star
 - 2026-12-21 12:13 UTC · In progress · Forest results fix published via Studio, private visibility reconfirmed. GitHub 9728296 verified. New reserved server required for live retest. Stage 4 extended client checks remain open in docs/FOREST_PILOT.md. No Stage 5 or Arena 3.
 - 2026-12-21 19:30 UTC · In progress · Resuming planned private Forest retest on 9728296. Check Roblox client entry, results, Retry, Lobby and isolated Studio simulations. No game source or settings changes planned.
 - 2026-12-21 19:33 UTC · In progress · Live private Forest join, early leave twice, Retry to fresh wave and Lobby return passed, unchanged visible Development stats and no payouts. Platform visible during loading and both early exits. Studio clone ran 24 local + 11 private simulated clears. Next check rendered success in a temporary offline Memory Studio copy with simulated completion. No shared scripts changed.
+- 2026-12-21 19:34 UTC · In progress · Owner requested new ending for both arenas. Plan DungeonService, ForestHud, affected combat, tests, docs and builds. Animate boss defeat, auto settle once, retain room, Continue / Restart / Back to Lobby. Preserve stage boundaries. Old result verified in isolated Studio copy.
 
 ### swerv313-034 · Ruins bridge and wall repairs · Done
 - **Owner** RLGSwerve (@swerv313) · main and RNG DUNGEON · RuinsMap, geometry tests, changelog and release · Depends on TC68

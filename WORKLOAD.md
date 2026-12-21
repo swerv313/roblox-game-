@@ -29,6 +29,7 @@ Say “done for the day” to save your own handoff. Your next project chat star
 - **Owner** RLGSwerve (@swerv313) · main and RNG DUNGEON · Private Forest place, transfer and profile wiring, entry, HUD, builds, tests and docs · Depends on TC71 and verified private access
 - 2026-12-20 15:53 UTC · Planned · Owner approved Stage 4 only. Keep Production, Stage 5 and Arena 3 off.
 - 2026-12-20 15:53 UTC · In progress · Verifying private experience settings and transfer prerequisites; preserve single-place fallback.
+- 2026-12-21 11:36 UTC · In progress · Local src/server ForestPilot, PilotRuntime and disabled PilotConfig written. Studio lists only the start place. Verified private universe and reserved ID support. Next integrate the Development build and test simulated round trips.
 
 ### swerv313-034 · Ruins bridge and wall repairs · Done
 - **Owner** RLGSwerve (@swerv313) · main and RNG DUNGEON · RuinsMap, geometry tests, changelog and release · Depends on TC68

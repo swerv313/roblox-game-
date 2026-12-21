@@ -48,6 +48,7 @@ Say “done for the day” to save your own handoff. Your next project chat star
 - 2026-12-21 12:00 UTC · In progress · Verified reserved Forest job claimed owner ticket, Development profile consumed marker and activated run. Observed through room 4. Default and pilot builds, Luau compile, native checks and simulations passed. Updated docs/FOREST_PILOT.md, roadmap, changelog and Memory release. Real clear and return pending.
 - 2026-12-21 12:01 UTC · In progress · Verified all 9 files in 02b7d73. Live trailstone results matched Development re-open with one exit receipt, +65 XP, +40 gold, +6 essence, +1 overflow copy and all previous item identities preserved. Owner reported empty platform on clear. Plan DungeonService, ForestHud and tests to keep Forest scene through results in separate place.
 - 2026-12-21 12:05 UTC · In progress · DungeonService, ForestHud and tests/arena_retries.studio.lua updated locally. Studio clone passed 24 local and three simulated private clears, including position hold, single payouts and cleanup. Installing both scripts to shared Studio and private Forest.
+- 2026-12-21 12:07 UTC · In progress · Shared lobby TC80 saved with source parity. Four builds, Luau simulations, placement and native asset checks passed. Updating docs/FOREST_PILOT.md, docs/CHANGELOG.md and the Memory release alongside the tested fix. Private Forest install pending.
 
 ### swerv313-034 · Ruins bridge and wall repairs · Done
 - **Owner** RLGSwerve (@swerv313) · main and RNG DUNGEON · RuinsMap, geometry tests, changelog and release · Depends on TC68

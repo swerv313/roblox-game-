@@ -37,6 +37,7 @@ Say “done for the day” to save your own handoff. Your next project chat star
 - 2026-12-21 11:43 UTC · Blocked · Verified all 15 files on main a66f539, including releases/phase-03 Memory build. TC78 saved. Studio shows local Forest-Entrance.rbxlx only. Waiting for Studio Add as a new place, private access verification and destination ID before activation. Real client round trips not yet run.
 - 2026-12-21 11:47 UTC · In progress · Resuming Stage 4 on main. Verified Forest role and Development settings in non-start place 135870310124963, private universe 10788700143. Plan PilotConfig on both places, Studio preview guard, deployment tests, docs and builds. Pending secure entry check and private publishes.
 - 2026-12-21 11:48 UTC · In progress · Pinned PilotConfig forest=135870310124963. Changed Bootstrap, ForestHud, ForestPilot and handoff tests locally and applied scripts to Forest. Studio preview uses Memory. Server switch gates departures while allowing in-flight returns. Simulated 10 clears, disabled departure and drain return passed. Next verify Play and save destination.
+- 2026-12-21 11:49 UTC · In progress · Forest TC3 saved. Studio Memory Play confirmed protocol 1, 2694 rendered MeshParts, four leave and re-entry cycles with fresh run IDs, floor and movement checks. No real transfer yet. Next confirm access and private publication.
 
 ### swerv313-034 · Ruins bridge and wall repairs · Done
 - **Owner** RLGSwerve (@swerv313) · main and RNG DUNGEON · RuinsMap, geometry tests, changelog and release · Depends on TC68

@@ -134,6 +134,30 @@ return function(gui,top,bar,bag,resize,panel,label,button)
 		nextArena.Visible=false
 	end)
 	leave.Activated:Connect(function() if id then remote:FireServer("Leave",id) end end)
+	local function clearScene()
+		art.stop()
+		if endScene then endScene() end
+		if sky then sky.StarCount,sky.CelestialBodiesShown=stars,bodies sky=nil end
+		if stopClearance then stopClearance() stopClearance=nil end
+		if tint then
+			tint:Destroy()
+			stop()
+			light.ClockTime=oldTime
+			light.Ambient,light.OutdoorAmbient=previousAmbient,outdoor
+			bloom:Destroy()
+			if rays then
+				for _,a in muted do if a.Parent then a.Enabled=true end end
+				table.clear(muted)
+				rays:Destroy()
+				rays=nil
+				light.Brightness,light.ShadowSoftness,light.GlobalShadows=brightness,soft,shadows
+			end
+			player.CameraMaxZoomDistance=zoom
+			if skyFog then skyFog.Parent=light end
+			light.FogStart,light.FogEnd,light.FogColor=oldStart,oldFog,oldColor
+			tint=nil
+		end
+	end
 	remote.OnClientEvent:Connect(function(action,a,b,c,d,e,f)
 		if action=="Awaken" and id and id==c then
 			if endScene then return end
@@ -230,6 +254,7 @@ return function(gui,top,bar,bag,resize,panel,label,button)
 			note.Text,toast.Visible=a,true
 			task.delay(3,function() if n==serial then toast.Visible=false end end)
 		elseif action=="Start" then
+			if tint then clearScene() end
 			selected=e or "forestEntrance"
 			id,start,theme,count=a,b,c,d
 			card.Visible,hud.Visible,bag.Visible=false,true,false
@@ -343,28 +368,7 @@ return function(gui,top,bar,bag,resize,panel,label,button)
 			end
 			music(c)
 		elseif action=="Result" then
-			art.stop()
-			if endScene then endScene() end
-			if sky then sky.StarCount,sky.CelestialBodiesShown=stars,bodies sky=nil end
-			if stopClearance then stopClearance() stopClearance=nil end
-			if tint then
-				tint:Destroy()
-				stop()
-				light.ClockTime=oldTime
-				light.Ambient,light.OutdoorAmbient=previousAmbient,outdoor
-				bloom:Destroy()
-				if rays then
-					for _,a in muted do if a.Parent then a.Enabled=true end end
-					table.clear(muted)
-					rays:Destroy()
-					rays=nil
-					light.Brightness,light.ShadowSoftness,light.GlobalShadows=brightness,soft,shadows
-				end
-				player.CameraMaxZoomDistance=zoom
-				if skyFog then skyFog.Parent=light end
-				light.FogStart,light.FogEnd,light.FogColor=oldStart,oldFog,oldColor
-				tint=nil
-			end
+			if d then music(false) else clearScene() end
 			id=nil
 			hud.Visible,card.Visible=false,true
 			title.Text=a

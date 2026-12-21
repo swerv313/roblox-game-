@@ -1,6 +1,6 @@
 # Stage 4 · private solo Forest Entrance
 
-The shared start place retains both local arenas, Retry and Next Arena. The pilot adds a separate **Private pilot** button on the Forest briefing for the owner (124119576) in a published Development server. Studio keeps the normal route. The Forest destination has no courtyard encounter spawns, lobby module or Ruins assets. Its spawn platform is for arrival and results. Retry stays in the reserved Forest server. Lobby returns via a fresh handoff. Continue to Ruins through the existing lobby route.
+The shared start place retains both local arenas, Retry and Next Arena. The pilot adds a separate **Private pilot** button on the Forest briefing for the owner (124119576) in a published Development server. Studio keeps the normal route. The Forest destination has no courtyard encounter spawns, lobby module or Ruins assets. The spawn platform handles arrival and unsuccessful runs. A successful private clear keeps the scenery and locks the character at the trailstone. Retry replaces the scene after admission. Lobby keeps the scene until departure, including during a failed transfer. Retry stays in the reserved Forest server. Lobby returns via a fresh handoff. Continue to Ruins through the existing lobby route.
 
 ## Deployment and rollback
 
@@ -28,10 +28,13 @@ The shared start place retains both local arenas, Retry and Next Arena. The pilo
 
 Local Luau tests cover ten simulated clears, duplicate attempts, wrong source, missing reservation, wrong account, stale callbacks, failed send, timeout, lease contention, return and ticket replay. Studio tested 24 local clears with fake transport and real map construction. The default release and offline Lobby and Forest previews still use Memory. Native verification found 17 templates in default, 8 in Forest, 0 in the Lobby preview.
 
+The first live Forest clear took 2:42 with 25 defeats. Development data after reload showed one exit receipt, +65 XP, +40 gold, +6 essence and one overflow copy with previous equipment identities intact. That run exposed a move to the empty platform. After the fix, Studio simulated three private clears in addition to 24 local clears. The original position, disabled prompts, payout count and cleanup passed.
+
 ### Required private client checks before sign-off
 
 - [ ] Record both place versions, player level, XP, gold, essence, equipment UIDs, equipped weapon, unlocks, settings and bag capacity. Verify the pilot button is absent for a second account and direct Forest access fails.
 - [ ] Use the Roblox app. Enter through Private pilot. Verify the loading screen, floor, all six rooms, collisions, native meshes, audio and a second fresh reservation. Verify the original local routes independently.
+- [ ] Confirm the trailstone, lighting and art remain behind results on a fresh private server. Retry twice, check movement after landing, then return to Lobby.
 - [ ] Test death and early leave. Verify no clear payout, then test Retry and Lobby on each result.
 - [ ] Clear with normal and full bags. Exercise the trailstone repeatedly. Verify exactly one payout per clear, UID preservation, overflow stacks and Ruins unlock after return and after rejoin.
 - [ ] Perform ten retries and ten full round trips. Record join-to-control time, memory, frame time and failed arrivals. Repeat on a physical phone.

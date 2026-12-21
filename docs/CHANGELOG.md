@@ -1,5 +1,9 @@
 # Changes
 
+## Private Forest results
+
+Keep the cleared Forest visible until Retry or Lobby. Disable finished interactions and release the retained scene on retry, departure or shutdown. Local arena progression is unchanged. [Verification](FOREST_PILOT.md).
+
 ## Private Forest v3 and lobby TC79
 
 Enabled owner-only reserved Forest travel in the private Development experience. The original routes remain available. Added a memory-only Forest Studio preview, disabled-departure and return-during-drain tests, and verified secure access. [Pilot results](FOREST_PILOT.md).

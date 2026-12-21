@@ -1,7 +1,8 @@
 -- Studio command bar, Edit mode. Private clone with fake transport and in-memory rewards.
-local src=game.ServerScriptService.DungeonServer:Clone()
 local folder=Instance.new("Folder")
-local function run()
+local function run(private)
+	local src=game.ServerScriptService.DungeonServer:Clone()
+	src.Parent=folder
 	local m=src.DungeonService
 	local code=m.Source
 	local function swap(a,b)
@@ -39,24 +40,32 @@ local function run()
 	local paid=0
 	local profile={level=5,items={{uid="a"}},equipped="a",clearedArena=0}
 	local function noop() end
-	local service=require(m)({profiles={get=function() return profile end},reward=function(_,receipt,spec,id)
+	local attempts=0
+	local pilot={forest=true,begin=function()
+		attempts+=1
+		return {run="test"..attempts}
+	end}
+	local service=require(m)({pilot=private and pilot or nil,profiles={get=function() return profile end},reward=function(_,receipt,spec,id)
 		assert(not receipts[receipt],"duplicate receipt") receipts[receipt]=true
 		assert(id and spec==def.rewards.exit)
 		paid+=1
 		return {gold=65,essence=10,xp=100,item=id}
 	end},function() return true end,noop,noop,{FireClient=noop},arena,stats)
 	service.enter(p,def) assert(not service.get(p))
-	for index,letter in string.split("ffrrfrfrfrfrffrrfrfrfrfr","") do
+	local previous
+	if private then root.Anchored=false end
+	for index,letter in string.split(if private then "fff" else "ffrrfrfrfrfrffrrfrfrfrfr","") do
 	local ruins=letter=="r"
 	def=require(if ruins then src.RuinsConfig else src.DungeonConfig)
 	profile.clearedArena=1
 	service.enter(p,def)
 	local r=assert(service.get(p),"entry")
+	assert(not previous or not previous.Parent)
 	assert(r.landing==root and root.Anchored and r.folder:GetAttribute("RunId")==r.id)
 	service.confirm(p,"stale")
 	assert(r.landing==root)
 	service.confirm(p,r.id)
-	assert(not r.landing and root.Anchored)
+	assert(not r.landing and root.Anchored==not private)
 	service.confirm(p,r.id)
 	local now=1
 	local function tick()
@@ -139,8 +148,26 @@ local function run()
 			if prompt and prompt.ActionText=="Finish area" then root.Position=part.Position fn(p) fn(p) break end
 		end
 	end
-	assert(paid==index and not service.get(p) and not r.folder.Parent)
+	assert(paid==index and not service.get(p))
+	if private then
+		assert(r.folder.Parent==world and root.Anchored and root.Position.Magnitude>48)
+		for part in service.prompts do
+			local button=part:FindFirstChildOfClass("ProximityPrompt")
+			if button and part:IsDescendantOf(r.folder) then
+				assert(not button.Enabled)
+				if button.ActionText=="Finish area" then assert(root.Position==part.Position) end
+			end
+		end
+		previous=r.folder
+	else
+		assert(not r.folder.Parent)
+	end
 	table.clear(service.prompts)
+	end
+	if private then
+		service.stop()
+		assert(not previous.Parent and not root.Anchored)
+		return
 	end
 	-- Lost readiness must release the character and expire without another payout.
 	root.Anchored=false
@@ -153,8 +180,7 @@ local function run()
 	service.stop()
 	return "PASS six waves, lock, projectiles, runes, shield, summon, one payout"
 end
-local ok,result=pcall(run)
-src:Destroy()
+local ok,result=pcall(function() run(false) run(true) end)
 folder:Destroy()
 assert(ok,result)
-return "PASS 24 clears on one service, unique receipts, destroyed folders and single payouts"
+return "PASS 24 local clears and 3 private clears, trailstone hold, cleanup and single payouts"

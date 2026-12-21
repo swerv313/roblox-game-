@@ -54,16 +54,37 @@ return function(engine,canAct,send,refresh,fx,arena,stats)
 		local hit=workspace:Raycast(r.origin+v(0,5,0),v(0,-6,0),params)
 		if hit and math.abs(hit.Position.Y-r.origin.Y)<.7 then release(r) end
 	end
+	-- Only a dedicated Forest clear holds its scenery. The run is already closed.
+	local completed={}
+	local function clearCompleted(p)
+		local scene=completed[p]
+		if not scene then return end
+		completed[p],occupied[scene.slot]=nil,nil
+		if scene.root.Parent then scene.root.Anchored=scene.anchored end
+		scene.folder:Destroy()
+	end
 	local function finish(r,outcome)
 		local p=r.player
 		if runs[p]~=r then return end
 		runs[p],occupied[r.slot]=nil,nil
 		if r.restore then r.restore() end
 		release(r)
-		r.folder:Destroy()
-		if not outcome then return end
-		if p.Character==r.char and r.hum.Health>0 then r.char:PivotTo(CFrame.new(0,5,4)) end
-		remote:FireClient(p,"Result",outcome,r.total,workspace:GetServerTimeNow()-r.start)
+		local alive=p.Character==r.char and r.hum.Health>0
+		local root=alive and r.char:FindFirstChild("HumanoidRootPart")
+		local hold=r.arrival~=nil and outcome=="Trail cleared" and root~=nil and alive
+		if hold then
+			occupied[r.slot]=true
+			completed[p]={slot=r.slot,folder=r.folder,root=root,anchored=root.Anchored}
+			root.Anchored=true
+			for _,obj in r.folder:GetDescendants() do
+				if obj:IsA("ProximityPrompt") then obj.Enabled=false end
+			end
+		else
+			r.folder:Destroy()
+			if not outcome then return end
+			if alive then r.char:PivotTo(CFrame.new(0,5,4)) end
+		end
+		remote:FireClient(p,"Result",outcome,r.total,workspace:GetServerTimeNow()-r.start,hold)
 	end
 	local function grant(r,key,spec)
 		if r.paid[key] or runs[r.player]~=r then return false end
@@ -273,7 +294,7 @@ return function(engine,canAct,send,refresh,fx,arena,stats)
 		local hum=char and char:FindFirstChildOfClass("Humanoid")
 		local root=char and char:FindFirstChild("HumanoidRootPart")
 		local profile=engine.profiles.get(p.UserId)
-		if not root or not hum or hum.Health<=0 or root.Position.Magnitude>48 or not profile
+		if not root or not hum or hum.Health<=0 or (root.Position.Magnitude>48 and not completed[p]) or not profile
 			or profile.level<def.level or not stats.equipped(profile) then
 			remote:FireClient(p,"Note","Return to the lobby with a weapon equipped")
 			return
@@ -291,6 +312,7 @@ return function(engine,canAct,send,refresh,fx,arena,stats)
 			arrival=pilot.begin(p)
 			if not arrival then return end
 		end
+		clearCompleted(p)
 		local slot=1
 		while occupied[slot] do slot+=1 end
 		local r={def=def,ruins=def==ruins,player=p,char=char,hum=hum,slot=slot,origin=v(600+slot*300,if def==ruins then 180 else 0,0),arrival=arrival,id=if arrival then arrival.run else Http:GenerateGUID(false),
@@ -328,6 +350,7 @@ return function(engine,canAct,send,refresh,fx,arena,stats)
 	remote.Parent=game.ReplicatedStorage
 	local removing=Players.PlayerRemoving:Connect(function(p)
 		if runs[p] then finish(runs[p]) end
+		clearCompleted(p)
 		rate[p]=nil
 	end)
 	local function flee(r,e,t,now,dt)
@@ -452,5 +475,6 @@ return function(engine,canAct,send,refresh,fx,arena,stats)
 			removing:Disconnect()
 			remote:Destroy()
 			for _,r in runs do finish(r) end
+			for p in completed do clearCompleted(p) end
 		end}
 end

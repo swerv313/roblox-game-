@@ -31,6 +31,7 @@ Say “done for the day” to save your own handoff. Your next project chat star
 - 2026-12-20 15:53 UTC · In progress · Verifying private experience settings and transfer prerequisites; preserve single-place fallback.
 - 2026-12-21 11:36 UTC · In progress · Local src/server ForestPilot, PilotRuntime and disabled PilotConfig written. Studio lists only the start place. Verified private universe and reserved ID support. Next integrate the Development build and test simulated round trips.
 - 2026-12-21 11:37 UTC · In progress · Local Bootstrap, DungeonService, ForestHud, PlayerDataService and TransferService wired to separate pilot path. Added pilot-forest.project.json and pinned shared Development to 10788700143. Pilot stays disabled pending private target. Next validate builds, failure and reward handling.
+- 2026-12-21 11:38 UTC · In progress · tests/handoff.luau now exercises wrong source, direct joins, timeout, failed init, lease wait, ten clears with duplicate rejection, return, equipment UIDs and replay. Passed in simulation. All scripts compiled. Stopped Play for guarded installation.
 
 ### swerv313-034 · Ruins bridge and wall repairs · Done
 - **Owner** RLGSwerve (@swerv313) · main and RNG DUNGEON · RuinsMap, geometry tests, changelog and release · Depends on TC68

@@ -42,6 +42,7 @@ Say “done for the day” to save your own handoff. Your next project chat star
 - 2026-12-21 11:52 UTC · In progress · Creator Dashboard confirmed Game Access Update Success and Direct Access Control on 135870310124963 shows Secure within Universe only. Private audience retained. Forest reader TC3 ready for private publishing.
 - 2026-12-21 11:54 UTC · In progress · Owner requested direct private publishing. Dashboard last showed Forest v2 live. Publish verified TC3 receiver and check version history before enabling the owner lobby route.
 - 2026-12-21 11:54 UTC · In progress · Published Forest v3 privately via Studio, verified in published-only history. Next enable lobby-only departures, rerun tests and publish private lobby.
+- 2026-12-21 11:55 UTC · In progress · Applied lobby PilotConfig enabled for owner, Bootstrap, ForestPilot and ForestHud in shared lobby after source comparison. Kept existing scene and both HUD kits. Studio regression passed 24 clears. Next save and publish private lobby.
 
 ### swerv313-034 · Ruins bridge and wall repairs · Done
 - **Owner** RLGSwerve (@swerv313) · main and RNG DUNGEON · RuinsMap, geometry tests, changelog and release · Depends on TC68

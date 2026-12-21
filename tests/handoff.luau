@@ -158,6 +158,10 @@ local l,h=host(11),host(12)
 local lobby,arena=controller(src,transfer,route,l),controller(dst,transfer,route,h)
 assert(not arena.open(player) and not arena.open({UserId=22}))
 assert(lobby.open(player))
+lobby.travel(player)
+assert(not sent and not lobby.eligible(player) and src.ready(17))
+route.enabled=true
+assert(lobby.eligible(player))
 fail=true
 lobby.travel(player)
 assert(src.ready(17) and not lobby.busy(player))
@@ -188,6 +192,7 @@ for i=1,10 do
 end
 local saved=dst.get(17)
 assert(saved.gold==before.gold+reward.gold*10)
+route.enabled=false -- drain still allows return
 arena.travel(player)
 assert(sent.target==11 and not sent.reservation and not arena.begin(player))
 assert(dst.close(17))

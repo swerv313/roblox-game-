@@ -81,6 +81,8 @@ return function(gui,top,bar,bag,resize,panel,label,button)
 	local nextArena=button(card,"Ruins",150,250,134,50,ink,gold)
 	local endScene,sky,stars,bodies
 	local selected="forestEntrance"
+	local previewOnly=game.ReplicatedStorage:GetAttribute("ForestPreview")==true
+	if previewOnly then close.Text="Close" end
 	local results=false
 	local trial=button(card,"Private pilot",278,8,134,32,ink,gold)
 	trial.Visible=false
@@ -102,7 +104,7 @@ return function(gui,top,bar,bag,resize,panel,label,button)
 		results=false
 		trial.Visible=player:GetAttribute("ForestPilot")=="Lobby"
 		selected="forestEntrance"
-		nextArena.Visible=player:GetAttribute("ForestPilot")~="Forest"
+		nextArena.Visible=not previewOnly and player:GetAttribute("ForestPilot")~="Forest"
 		nextArena.Text=if (gui:GetAttribute("ClearedArena") or 0)>=1 then "Ruins" else "Ruins locked"
 		title.Text="Forest Entrance"
 		body.Text="Arena 1   /   Level 1+   /   2–4 min\n\nClear six seals and face the Briar Sentinel.\nFollow the stones to the golden trailstone.\n\nOne weapon  ·  40 Gold  ·  6 Essence  ·  65 XP\nSecret caches  ·  2% Epic Thornblade each"
@@ -368,7 +370,7 @@ return function(gui,top,bar,bag,resize,panel,label,button)
 			title.Text=a
 			results=true
 			trial.Visible=false
-			nextArena.Visible=player:GetAttribute("ForestPilot")~="Forest" and a=="Trail cleared" and selected=="forestEntrance"
+			nextArena.Visible=not previewOnly and player:GetAttribute("ForestPilot")~="Forest" and a=="Trail cleared" and selected=="forestEntrance"
 			nextArena.Text="Next Arena"
 			body.Text=("%s   /   %s\n\n%d defeated    ·    %d caches opened\n%d XP    ·    %d Gold    ·    %d Essence\n\n%s"):format(if selected=="overgrownRuins" then "Overgrown Ruins" else "Forest Entrance",timeText(c),b.kills,b.chests,b.xp,b.gold,b.essence,if #b.items>0 then table.concat(b.items,", ") else "No equipment found")
 			enter.Text="Retry"

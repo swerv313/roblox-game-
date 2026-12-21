@@ -1,6 +1,6 @@
 # Delivery gates
 
-- [Migration 1–3](MIGRATION_1_3.md) offline prototype ready for review. [Stage 4](FOREST_PILOT.md) approved, private destination and real-client checks pending. Keep Stage 5 and Arena 3 on hold.
+- [Migration 1–3](MIGRATION_1_3.md) offline prototype ready for review. [Stage 4](FOREST_PILOT.md) private Forest route deployed, live validation in progress. Keep Stage 5 and Arena 3 on hold.
 - [Asset review](ASSET_PIPELINE.md) pending real device memory and real post-clear UI verification. [Native imports and Studio soak](NATIVE_RESULTS.md) completed. Hold Arena 3.
 
 - Phase 00 — Setup and startup integrated into RNG DUNGEON.

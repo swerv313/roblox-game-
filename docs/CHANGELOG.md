@@ -1,5 +1,9 @@
 # Changes
 
+## Private Forest v3 and lobby TC79
+
+Enabled owner-only reserved Forest travel in the private Development experience. The original routes remain available. Added a memory-only Forest Studio preview, disabled-departure and return-during-drain tests, and verified secure access. [Pilot results](FOREST_PILOT.md).
+
 ## Team Create 78 · Private Forest pilot preparation
 
 Added the disabled owner-only travel route, reserved server adapter, protected return, retry receipts and Forest-only build. Fixed the carrier reward lookup to use the active dungeon definition. [Deployment and checks](FOREST_PILOT.md).

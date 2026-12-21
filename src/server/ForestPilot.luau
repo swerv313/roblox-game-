@@ -53,6 +53,7 @@ return function(profiles,transferFactory,cfg,host)
 		if pending[p]==state then p:Kick("Transfer unconfirmed. Rejoin RNG DUNGEON from the lobby.") end
 	end
 	local function travel(p)
+		if not forest and not cfg.enabled then return end
 		if not eligible(p) or pending[p] or not profiles.ready(p.UserId) or (forest and not admitted[p]) then return end
 		local key=host.guid()
 		local state={key=key}
@@ -83,7 +84,7 @@ return function(profiles,transferFactory,cfg,host)
 		a.started=true
 		return {run=a.run,generation=a.generation}
 	end
-	return {open=open,forest=forest,eligible=eligible,travel=travel,begin=begin,
+	return {open=open,forest=forest,eligible=function(p) return (forest or cfg.enabled) and eligible(p) end,travel=travel,begin=begin,
 		busy=function(p) return pending[p]~=nil end,
 		forget=function(p) pending[p],admitted[p]=nil,nil end,
 		failed=function(p,target,key) if target==destination then recover(p,key) end end}

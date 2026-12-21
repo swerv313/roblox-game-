@@ -15,11 +15,20 @@ if config.mode=="Development" and not game:GetService("RunService"):IsStudio() t
 	assert(game.GameId==cfg.universe and config.developmentUniverse==cfg.universe)
 	assert((not role and game.PlaceId==cfg.lobby) or
 		(role and role.Value=="Forest" and game.PlaceId==cfg.forest and cfg.forest~=cfg.lobby))
-	if cfg.enabled and cfg.forest>0 and cfg.forest~=cfg.lobby then route=cfg end
+	if cfg.forest>0 and cfg.forest~=cfg.lobby then route=cfg end
 	assert(not role or route,"Forest pilot disabled")
 elseif role then
 	assert(role:IsA("StringValue") and (role.Value=="Lobby" or role.Value=="Forest"))
-	assert(game.PlaceId==0 and game:GetService("RunService"):IsStudio() and config.mode=="Memory","Offline preview only")
+	assert(game:GetService("RunService"):IsStudio(),"Studio preview only")
+	if config.mode=="Development" and role.Value=="Forest" then
+		local cfg=require(server.PilotConfig)
+		assert(game.PlaceId==0 or (game.GameId==cfg.universe and game.PlaceId==cfg.forest))
+		config=table.clone(config)
+		config.mode="Memory"
+		storage:SetAttribute("ForestPreview",true)
+	else
+		assert(game.PlaceId==0 and config.mode=="Memory","Offline preview only")
+	end
 end
 local okStore, adapter = pcall(require(server.RobloxStore),config,data)
 if not okStore then

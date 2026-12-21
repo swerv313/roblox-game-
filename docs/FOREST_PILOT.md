@@ -4,10 +4,17 @@ The shared start place retains both local arenas, Retry and Next Arena. The pilo
 
 ## Deployment and rollback
 
-1. Keep RNG DUNGEON (10788700143) private. In Creator Dashboard → Audience → Access Settings → Access Control for Places, verify **Secure within universe only**, no direct-access override for Forest, third-party teleports off. Verify owner, permissions and version history. The start place is 138463859862025.
-2. Build with `rojo build pilot-forest.project.json -o Forest-Entrance.rbxlx`. Use Studio **Publish to Roblox As…** on this file and **Add as a new place** under this experience once. Verify its ID and non-start status. Never publish a standalone preview or the pilot build over the start place.
-3. The committed config initially has forest=0 and enabled=false. After verifying access, set the same verified distinct forest place ID and enabled=true in server PilotConfig on both targets. Ensure config/shared/StorageConfig.luau is in use on both. Publish the private Forest reader first, then the private Team Create start place. Review pending team edits before publishing. Keep version numbers in WORKLOAD.md. Do not change audience or production settings.
-4. Stop new pilot trips by hiding the button and disabling the server Pilot action on the lobby first. Leave return handling and the destination live until players drain. Then disable PilotConfig and restore the last verified builds if necessary. Never restore a profile snapshot or reset the namespace as a code rollback.
+1. Keep RNG DUNGEON (10788700143) private. In Creator Dashboard → Audience → Advanced settings → Access Control for Places, verify **Secure within universe only**, no direct-access override for Forest, third-party teleports off. Verify owner, permissions and version history. The start place is 138463859862025.
+2. Forest Entrance is already provisioned at 135870310124963 (Roblox default display name). Build with `rojo build pilot-forest.project.json -o Forest-Entrance.rbxlx`. Update only that destination. Never publish a standalone preview or the Forest build over the start place.
+3. Use config/shared/StorageConfig.luau on both places. The private servers share DungeonRNG_Dev_Profiles. The Forest Studio preview forces Memory. The start place still uses Development in Studio. Both disable travel in Studio.
+4. Publish the Forest receiver first and verify its published version. Then publish the start place. PilotConfig.enabled gates **new lobby departures only**. The deployed Forest receiver has this flag off, the lobby has it on. Both accept valid inbound transfers. A rebuild with the flag on behaves identically in Forest.
+5. To drain, publish enabled=false in the lobby. Keep both readers serving transfers until all active runs return. Older servers retain their existing config. Never reset the namespace or restore profiles for code rollback.
+
+## Private deployment · 21 December 2026
+
+- Forest v3 and lobby TC79 published with private audience. Checked Secure within Universe only at both experience and destination level.
+- Forest Studio Memory preview loaded 2,694 MeshPart instances in the sampled run. Four consecutive leave and re-entry cycles produced new run IDs with movement released on the floor. The combined lobby regression ran 24 simulated clears.
+- Roblox Player loaded the Development profile. The reserved Forest job claimed the owner ticket, consumed the transfer marker and started a run. The equipped weapon, level and XP matched the lobby. The bag exceeded normal capacity before departure.
 
 ## Transfer and failure handling
 
@@ -30,4 +37,4 @@ Local Luau tests cover ten simulated clears, duplicate attempts, wrong source, m
 - [ ] Perform ten retries and ten full round trips. Record join-to-control time, memory, frame time and failed arrivals. Repeat on a physical phone.
 - [ ] Simulate disconnect on departure and arrival, service failure and a second device join with Development accounts. Verify lease protection and no duplicate equipment. Never test on Production.
 
-Real client results are pending. See [Roblox teleport guidance](https://create.roblox.com/docs/projects/teleport). Stage 5 and Arena 3 remain on hold.
+The remaining live checks above are pending. See [Roblox teleport guidance](https://create.roblox.com/docs/projects/teleport). Stage 5 and Arena 3 remain on hold.

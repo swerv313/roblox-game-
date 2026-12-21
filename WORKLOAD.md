@@ -46,6 +46,7 @@ Say “done for the day” to save your own handoff. Your next project chat star
 - 2026-12-21 11:56 UTC · In progress · Lobby edit TC79 saved, private visibility confirmed. Next publish TC79 and test in Roblox client.
 - 2026-12-21 11:58 UTC · In progress · Published RNG DUNGEON privately after TC79. Studio confirmed collaborator-only test availability. Roblox Player loaded Development profile and Private pilot button. Observed Forest combat after pilot request with same level, XP and weapon. Awaiting destination/return verification, player controlling run.
 - 2026-12-21 12:00 UTC · In progress · Verified reserved Forest job claimed owner ticket, Development profile consumed marker and activated run. Observed through room 4. Default and pilot builds, Luau compile, native checks and simulations passed. Updated docs/FOREST_PILOT.md, roadmap, changelog and Memory release. Real clear and return pending.
+- 2026-12-21 12:01 UTC · In progress · Verified all 9 files in 02b7d73. Live trailstone results matched Development re-open with one exit receipt, +65 XP, +40 gold, +6 essence, +1 overflow copy and all previous item identities preserved. Owner reported empty platform on clear. Plan DungeonService, ForestHud and tests to keep Forest scene through results in separate place.
 
 ### swerv313-034 · Ruins bridge and wall repairs · Done
 - **Owner** RLGSwerve (@swerv313) · main and RNG DUNGEON · RuinsMap, geometry tests, changelog and release · Depends on TC68

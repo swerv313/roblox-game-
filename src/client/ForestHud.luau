@@ -83,7 +83,7 @@ return function(gui,top,bar,bag,resize,panel,label,button)
 	local selected="forestEntrance"
 	local previewOnly=game.ReplicatedStorage:GetAttribute("ForestPreview")==true
 	if previewOnly then close.Text="Close" end
-	local results=false
+	local results,held,canContinue=false,false,false
 	local trial=button(card,"Private pilot",278,8,134,32,ink,gold)
 	trial.Visible=false
 	local function travel(action)
@@ -93,7 +93,7 @@ return function(gui,top,bar,bag,resize,panel,label,button)
 		message.Size=UDim2.fromScale(1,1)
 		message.BackgroundColor3,message.TextColor3=ink,mint
 		message.Font,message.TextSize=Enum.Font.GothamMedium,22
-		message.Text=if action=="Pilot" then "Forest Entrance  ·  Crossing the veil" else "Returning to the courtyard"
+		message.Text=if action=="Pilot" then "Forest Entrance  ·  Crossing the veil" elseif action=="Continue" then "Overgrown Ruins  ·  Crossing the veil" else "Returning to the courtyard"
 		game:GetService("TeleportService"):SetTeleportGui(screen)
 		remote:FireServer(action)
 	end
@@ -102,24 +102,29 @@ return function(gui,top,bar,bag,resize,panel,label,button)
 		if id or bag.Visible or not bar.Visible then return end
 		card.Visible=true
 		results=false
+		close.Text=if previewOnly then "Close" else "Lobby"
+		nextArena.Active,nextArena.AutoButtonColor,nextArena.TextColor3=true,true,gold
 		trial.Visible=player:GetAttribute("ForestPilot")=="Lobby"
 		selected="forestEntrance"
 		nextArena.Visible=not previewOnly and player:GetAttribute("ForestPilot")~="Forest"
 		nextArena.Text=if (gui:GetAttribute("ClearedArena") or 0)>=1 then "Ruins" else "Ruins locked"
 		title.Text="Forest Entrance"
-		body.Text="Arena 1   /   Level 1+   /   2–4 min\n\nClear six seals and face the Briar Sentinel.\nFollow the stones to the golden trailstone.\n\nOne weapon  ·  40 Gold  ·  6 Essence  ·  65 XP\nSecret caches  ·  2% Epic Thornblade each"
+		body.Text="Arena 1   /   Level 1+   /   2–4 min\n\nClear six seals and face the Briar Sentinel.\nRewards appear when the boss falls.\n\nOne weapon  ·  40 Gold  ·  6 Essence  ·  65 XP\nSecret caches  ·  2% Epic Thornblade each"
 		enter.Text="Enter forest"
 		resize()
 	end
 	launch.Activated:Connect(preview)
 	close.Activated:Connect(function()
 		if player:GetAttribute("ForestPilot")=="Forest" then travel("Return") return end
+		if held then remote:FireServer("Return") return end
 		card.Visible=false resize()
 	end)
 	enter.Activated:Connect(function() remote:FireServer("Enter",selected) end)
 	nextArena.Activated:Connect(function()
 		if results then
-			if selected=="forestEntrance" then remote:FireServer("Enter","overgrownRuins") end
+			if canContinue then
+				if player:GetAttribute("ForestPilot")=="Forest" then travel("Continue") else remote:FireServer("Continue") end
+			end
 			return
 		end
 		if (gui:GetAttribute("ClearedArena") or 0)<1 then
@@ -159,7 +164,44 @@ return function(gui,top,bar,bag,resize,panel,label,button)
 		end
 	end
 	remote.OnClientEvent:Connect(function(action,a,b,c,d,e,f)
-		if action=="Awaken" and id and id==c then
+		if action=="Returned" then
+			clearScene()
+			held,results,card.Visible=false,false,false
+			resize()
+		elseif action=="Defeat" and id==a then
+			leave.Visible,toast.Visible=false,false
+			objective.Text="Sentinel defeated"
+			music(false)
+			if not b or not b.Parent then return end
+			-- Stagger, fold forward, then shed the stone plates or branches.
+			local origin=b:GetPivot()
+			local pieces={}
+			for _,part in b:GetDescendants() do
+				if part:IsA("BasePart") and part.Transparency<1 then
+					local localPose=origin:ToObjectSpace(part.CFrame)
+					local offset=localPose.Position
+					local drift=Vector3.new(offset.X*.4,if c then -2 else 3,offset.Z*.4)
+					table.insert(pieces,{part,localPose,drift})
+				end
+			end
+			local connection
+			connection=game:GetService("RunService").RenderStepped:Connect(function()
+				local t=math.max(0,workspace:GetServerTimeNow()-d)
+				if id~=a or not b.Parent or t>=2.65 then connection:Disconnect() return end
+				local fall=math.clamp((t-.38)/1.15,0,1)
+				fall=fall*fall*(3-2*fall)
+				local fade=math.clamp((t-1.45)/1.05,0,1)
+				local recoil=math.sin(math.min(t/.65,1)*math.pi)
+				local pose=origin*CFrame.new(0,-fall*1.65,-fall*1.4)*CFrame.Angles(.19*recoil-1.18*fall,0,.08*fall)
+				for i,row in pieces do
+					local part=row[1]
+					if part.Parent then
+						part.CFrame=pose*CFrame.new(row[3]*fade)*row[2]*CFrame.Angles(fade*math.sin(i),0,fade*math.cos(i))
+						part.LocalTransparencyModifier=fade
+					end
+				end
+			end)
+		elseif action=="Awaken" and id and id==c then
 			if endScene then return end
 			local home,stamp=a,b
 			local cam=workspace.CurrentCamera
@@ -255,6 +297,7 @@ return function(gui,top,bar,bag,resize,panel,label,button)
 			task.delay(3,function() if n==serial then toast.Visible=false end end)
 		elseif action=="Start" then
 			if tint then clearScene() end
+			held,results,leave.Visible=false,false,true
 			selected=e or "forestEntrance"
 			id,start,theme,count=a,b,c,d
 			card.Visible,hud.Visible,bag.Visible=false,true,false
@@ -348,12 +391,12 @@ return function(gui,top,bar,bag,resize,panel,label,button)
 			end)
 		elseif action=="Progress" and id then
 			header.Text=("FOREST ENTRANCE    /    %d OF %d"):format(a,count)
-			objective.Text=if d then "Awaken the blue Moonwell" elseif a==count and b>0 then "Defeat the Briar Sentinel" elseif b>0 then "Break the seal  ·  "..b..(if b==1 then " enemy" else " enemies") elseif a<count then "Gate open  ·  follow the path" else "Use the golden trailstone"
+			objective.Text=if d then "Awaken the blue Moonwell" elseif a==count and b>0 then "Defeat the Briar Sentinel" elseif b>0 then "Break the seal  ·  "..b..(if b==1 then " enemy" else " enemies") elseif a<count then "Gate open  ·  follow the path" else "Sentinel defeated"
 			if selected=="overgrownRuins" then
 				header.Text=if a>=4 then e else ("%d/6   %s"):format(a,e)
 				if f>0 then objective.Text=if f==1 then "Use the violet rune by the entry" else "Break crystals  ·  "..(f-1).." left"
 				elseif d then objective.Text="Activate all three amber runes"
-				elseif a==6 and b==0 then objective.Text="Walk through the portal"
+				elseif a==6 and b==0 then objective.Text="Sentinel defeated"
 				elseif a==6 and e=="The Bridge" then objective.Text="Approach the sealed doors"
 				elseif a==6 and b>0 then objective.Text="Defeat the Ruined Sentinel"
 				elseif a==5 and b>0 then objective.Text="Break the Keeper’s protection" end
@@ -374,22 +417,39 @@ return function(gui,top,bar,bag,resize,panel,label,button)
 			title.Text=a
 			results=true
 			trial.Visible=false
-			nextArena.Visible=not previewOnly and player:GetAttribute("ForestPilot")~="Forest" and a=="Trail cleared" and selected=="forestEntrance"
-			nextArena.Text="Next Arena"
+			held=d==true
+			local won=a=="Trail cleared"
+			canContinue=won and not previewOnly and selected=="forestEntrance"
+			nextArena.Visible=won
+			nextArena.Text="Continue"
+			nextArena.Active,nextArena.AutoButtonColor=canContinue,canContinue
+			nextArena.TextColor3=if canContinue then gold else rgb("84929F")
+			close.Text=if previewOnly then "Close" else "Back to Lobby"
+			close.TextSize=13
+			toast.Visible=false
 			body.Text=("%s   /   %s\n\n%d defeated    ·    %d caches opened\n%d XP    ·    %d Gold    ·    %d Essence\n\n%s"):format(if selected=="overgrownRuins" then "Overgrown Ruins" else "Forest Entrance",timeText(c),b.kills,b.chests,b.xp,b.gold,b.essence,if #b.items>0 then table.concat(b.items,", ") else "No equipment found")
-			enter.Text="Retry"
+			enter.Text="Restart"
+			if won then
+				title.Text=if selected=="forestEntrance" then "Briar Sentinel defeated" else "Ruined Sentinel defeated"
+				body.Text..=if canContinue then "\nNext  ·  Overgrown Ruins" else "\nNo further arena available"
+				card.Position=UDim2.new(.5,0,.5,25)
+				game:GetService("TweenService"):Create(card,TweenInfo.new(.35,Enum.EasingStyle.Quart,Enum.EasingDirection.Out),{Position=UDim2.fromScale(.5,.5)}):Play()
+			end
 			resize()
 		end
 	end)
+	local arriving=false
 	local function arrival()
-		if player:GetAttribute("ForestPilot")~="Forest" then return end
+		local onward=player:GetAttribute("ContinueRuins")==true
+		if arriving or (not onward and player:GetAttribute("ForestPilot")~="Forest") then return end
+		arriving=true
 		task.spawn(function()
 			for _=1,40 do
 				task.wait(.5)
 				if id or results then return end
 				local char=player.Character
 				if char and char:FindFirstChild("HumanoidRootPart") then
-					remote:FireServer("Enter","forestEntrance")
+					remote:FireServer("Enter",if onward then "overgrownRuins" else "forestEntrance")
 					break
 				end
 			end
@@ -397,6 +457,7 @@ return function(gui,top,bar,bag,resize,panel,label,button)
 			if not id and not results then preview() end
 		end)
 	end
+	player:GetAttributeChangedSignal("ContinueRuins"):Connect(arrival)
 	player:GetAttributeChangedSignal("ForestPilot"):Connect(arrival)
 	arrival()
 	local bg=bar.BackgroundTransparency

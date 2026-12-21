@@ -1,6 +1,12 @@
 # Stage 4 · private solo Forest Entrance
 
-The shared start place retains both local arenas, Retry and Next Arena. The pilot adds a separate **Private pilot** button on the Forest briefing for the owner (124119576) in a published Development server. Studio keeps the normal route. The Forest destination has no courtyard encounter spawns, lobby module or Ruins assets. The spawn platform handles arrival and unsuccessful runs. A successful private clear keeps the scenery and locks the character at the trailstone. Retry replaces the scene after admission. Lobby keeps the scene until departure, including during a failed transfer. Retry stays in the reserved Forest server. Lobby returns via a fresh handoff. Continue to Ruins through the existing lobby route.
+The shared start place retains both local arenas, Restart and Continue. The pilot adds a separate **Private pilot** button on the Forest briefing for the owner (124119576) in a published Development server. Studio keeps the normal route. The Forest destination has no courtyard encounter spawns, lobby module or Ruins assets. The arrival platform may appear during profile loading. Upon boss defeat the server stops combat and settles rewards, then shows the result after the animation. The character stays in the room. The Forest trailstone and Ruins portal are scenery. Neither pays out.
+
+- **Continue** starts Ruins locally from Forest. In private Forest, a verified return ticket carries the onward request to the start place. After admission the client requests Ruins through the normal level, equipment and clear checks. An older lobby server may land in the courtyard instead. Continue is disabled in Ruins.
+- **Restart** releases the scene on successful admission and starts a new run. Private Forest retries remain in the reserved server.
+- **Back to Lobby** releases the local scene or uses the existing return handoff. Failed transfers retain the result for retry.
+
+Studio verification used 36 simulated clears across three fixtures. A separate offline Memory playtest simulated killing blows with real boss models and checked the Forest and Ruins results, Ruins fade, local continuation, restart and courtyard cleanup. Handoff tests verified onward intent and replay rejection. The earlier live early-leave, retry and lobby checks predate this change.
 
 ## Deployment and rollback
 
@@ -34,9 +40,9 @@ The first live Forest clear took 2:42 with 25 defeats. Development data after re
 
 - [ ] Record both place versions, player level, XP, gold, essence, equipment UIDs, equipped weapon, unlocks, settings and bag capacity. Verify the pilot button is absent for a second account and direct Forest access fails.
 - [ ] Use the Roblox app. Enter through Private pilot. Verify the loading screen, floor, all six rooms, collisions, native meshes, audio and a second fresh reservation. Verify the original local routes independently.
-- [ ] Confirm the trailstone, lighting and art remain behind results on a fresh private server. Retry twice, check movement after landing, then return to Lobby.
-- [ ] Test death and early leave. Verify no clear payout, then test Retry and Lobby on each result.
-- [ ] Clear with normal and full bags. Exercise the trailstone repeatedly. Verify exactly one payout per clear, UID preservation, overflow stacks and Ruins unlock after return and after rejoin.
+- [ ] Confirm the death animation precedes results and the player stays in each boss room. Test Continue from a fresh private Forest into a new lobby server. Restart twice, check movement after landing, then return to Lobby.
+- [ ] Test death and early leave. Verify no clear payout, then test Restart and Back to Lobby on each result.
+- [ ] Clear with normal and full bags. Check a boss kill with summoned enemies still alive and verify that the glowing portal cannot pay again. Verify exactly one payout per clear, UID preservation, overflow stacks and Ruins unlock after return and after rejoin.
 - [ ] Perform ten retries and ten full round trips. Record join-to-control time, memory, frame time and failed arrivals. Repeat on a physical phone.
 - [ ] Simulate disconnect on departure and arrival, service failure and a second device join with Development accounts. Verify lease protection and no duplicate equipment. Never test on Production.
 

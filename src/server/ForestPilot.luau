@@ -27,6 +27,7 @@ return function(profiles,transferFactory,cfg,host)
 			if not eligible(p) then break end
 			local profile,issue=transfers.arrive(user,t.run,key,if forest then "Forest" else "Lobby",reservation,host.job)
 			if profile then
+				if not forest and t.onward and (profile.clearedArena or 0)>=1 then p:SetAttribute("ContinueRuins",true) end
 				if forest and eligible(p) then admitted[p]={run=t.run,generation=key} end
 				return profile
 			end
@@ -52,7 +53,7 @@ return function(profiles,transferFactory,cfg,host)
 		end
 		if pending[p]==state then p:Kick("Transfer unconfirmed. Rejoin RNG DUNGEON from the lobby.") end
 	end
-	local function travel(p)
+	local function travel(p,onward)
 		if not forest and not cfg.enabled then return end
 		if not eligible(p) or pending[p] or not profiles.ready(p.UserId) or (forest and not admitted[p]) then return end
 		local key=host.guid()
@@ -62,7 +63,7 @@ return function(profiles,transferFactory,cfg,host)
 		local run=if forest then admitted[p].run else host.guid()
 		host.notify(p,if forest then "Returning to lobby…" else "Preparing Forest Entrance…")
 		local ok=pcall(function()
-			local ticket=transfers.prepare(p.UserId,run,key,if forest then "Lobby" else "Forest",reservation)
+			local ticket=transfers.prepare(p.UserId,run,key,if forest then "Lobby" else "Forest",reservation,forest and onward==true)
 			assert(ticket and ticket.expires>host.now()+30 and pending[p]==state and eligible(p))
 			host.delay(40,function() recover(p,key) end)
 			host.send(p,destination,key,if forest then nil else reservation)

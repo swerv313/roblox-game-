@@ -139,7 +139,7 @@ local controller=require("../src/server/ForestPilot")
 local route={lobby=11,forest=12,universe=8,tester=17}
 local function nonce() serial+=1 return string.format("%036d",serial) end
 local join={}
-local player={UserId=17,GetJoinData=function() return join end}
+local player={UserId=17,SetAttribute=function(self,key,value) self[key]=value end,GetJoinData=function() return join end}
 local registry={UpdateAsync=function(_,key,fn,ttl) assert(ttl==150) return atomic(key,fn) end,
 	GetAsync=function(_,key) return clone(tickets[key]) end}
 local sent,timeout,fail
@@ -193,11 +193,12 @@ end
 local saved=dst.get(17)
 assert(saved.gold==before.gold+reward.gold*10)
 route.enabled=false -- drain still allows return
-arena.travel(player)
+arena.travel(player,true)
 assert(sent.target==11 and not sent.reservation and not arena.begin(player))
 assert(dst.close(17))
 arena.forget(player)
 local home=assert(lobby.open(player))
+assert(player.ContinueRuins,"onward intent lost")
 assert(not home.pilotRun and home.gold==saved.gold and home.level==saved.level and home.xp==saved.xp)
 assert(home.essence==saved.essence and home.equipped==saved.equipped and home.clearedArena==1)
 for i,item in saved.items do assert(home.items[i].uid==item.uid) end

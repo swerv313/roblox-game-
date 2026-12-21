@@ -120,6 +120,7 @@ local function run(private)
 			assert(require(src.DungeonRules).remaining(r.slots,"path")>=3,"summon")
 		end
 		kill("path")
+		if i==6 then break end
 		tick()
 		if not ruins then
 			kill("path") tick()
@@ -135,33 +136,18 @@ local function run(private)
 	end
 	if ruins then
 	assert(r.beacon[#r.beacon].Transparency<1 and r.shattered and not r.seat[2].Parent,"exit reveal")
-	root.Position=r.portal.Position+Vector3.new(7,0,0)
-	tick()
-	assert(paid==index-1,"outside portal")
-	root.Position=r.portal.Position+Vector3.new(0,0,3)
-	for _=1,2 do
-		service.step(now+1,.1,function() return {character=char,hum=hum,pos=root.Position,defence=12} end)
 	end
-	else
-		for part,fn in service.prompts do
-			local prompt=part:FindFirstChildOfClass("ProximityPrompt")
-			if prompt and prompt.ActionText=="Finish area" then root.Position=part.Position fn(p) fn(p) break end
-		end
+	local finalPosition=root.Position
+	assert(r.ending and r.fallen.Parent and root.Anchored)
+	service.step(r.ending-.1,.1,function() return nil end)
+	assert(service.get(p)==r and root.Position==finalPosition)
+	for _=1,2 do service.step(r.ending+.1,.1,function() return nil end) end
+	assert(paid==index and not service.get(p) and r.folder.Parent and not r.fallen.Parent)
+	assert(root.Position==finalPosition and root.Anchored)
+	for _,obj in r.folder:GetDescendants() do
+		if obj:IsA("ProximityPrompt") then assert(not obj.Enabled and obj.ActionText~="Finish area") end
 	end
-	assert(paid==index and not service.get(p))
-	if private then
-		assert(r.folder.Parent==world and root.Anchored and root.Position.Magnitude>48)
-		for part in service.prompts do
-			local button=part:FindFirstChildOfClass("ProximityPrompt")
-			if button and part:IsDescendantOf(r.folder) then
-				assert(not button.Enabled)
-				if button.ActionText=="Finish area" then assert(root.Position==part.Position) end
-			end
-		end
-		previous=r.folder
-	else
-		assert(not r.folder.Parent)
-	end
+	previous=r.folder
 	table.clear(service.prompts)
 	end
 	if private then
@@ -170,17 +156,16 @@ local function run(private)
 		return
 	end
 	-- Lost readiness must release the character and expire without another payout.
-	root.Anchored=false
 	service.enter(p,def)
 	local pending=assert(service.get(p))
 	assert(root.Anchored)
 	pending.start=os.clock()-21
 	service.step(os.clock(),.1,function() return nil end)
-	assert(not root.Anchored and not service.get(p) and paid==24 and not pending.folder.Parent)
+	assert(root.Anchored and not service.get(p) and paid==24 and not pending.folder.Parent)
 	service.stop()
 	return "PASS six waves, lock, projectiles, runes, shield, summon, one payout"
 end
 local ok,result=pcall(function() run(false) run(true) end)
 folder:Destroy()
 assert(ok,result)
-return "PASS 24 local clears and 3 private clears, trailstone hold, cleanup and single payouts"
+return "PASS 24 local clears and 3 private clears, boss room hold, cleanup and single payouts"

@@ -7,7 +7,7 @@ return function(profiles, atomic, now, environment)
 		if ok then return value end
 		return nil
 	end
-	local function prepare(user,run,generation,destination,reservation)
+	local function prepare(user,run,generation,destination,reservation,onward)
 		assert(user>0 and run~="" and generation~="" and reservation~="")
 		assert(destination=="Forest" or destination=="Lobby")
 		local expires=now()+90
@@ -15,7 +15,7 @@ return function(profiles, atomic, now, environment)
 		if not proof then return nil,issue end
 		local ok,t=pcall(atomic,generation,function(old)
 			if old or now()>=expires then return nil end
-			return {proof=proof,environment=environment,user=user,run=run,reservation=reservation,expires=expires}
+			return {onward=destination=="Lobby" and onward==true,proof=proof,environment=environment,user=user,run=run,reservation=reservation,expires=expires}
 		end)
 		if ok and t then return t end
 		-- Caller retries cancellation on unknown ticket writes before restoring input.

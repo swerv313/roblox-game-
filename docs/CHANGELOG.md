@@ -1,5 +1,9 @@
 # Changes
 
+## Boss room rewards · Lobby TC83 and Forest TC5
+
+Both Sentinels now collapse and fade over 2.65 seconds. A server-confirmed defeat settles the existing reward once, stops hazards and keeps the room visible through the decision. Continue starts Overgrown Ruins after Forest. Restart creates a fresh run. Back to Lobby leaves the scene. The Ruins portal still lights up and has no payout trigger. Continue is disabled at the current end of content. [Pilot checks](FOREST_PILOT.md).
+
 ## Private Forest results
 
 Keep the cleared Forest visible until Retry or Lobby. Disable finished interactions and release the retained scene on retry, departure or shutdown. Local arena progression is unchanged. [Verification](FOREST_PILOT.md).

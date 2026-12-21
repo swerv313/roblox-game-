@@ -107,6 +107,7 @@ local function run()
 			assert(require(src.DungeonRules).remaining(r.slots,"path")>=3,"summon")
 		end
 		kill("path")
+		if i==6 then break end
 		tick()
 		if i==3 then
 			assert(not r.open)
@@ -116,14 +117,16 @@ local function run()
 		assert(r.open and not r.gates[i].Parent,"locked "..i)
 	end
 	assert(r.beacon[#r.beacon].Transparency<1 and r.shattered and not r.seat[2].Parent,"exit reveal")
-	root.Position=r.portal.Position+Vector3.new(7,0,0)
-	tick()
-	assert(paid==0,"outside portal")
-	root.Position=r.portal.Position+Vector3.new(0,0,3)
-	for _=1,2 do
-		service.step(now+1,.1,function() return {character=char,hum=hum,pos=root.Position,defence=12} end)
+	local finalPosition=root.Position
+	assert(r.ending and r.fallen.Parent and root.Anchored)
+	service.step(r.ending-.1,.1,function() return nil end)
+	assert(service.get(p)==r and root.Position==finalPosition)
+	for _=1,2 do service.step(r.ending+.1,.1,function() return nil end) end
+	assert(paid==1 and not service.get(p) and r.folder.Parent and not r.fallen.Parent)
+	assert(root.Position==finalPosition and root.Anchored)
+	for _,obj in r.folder:GetDescendants() do
+		if obj:IsA("ProximityPrompt") then assert(not obj.Enabled and obj.ActionText~="Finish area") end
 	end
-	assert(paid==1 and not service.get(p))
 	service.stop()
 	return "PASS six waves, lock, projectiles, runes, shield, summon, one payout"
 end

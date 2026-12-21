@@ -31,7 +31,7 @@ return function(engine,canAct,send,refresh,fx,arena,stats)
 	local function valid(r,part)
 		local p=r.player
 		local root=r.char:FindFirstChild("HumanoidRootPart")
-		return runs[p]==r and p.Character==r.char and root and r.hum.Health>0 and canAct(p)
+		return runs[p]==r and not r.ending and p.Character==r.char and root and r.hum.Health>0 and canAct(p)
 			and allowed(p,root.Position) and (part.Position-root.Position).Magnitude<=9
 	end
 	local function release(r)
@@ -54,7 +54,7 @@ return function(engine,canAct,send,refresh,fx,arena,stats)
 		local hit=workspace:Raycast(r.origin+v(0,5,0),v(0,-6,0),params)
 		if hit and math.abs(hit.Position.Y-r.origin.Y)<.7 then release(r) end
 	end
-	-- Only a dedicated Forest clear holds its scenery. The run is already closed.
+	-- Retain only the finished scene, never an active combat session.
 	local completed={}
 	local function clearCompleted(p)
 		local scene=completed[p]
@@ -71,16 +71,17 @@ return function(engine,canAct,send,refresh,fx,arena,stats)
 		release(r)
 		local alive=p.Character==r.char and r.hum.Health>0
 		local root=alive and r.char:FindFirstChild("HumanoidRootPart")
-		local hold=r.arrival~=nil and outcome=="Trail cleared" and root~=nil and alive
+		local hold=(outcome=="Trail cleared" or (r.arrival~=nil and outcome=="Left early")) and root~=nil and alive
 		if hold then
 			occupied[r.slot]=true
-			completed[p]={slot=r.slot,folder=r.folder,root=root,anchored=root.Anchored}
+			completed[p]={slot=r.slot,folder=r.folder,root=root,anchored=if r.beforeEnding==nil then root.Anchored else r.beforeEnding,cleared=outcome=="Trail cleared",ruins=r.ruins}
 			root.Anchored=true
 			for _,obj in r.folder:GetDescendants() do
 				if obj:IsA("ProximityPrompt") then obj.Enabled=false end
 			end
 		else
 			r.folder:Destroy()
+			if root and r.beforeEnding~=nil then root.Anchored=r.beforeEnding end
 			if not outcome then return end
 			if alive then r.char:PivotTo(CFrame.new(0,5,4)) end
 		end
@@ -101,7 +102,7 @@ return function(engine,canAct,send,refresh,fx,arena,stats)
 		if result.item then table.insert(r.total.items,result.item) end
 		refresh(p,engine.profiles.get(p.UserId))
 		send(p,"Progress")
-		fx:FireClient(p,"Reward",result)
+		if key~="exit" then fx:FireClient(p,"Reward",result) end
 		return true
 	end
 	local function spawn(r,kind,x,z,group)
@@ -261,13 +262,7 @@ return function(engine,canAct,send,refresh,fx,arena,stats)
 		if not r.ruins then r.drops.carrier=drop(def.rewards.carrier,rng:NextNumber()) end
 		-- Roll once per instance. Retry the same item if the transaction fails.
 		r.drops.exit=assert(drop(def.rewards.exit,rng:NextNumber()) or def.rewards.exit.drops[#def.rewards.exit.drops].id)
-		if not r.ruins then
-			prompt(exit,"Finish area","Trailstone",function(who)
-				if who==p and valid(r,exit) and r.open and r.index==#def.rooms and grant(r,"exit",def.rewards.exit) then
-					finish(r,"Trail cleared")
-				end
-			end)
-		else
+		if r.ruins then
 			r.portal=exit
 			r.cinematic=function(origin,time)
 				r.revealed=true
@@ -337,15 +332,23 @@ return function(engine,canAct,send,refresh,fx,arena,stats)
 	remote.OnServerEvent:Connect(function(p,action,id,...)
 		if select("#",...)>0 then return end
 		if action=="FloorReady" then confirm(p,id) return end
-		if action=="Enter" or action=="Pilot" or action=="Return" then
+		if action=="Enter" or action=="Pilot" or action=="Return" or action=="Continue" then
 			if os.clock()<(rate[p] or 0) then return end
 			rate[p]=os.clock()+0.45
 		end
-		if action=="Pilot" and forest then enter(p,forest,true)
+		local scene=completed[p]
+		if action=="Continue" and scene and scene.cleared and not scene.ruins then
+			if pilot and pilot.forest then pilot.travel(p,true)
+			elseif ruins then enter(p,ruins) end
+		elseif action=="Return" and scene and not (pilot and pilot.forest) then
+			if p.Character and scene.root.Parent==p.Character then p.Character:PivotTo(CFrame.new(0,5,4)) end
+			clearCompleted(p)
+			remote:FireClient(p,"Returned")
+		elseif action=="Pilot" and forest and not scene then enter(p,forest,true)
 		elseif action=="Return" and pilot and pilot.forest and not runs[p] then pilot.travel(p)
 		elseif action=="Enter" and forest and id==forest.id then enter(p,forest)
 		elseif action=="Enter" and ruins and id==ruins.id then enter(p,ruins)
-		elseif action=="Leave" and runs[p] and runs[p].id==id then finish(runs[p],"Left early") end
+		elseif action=="Leave" and runs[p] and not runs[p].ending and runs[p].id==id then finish(runs[p],"Left early") end
 	end)
 	remote.Parent=game.ReplicatedStorage
 	local removing=Players.PlayerRemoving:Connect(function(p)
@@ -374,10 +377,29 @@ return function(engine,canAct,send,refresh,fx,arena,stats)
 			if e.pose then e.pose("Pursue",0,now) end
 		end
 	end
+	local function settle(r,now)
+		if r.claiming or r.paid.exit or now<(r.retryAt or 0) then return end
+		r.claiming=true
+		local ok,paid=pcall(grant,r,"exit",r.def.rewards.exit)
+		r.claiming=false
+		if not ok then warn(paid) end
+		if not r.paid.exit then
+			r.retryAt=now+2
+			r.note("Saving rewards… retrying automatically")
+		end
+	end
 	local function step(r,t,now,dt)
 		local p=r.player
 		if p.Character~=r.char or not r.folder.Parent or r.hum.Health<=0 then
 			finish(r,"Run ended")
+			return
+		end
+		if r.ending then
+			settle(r,now)
+			if now>=r.ending and r.paid.exit and not r.claiming then
+				r.fallen:Destroy()
+				finish(r,"Trail cleared")
+			end
 			return
 		end
 		if r.landing then
@@ -395,19 +417,6 @@ return function(engine,canAct,send,refresh,fx,arena,stats)
 				r.onBridge=true
 				r.note("The Bridge")
 				r.lastIndex=nil
-			end
-			if r.open and r.index==#def.rooms then
-				local d=r.portal.CFrame:PointToObjectSpace(t.pos)
-				if math.abs(d.X)<=6 and math.abs(d.Y)<=5 and math.abs(d.Z)<=4
-					and not r.claiming and now>=(r.retryAt or 0) and valid(r,r.portal) then
-					r.claiming=true
-					if grant(r,"exit",def.rewards.exit) then
-						finish(r,"Trail cleared")
-						return
-					end
-					r.retryAt=now+2
-					r.claiming=false
-				end
 			end
 			combat.update(r,t,dt)
 		end
@@ -437,15 +446,6 @@ return function(engine,canAct,send,refresh,fx,arena,stats)
 		if n==0 and not needsRune and not r.open and t.hum.Health>0 then
 			r.open=true
 			r.gates[r.index]:Destroy()
-			if r.ruins and r.index==6 then
-				for _,a in r.beacon do
-					if a.Name=="Veil" then a.Transparency=.48
-					else a.Color=Color3.fromHex("AEEBFF") end
-				end
-				local glow=Instance.new("PointLight",r.portal)
-				glow.Range,glow.Brightness,glow.Color=28,3,Color3.fromHex("BC83FF")
-				r.note("Walk through the portal above the stairs")
-			end
 			t.hum.Health=math.min(t.hum.MaxHealth,t.hum.Health+12)
 		end
 		local shield=r.shell and r.boss and r.boss.invulnerable and (rules.remaining(r.slots,"crystal")+1) or 0
@@ -461,8 +461,40 @@ return function(engine,canAct,send,refresh,fx,arena,stats)
 	end
 	return {incoming=combat and combat.incoming,get=function(p) return runs[p] end,allowed=allowed,
 		kill=function(r,e)
-			e.model:Destroy()
+			local p=r.player
+			if runs[p]~=r or r.ending then return end
 			r.total.kills+=1
+			if r.index==#r.def.rooms and (e==r.boss or e.spec.kind=="sentinel") then
+				local now=workspace:GetServerTimeNow()
+				r.ending,r.fallen=now+2.65,e.model
+				local root=r.char:FindFirstChild("HumanoidRootPart")
+				if root then
+					r.beforeEnding=root.Anchored
+					root.Anchored=true
+				end
+				r.open=true
+				r.gates[r.index]:Destroy()
+				for _,enemy in r.slots do
+					if enemy~=e and not enemy.dead then enemy.dead=true enemy.model:Destroy() end
+				end
+				for _,shot in r.shots or {} do shot.a:Destroy() end
+				if r.ring then for _,part in r.ring.parts do part:Destroy() end end
+				for _,obj in e.model:GetDescendants() do
+					if obj:IsA("BillboardGui") then obj.Enabled=false end
+				end
+				if r.ruins then
+					for _,a in r.beacon do
+						if a.Name=="Veil" then a.Transparency=.48
+						else a.Color=Color3.fromHex("AEEBFF") end
+					end
+					local glow=Instance.new("PointLight",r.portal)
+					glow.Range,glow.Brightness,glow.Color=28,3,Color3.fromHex("BC83FF")
+				end
+				remote:FireClient(p,"Defeat",r.id,e.model,r.ruins,now)
+				settle(r,now)
+				return
+			end
+			e.model:Destroy()
 			if e.group=="bonus" then grant(r,"carrier",r.def.rewards.carrier) end
 		end,
 		step=function(now,dt,living)

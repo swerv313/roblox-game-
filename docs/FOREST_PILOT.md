@@ -54,6 +54,27 @@ The first live Forest clear took 2:42 with 25 defeats. Development data after re
 - Attempt 14 ended in character death before settlement. A repeat showed health dropping from 122 to 84 across four results. The disposable fixture then restored health to isolate scene churn. Studio became unresponsive before further measurements could be verified. Cause undetermined. No healing or test hooks belong in a published build. Retest in short batches with the Player closed and record memory after 30 seconds idle as well as immediately after return.
 - Local Luau suites and build parity passed. In-memory tests covered full-bag stacking, receipt replay, failed saves, service outages, lost acknowledgements, stale tickets, source disconnect, onward intent, wrong-user denial and ten simulated private settlements. The added interrupted-arrival case checks a second writer is denied, the abandoned lease expires and equipment identities and balances survive. It uses fake storage and a simulated clock.
 
+#### Follow-up verification · 22 December
+
+Forest Team Create initially reported “Server did not start [0]”. Retry connected to the expected place and the pre-change HUD matched source. Saved Forest TC6 without publishing. Confirmed the server logged Memory in Studio before testing. The preview simulated the private role by setting the player attribute only in Play. After a forced character death, the recovery layer filled the 1,736 × 772 viewport behind the card, remained through respawn and disappeared on re-entry.
+
+Ten additional Leave → Restart cycles ran in pairs through the preview's remote. Each replaced the run ID, released the root on the path, removed the cover and produced exactly one arena folder with 2,650–2,707 MeshParts. Request to observed unanchor took 383–500 ms with polling every 80 ms. This measures local entry, not network teleport latency. This preview tears down on Leave because it lacks a live arrival ticket. It does not reproduce the reserved server's held scene.
+
+| Studio client sample | Total memory (MB) |
+| --- | ---: |
+| Before entry | 2,888 |
+| First Forest entry | 2,996 |
+| After death | 2,969 |
+| Ten restarts, sampled one second after release | 3,010 / 3,008 / 3,009 / 3,024 / 3,026 / 3,018 / 3,017 / 3,029 / 3,031 / 3,032 |
+| After final Leave, then idle | 3,001 / 2,997 |
+
+No arena folder remained. Idle memory was still 109 MB above cold startup. Repeat with a warmed baseline and longer idle samples before drawing a leak conclusion. The earlier freeze remains unexplained.
+
+All nine Luau scripts and the standalone build check passed. The additional handoff test ran ten simulated round trips with different jobs and reservations. Each rejected a superseded run's payout and a duplicate exit, paid the current run once, checked alternating onward intent and compared item identities at both ends. A final simulated device rejoin preserved the inventory. These passes do not count toward ten published round trips.
+
+
+Lobby also reconnected on Retry after the same Team Create error. Its HUD matched TC83 before the change. Verified the updated source in both edit sessions. Lobby TC84 and Forest TC6 are saved only. Private publication and fresh server validation are pending. Published client observations refer to TC83 and TC5.
+
 #### Remaining manual evidence
 
 The desktop input driver could operate buttons but could not sustain movement through combat. Complete the checklist below in fresh private servers. Record server versions and distinct reservation evidence, the custom loading screen, actual movement, audio and collisions. Use a second authorized tester for visibility and direct access checks. Use a separate Development test profile for normal bag capacity. For each clear compare the exit receipt and reward delta separately from kills and chests, then compare UIDs and overflow copy counts after rejoin. Check a combat death separately from Respawn. Repeat the ten-retry and ten-round-trip series on desktop and a physical phone, recording device, graphics level, control latency, frame times, memory after idle and every failure. Test interrupted transfers and competing sessions with isolated Development accounts before sign-off.

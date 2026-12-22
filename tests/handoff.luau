@@ -236,3 +236,46 @@ assert(device.close(27))
 checkInventory(baseline,assert(src.open(27)))
 assert(src.close(27))
 print("PASS interrupted destination, simultaneous device exclusion, lease expiry and item identity recovery")
+
+-- Every pass changes the reserved job, including after a failed run.
+route.enabled=true
+route.tester=37
+player.UserId=37
+join={}
+local seen={}
+local current=assert(lobby.open(player))
+for i=1,10 do
+	player.ContinueRuins=nil
+	lobby.travel(player)
+	local departed=sent
+	assert(departed.target==12 and not seen[departed.reservation])
+	seen[departed.reservation]=true
+	assert(src.close(37))
+	lobby.forget(player)
+	h.private=departed.reservation
+	h.job="reserved-"..i
+	checkInventory(current,assert(arena.open(player)))
+	local abandoned=assert(arena.begin(player))
+	local proof=assert(arena.begin(player))
+	assert(abandoned.run~=proof.run)
+	assert(not b.reward(37,abandoned.run..".exit",reward,"ash",abandoned))
+	local receipt=proof.run..".exit"
+	assert(b.reward(37,receipt,reward,"ash",proof))
+	assert(not b.reward(37,receipt,reward,"ash",proof))
+	local settled=dst.get(37)
+	assert(settled.gold==current.gold+reward.gold)
+	arena.travel(player,i%2==0)
+	assert(sent.target==11)
+	assert(dst.close(37))
+	arena.forget(player)
+	l.job="home-"..i
+	current=assert(lobby.open(player))
+	assert((player.ContinueRuins==true)==(i%2==0))
+	assert(not current.pilotRun and current.clearedArena==1)
+	checkInventory(settled,current)
+	assert(not a.reward(37,receipt,reward,"ash"))
+end
+assert(src.close(37))
+checkInventory(current,assert(device.open(37)))
+assert(device.close(37))
+print("PASS ten simulated private round trips, fresh reservations, restarts, replay denial and final rejoin")

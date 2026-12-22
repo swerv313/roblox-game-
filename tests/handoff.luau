@@ -204,3 +204,35 @@ assert(home.essence==saved.essence and home.equipped==saved.equipped and home.cl
 for i,item in saved.items do assert(home.items[i].uid==item.uid) end
 assert(src.close(17) and not lobby.open(player))
 print("PASS private Forest pilot failures, timeout, lock wait, admission, 10 clears, return and replay rejection")
+
+-- Simulate a destination losing its connection immediately after admission.
+-- A competing device must not obtain a second writer, even with the same proof.
+local device=make().profiles
+local function checkInventory(expected,current)
+	assert(current.gold==expected.gold and current.xp==expected.xp and current.level==expected.level)
+	assert(current.essence==expected.essence and current.equipped==expected.equipped)
+	assert(#expected.items==#current.items)
+	local seen={}
+	for i,item in current.items do
+		local original=expected.items[i]
+		assert(not seen[item.uid] and original.uid==item.uid and original.id==item.id and original.clearCopies==item.clearCopies)
+		seen[item.uid]=true
+	end
+end
+assert(src.open(27))
+assert(a.reward(27,"first.exit",reward,"ash"))
+local baseline=src.get(27)
+local interrupted=assert(from.prepare(27,"fresh","arrival","Forest","server"))
+assert(src.close(27))
+local received=assert(to.arrive(27,"fresh","arrival","Forest","server","job"))
+checkInventory(baseline,received)
+assert(not device.open(27) and not device.open(27,interrupted.proof))
+assert(not to.arrive(27,"fresh","arrival","Forest","server","secondJob"))
+-- No close callback. Allow the abandoned destination lease to expire.
+now+=cfg.leaseSeconds+5
+checkInventory(baseline,assert(device.open(27)))
+assert(not device.open(27,interrupted.proof))
+assert(device.close(27))
+checkInventory(baseline,assert(src.open(27)))
+assert(src.close(27))
+print("PASS interrupted destination, simultaneous device exclusion, lease expiry and item identity recovery")

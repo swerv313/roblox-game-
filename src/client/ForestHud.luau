@@ -83,6 +83,30 @@ return function(gui,top,bar,bag,resize,panel,label,button)
 	local selected="forestEntrance"
 	local previewOnly=game.ReplicatedStorage:GetAttribute("ForestPreview")==true
 	if previewOnly then close.Text="Close" end
+	-- A private server has no courtyard behind the card after character death.
+	local backdrop
+	local function coverPad(show)
+		if not show then
+			if backdrop then backdrop:Destroy() backdrop=nil end
+			return
+		end
+		if backdrop then return end
+		local layer=Instance.new("ScreenGui")
+		layer.Name="ForestRecovery"
+		layer.DisplayOrder=gui.DisplayOrder-1
+		layer.IgnoreGuiInset=true
+		layer.ResetOnSpawn=false
+		local fill=Instance.new("Frame",layer)
+		fill.Size=UDim2.fromScale(1,1)
+		fill.BorderSizePixel=0
+		fill.BackgroundColor3=Color3.new(1,1,1)
+		local shade=Instance.new("UIGradient",fill)
+		shade.Color=ColorSequence.new(ink,rgb("0B1020"))
+		shade.Rotation=90
+		backdrop=layer
+		layer.Parent=gui.Parent
+	end
+	gui.Destroying:Connect(function() coverPad(false) end)
 	local results,held,canContinue=false,false,false
 	local trial=button(card,"Private pilot",278,8,134,32,ink,gold)
 	trial.Visible=false
@@ -165,6 +189,7 @@ return function(gui,top,bar,bag,resize,panel,label,button)
 	end
 	remote.OnClientEvent:Connect(function(action,a,b,c,d,e,f)
 		if action=="Returned" then
+			coverPad(false)
 			clearScene()
 			held,results,card.Visible=false,false,false
 			resize()
@@ -334,6 +359,7 @@ return function(gui,top,bar,bag,resize,panel,label,button)
 					task.wait(.06)
 				end
 				if id==a and ready() then
+					coverPad(false)
 					remote:FireServer("FloorReady",a)
 					stopClearance=cameraClearance(folder,player)
 					local ruins=selected=="overgrownRuins"
@@ -411,6 +437,7 @@ return function(gui,top,bar,bag,resize,panel,label,button)
 			end
 			music(c)
 		elseif action=="Result" then
+			coverPad(not d and player:GetAttribute("ForestPilot")=="Forest")
 			if d then music(false) else clearScene() end
 			id=nil
 			hud.Visible,card.Visible=false,true

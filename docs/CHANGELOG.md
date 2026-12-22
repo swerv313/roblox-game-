@@ -1,5 +1,9 @@
 # Changes
 
+## Stage 4 · private Forest recovery candidate
+
+A failed private Forest run now covers the spawn pad behind the results until the new floor is ready. Successful clears still show the boss room. Added interrupted-arrival and simultaneous profile ownership coverage. [Player observations, Studio measurements and remaining checks](FOREST_PILOT.md#acceptance-evidence--2122-december-2026).
+
 ## Boss room rewards · Lobby TC83 and Forest TC5
 
 Both Sentinels now collapse and fade over 2.65 seconds. A server-confirmed defeat settles the existing reward once, stops hazards and keeps the room visible through the decision. Continue starts Overgrown Ruins after Forest. Restart creates a fresh run. Back to Lobby leaves the scene. The Ruins portal still lights up and has no payout trigger. Continue is disabled at the current end of content. [Pilot checks](FOREST_PILOT.md).

@@ -70,6 +70,7 @@ Say “done for the day” to save your own handoff. Your next project chat star
 - 2026-12-22 10:15 UTC · In progress · Lobby Team Create retry succeeded. Lobby TC84 and Forest TC6 HUD read back, saved only. Ten simulated round trips, nine Luau suites and build parity passed. Recording results and outstanding live checks.
 - 2026-12-22 10:16 UTC · Blocked · Verified 4a3f566a and 5b7c2bd3 on main. Pending private TC84/TC6 publication and live clear, Continue, repeated travel, real device, account exclusion and memory checks in docs/FOREST_PILOT.md. No Stage 5, Arena 3 or public release.
 - 2026-12-22 10:17 UTC · In progress · Approved private Lobby TC84 and Forest TC6 publication and live acceptance. Verified PRIVATE. No audience changes.
+- 2026-12-22 10:24 UTC · In progress · Studio published Lobby TC84 and Forest TC6 content privately. Published-only history shows Lobby 84 and Forest 7. PRIVATE reconfirmed. Windows Player entry, reset backdrop through respawn, zero rewards and Restart on path passed. Recording live results in docs/FOREST_PILOT.md.
 
 ### swerv313-034 · Ruins bridge and wall repairs · Done
 - **Owner** RLGSwerve (@swerv313) · main and RNG DUNGEON · RuinsMap, geometry tests, changelog and release · Depends on TC68
